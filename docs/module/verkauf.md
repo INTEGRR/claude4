@@ -72,7 +72,9 @@ der gebuchten Lieferung, Registry `verkauf.rechnung_erstellen`):
   steht in Forderungen und Mahnliste; das PDF nennt den Rest und verweist
   auf die Zahlungsaufforderung des Shops). Der Import speichert
   `sales_orders.shopify_zahlstatus`/`shopify_offen` bei jedem
-  `orders/updated`; `kundenrechnung_shop_abgleich` verteilt den offenen
+  `orders/updated` — seit 2026-11-28 den Zahlstatus auch am schon
+  stornierten Auftrag (der Shop meldet eine Erstattung oft erst nach dem
+  Storno als „erstattet"); `kundenrechnung_shop_abgleich` verteilt den offenen
   Betrag auf die offenen Shop-Rechnungen (neueste zuerst) und schließt sie,
   sobald Shopify nichts mehr offen meldet. Ohne Angabe von Shopify gilt
   das alte „bezahlt". Zahlungsart aus `paymentGatewayNames` („Shopify Payments", „PayPal",

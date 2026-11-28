@@ -275,6 +275,14 @@ export async function importShopifyOrder(
     const grund = order.cancelledAt ? 'storniert' : 'erstattet'
 
     if (beendet && existing) {
+      // Zahlstatus auch am beendeten Auftrag nachführen (2026-11-28): der Shop
+      // meldet eine Erstattung oft erst Minuten NACH dem Storno als
+      // „erstattet" (bis dahin ist sie „ausstehend", der Auftrag „bezahlt").
+      // Ohne das blieb ein stornierter Auftrag in KRNL für immer „bezahlt".
+      await t`update sales_orders
+                 set shopify_zahlstatus = ${order.displayFinancialStatus ?? null},
+                     shopify_stand_at = greatest(shopify_stand_at, ${order.updatedAt ?? null}::timestamptz)
+               where id = ${existing.id}`
       if (existing.state === 'cancel') {
         const retoure = await retourenErstattungNachziehen(t, existing.id, order)
         return { salesOrderId: existing.id, created: false, unmatched: 0,

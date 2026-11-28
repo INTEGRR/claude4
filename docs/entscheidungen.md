@@ -9,6 +9,35 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-28 — Zahlstatus folgt dem Shop auch am stornierten Auftrag
+
+Erste Testbestellung nach dem Scharfschalten (#42850). Der Betreiber:
+„Refund kam in KRNL nicht an. Cancel order direkt."
+
+Was die Ereignisse zeigen: Die Erstattung (6,99 €, nur Geld, keine Artikel)
+stand bei Shopify auf „ausstehend" — Shopify meldete die Bestellung weiter
+als „bezahlt", KRNL hatte nichts zu tun. Das Storno eine Minute später kam
+nach 3 Sekunden an (Auftrag, Lieferung und Fertigung storniert). Sobald die
+Erstattung durch ist, meldet Shopify „erstattet" — und genau das hätte KRNL
+am schon stornierten Auftrag nicht mehr übernommen: der Zweig „war bereits
+storniert" kehrte zurück, ohne den Zahlstatus zu schreiben.
+
+- **Der Zahlstatus wird auch am beendeten Auftrag nachgeführt**
+  (`importShopifyOrder`): ein stornierter Auftrag zeigt „erstattet", sobald
+  der Shop es meldet.
+- **Unverändert:** Eine Erstattung ohne Artikel, die im Shop noch nicht als
+  „erstattet" gilt, ändert in KRNL nichts — maßgeblich bleibt der Status,
+  den Shopify für die Bestellung führt. Eine ausstehende Erstattung
+  gesondert anzuzeigen ist nicht gebaut.
+
+Gemessen an dieser Bestellung: Kauf → erstes Ereignis bei KRNL 2,5 s;
+danach Auftrag angelegt, bestätigt und reserviert in 0,4 s. Der volle
+Abgleich brauchte 3,4 s (388 Angebote) — auf ihn wartet der Stopp seit dem
+Schnellstopp nicht mehr.
+
+Nachweis: `tests/prozesse/release-schutz.test.ts` („Storno und
+Erstattung").
+
 ## 2026-11-28 — Bestandsliste: was es im Shop nicht mehr gibt, ist keine Abweichung
 
 Am Abend des Scharfschaltens (Shopify seit 19:26 Uhr auf „schreiben", 388

@@ -123,6 +123,24 @@ describe('S2 — Reservierung mit Sperre', () => {
   })
 })
 
+describe('Storno und Erstattung — der Zahlstatus folgt dem Shop auch nach dem Storno', () => {
+  test('erst storniert (Shop meldet noch „bezahlt"), dann erstattet: der stornierte Auftrag zeigt „erstattet"', async () => {
+    await lagerartikel('RS-ERSTATTUNG', 2)
+    await importShopifyOrder(bestellung(7150, 'RS-ERSTATTUNG', 1, 'PAID') as never)
+    assert.deepEqual([(await auftrag(7150)).state, (await auftrag(7150)).zahlstatus], ['sale', 'PAID'])
+
+    // Storno im Shop; die Erstattung ist dort noch „ausstehend" — der Shop sagt weiter „bezahlt".
+    const storniert = new Date().toISOString()
+    await importShopifyOrder(bestellung(7150, 'RS-ERSTATTUNG', 1, 'PAID', { cancelledAt: storniert }) as never)
+    assert.deepEqual([(await auftrag(7150)).state, (await auftrag(7150)).zahlstatus], ['cancel', 'PAID'])
+
+    // Minuten später ist die Erstattung durch.
+    await importShopifyOrder(bestellung(7150, 'RS-ERSTATTUNG', 1, 'REFUNDED', { cancelledAt: storniert }) as never)
+    assert.deepEqual([(await auftrag(7150)).state, (await auftrag(7150)).zahlstatus], ['cancel', 'REFUNDED'],
+      'der Zahlstatus wird auch am stornierten Auftrag nachgeführt')
+  })
+})
+
 describe('Reservieren beim Eingang — unbezahlt wird reserviert, aber nicht versandt', () => {
   test('Bestellung mit offener Zahlung: bestätigt und reserviert, nicht versandbereit', async () => {
     await lagerartikel('RS-VORKASSE', 3)
