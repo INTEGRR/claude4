@@ -95,6 +95,9 @@ const SWITCH_TYPEN: readonly Regel[] = [
   [/\bblack\b/, 'LB'],
 ]
 
+/** Switch-Namen, die eine Farbe tragen — bei Tastaturen vor der Farbsuche herausgenommen. */
+const SWITCH_FARBNAMEN = /\b(clicky|linear|speed|silent|tactile)\s+(blue|yellow|silver|red|brown|black|white|green)\b/g
+
 const HERSTELLER: readonly Regel[] = [
   [/gateron/, 'GT'],
   [/cherry/, 'CH'],
@@ -181,7 +184,9 @@ export function artikelnummerRumpf(e: ArtikelnummerEingabe): string {
   if (m) teile.push(m)
   // Farbe: nicht bei Switches (steckt im Typ).
   // Keycaps: das Set-Kürzel (STD, FND, BOB) ersetzt die Farbe.
-  const farbe = art === 'SW' || (art === 'KC' && teile.length > 1) ? null : erster(t, FARBEN)
+  // Tastaturen: die Farbe im Switch-Namen („Clicky Blue", „Linear Yellow") ist nicht die Gehäusefarbe.
+  const farbText = art === 'KB' ? t.replace(SWITCH_FARBNAMEN, ' ') : t
+  const farbe = art === 'SW' || (art === 'KC' && teile.length > 1) ? null : erster(farbText, FARBEN)
   if (farbe) teile.push(farbe)
   if (art === 'KB') teile.push(...tastaturKonfiguration(t))
   return teile.join('-')

@@ -9,6 +9,28 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-28 — Artikelnummern für die 1800er und drei Zubehörartikel gesetzt
+
+Die sechs NATIVE-1800-Tastaturen (144 Varianten) und drei Zubehörartikel
+hatten keine Artikelnummer — ohne Nummer druckt der Packzettel keinen
+Barcode, und der Versand lässt sich nicht scannen.
+
+- **Tastaturen nach dem Muster, das KRNL selbst vorschlägt**
+  (`artikelnummerVorschlaege`): `KB-HE-1800-GRE-FR-JGA-FO-0001` =
+  Tastatur, HE/MX, Modell, Gehäusefarbe (GRE, BLK, FE = Founders), Plate
+  (FR, PC), Switch, Keycaps (S, SSP, FO, FND, FSP), Laufnummer.
+- **Zubehör von Hand:** `KC-MM-N75-001` (Meinungsmache-Keycaps),
+  `KC-GAM-N75-001` (Gottlos auf Mutter), `STB-DR-V2-001` (Durock V2).
+- **Fehler im Vorschlag behoben:** bei Tastaturen las die Farbsuche die
+  Farbe im Switch-Namen („Clicky Blue", „Linear Yellow") als Gehäusefarbe.
+  Solche Switch-Namen werden vor der Farbsuche herausgenommen
+  (`SWITCH_FARBNAMEN`); `tests/artikelnummer.test.ts` hält das fest.
+- **Geschrieben wurde nur das Feld Artikelnummer**, direkt in der
+  Datenbank auf Anweisung (mit Protokolleintrag am Produkt). An Shopify
+  ging dabei nichts: die Produkt-Übertragung (`shopify_product_push`) läuft
+  nur beim Speichern über die Maske, überträgt nie Bestand — und der Shop
+  lehnt sie derzeit ab, weil die App kein Schreibrecht auf Produkte hat.
+
 ## 2026-11-28 — Zahlstatus folgt dem Shop auch am stornierten Auftrag
 
 Erste Testbestellung nach dem Scharfschalten (#42850). Der Betreiber:

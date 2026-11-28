@@ -78,6 +78,31 @@ test('Tastaturen: vierstellig, mit Modell, Farbe und Konfiguration', () => {
   )
 })
 
+test('Tastaturen: die Farbe im Switch-Namen ist nicht die Gehäusefarbe', () => {
+  const nummer = (produkt: string, werte: string) => artikelnummerVorschlag({ produkt, werte: [werte] })
+  // So reicht die Produktseite die Werte herein: alle Attributwerte in einem Text.
+  assert.equal(
+    nummer('NATIVE 1800 MX (QWERTZ) Emerald Green', 'FR4 Gateron Pro 3 - Clicky Blue Standard'),
+    'KB-MX-1800-GRE-FR-CB-S-0001',
+  )
+  assert.equal(
+    nummer('NATIVE 1800 MX (QWERTZ) Founders Edition', 'PC Gateron Pro 3 - Linear Yellow Founders'),
+    'KB-MX-1800-FE-PC-LY-FND-0001',
+  )
+  assert.equal(
+    nummer('NATIVE 1800 MX (QWERTZ) Founders Edition', 'FR4 Gateron Pro 3 - Clicky Blue Founders Split Space'),
+    'KB-MX-1800-FE-FR-CB-FSP-0001',
+  )
+  assert.equal(
+    nummer('NATIVE 1800 HE (QWERTZ) Plague Black', 'PC Gateron - Jade Ultra Frosted Obsidian'),
+    'KB-HE-1800-BLK-PC-JUL-FO-0001',
+  )
+  assert.equal(
+    nummer('NATIVE 1800 MX (QWERTZ) Emerald Green', 'PC Gateron Pro 3 - Speed Silver Standard Split Space'),
+    'KB-MX-1800-GRE-PC-LS-SSP-0001',
+  )
+})
+
 test('die Laufnummer zählt hoch, wenn die Nummer vergeben ist — Schreibweise egal', () => {
   assert.equal(artikelnummerVorschlag({ produkt: 'Native 1800 Case Black' }, ['CS-1800-BLK-001']), 'CS-1800-BLK-002')
   assert.equal(artikelnummerVorschlag({ produkt: 'Native 1800 Case Black' }, ['cs-1800-blk-001', 'CS-1800-BLK-002']), 'CS-1800-BLK-003')
