@@ -214,3 +214,32 @@ Max" — Switches in die Plate).
 7. Eine Stückliste mit Phantom-Baugruppe erzeugt Komponentenbewegungen für deren **Bestandteile**, nicht für die Baugruppe; die Herkunft steht am Auftrag.
 8. Eine Position mit Verbrauchsart `manual` blockiert die Fertigmeldung, bis sie erfasst ist; `backflush`-Positionen laufen automatisch mit.
 9. Nach der Fertigmeldung entspricht der Bestandswert des Fertigprodukts Material + Lohn — nachvollziehbar über die Wertschichten und die Karte „Herstellkosten".
+
+## Bestellung nach dem Druck geändert oder storniert (seit 2026-11-29)
+
+Fertigungsetiketten werden im Stapel gedruckt. Ändert der Kunde danach seine
+Bestellung im Shop (anderes Plate, andere Switches) oder storniert er, zieht
+KRNL die Belege nach — das gedruckte Etikett des alten Fertigungsauftrags
+liegt aber weiter in der Werkstatt. Damit niemand danach baut oder packt:
+
+| Wo | Was passiert |
+|---|---|
+| Im Moment der Änderung | Vermerk am alten Fertigungsauftrag und Meldung ans Team (Telegram): „Bestellung … wurde geändert — MO … ist hinfällig, NICHT bauen. Stattdessen: MO … — Ausführung". Beim Storno entsprechend. |
+| Scan des alten Etiketts (Barcode FERTIGUNG) | Öffnet die Fertigmeldung nicht mehr, sondern sagt dasselbe — mit dem neuen Auftrag. |
+| Fertigungsauftrag (Seite) | Roter Hinweis mit Link auf den neuen Auftrag. |
+| Fertig melden (Stück ist schon gebaut) | Bleibt möglich, mit Warnung: das Stück gehört zu keiner Bestellung mehr und liegt als Lagerbestand. |
+| Scan des Barcodes VERSAND / Packtisch | Die Lieferung wartet auf den NEUEN Fertigungsauftrag; die Meldung nennt den Grund und die hinfällige Ausführung. Ist die richtige gebaut, steht beim Packen „Bestellung wurde geändert — Ausführung prüfen". |
+
+Regel („hinfällig", `src/modules/fertigung/bestellaenderung.ts`): ein offener
+Fertigungsauftrag, dessen Bestellung storniert ist oder diese Ausführung
+nicht mehr enthält; ein stornierter, dessen Bestellung storniert oder
+geändert wurde. Gerechnet wird aus dem Ist-Stand der Belege, es gibt kein
+gemerktes Kennzeichen. Ein vor der Änderung BEGONNENER Fertigungsauftrag
+bleibt bestehen (wie bisher), ist aber hinfällig.
+
+**Nummerierte Auflage:** tauscht eine Änderung die Ausführung innerhalb
+derselben Auflage, behält die Bestellung ihre Nummer — auch wenn gerade eine
+niedrigere frei ist. Eine durch Storno frei gewordene Nummer geht weiter an
+den nächsten Käufer.
+
+Test: `tests/prozesse/bestellaenderung-fertigung.test.ts`.

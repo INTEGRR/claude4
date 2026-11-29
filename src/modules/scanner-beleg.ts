@@ -1,6 +1,7 @@
 import { sql } from '@/db/client'
 import { scanVarianten } from '@/modules/shared/scan'
 import { type PacktischDoc, packtischBelegLaden } from '@/modules/versand/packtisch-beleg'
+import { fertigungHinfaellig, hinfaelligText } from '@/modules/fertigung/bestellaenderung'
 
 /**
  * Das EINE Scanfeld (Entscheidungslog 2026-10-01): löst einen gescannten
@@ -126,7 +127,16 @@ export async function scanBelegLaden(code: string, rechte: ScanRechte): Promise<
     if (!rechte.mo) {
       return { ok: false, status: 403, error: 'Fertigungsaufträge sind der Fertigungs-Rolle vorbehalten' }
     }
-    if (mo.state === 'done' || mo.state === 'cancel') {
+    // Bestellung nach dem Druck geändert oder storniert (2026-11-29): das
+    // gescannte Etikett ist hinfällig — sagen, was stattdessen zu bauen ist.
+    const hinfaellig = mo.state === 'done' ? null : await fertigungHinfaellig(mo.id)
+    if (hinfaellig) {
+      return { ok: false, status: 409, error: hinfaelligText(hinfaellig) }
+    }
+    if (mo.state === 'cancel') {
+      return { ok: false, status: 409, error: `${mo.number} ist storniert` }
+    }
+    if (mo.state === 'done') {
       return { ok: false, status: 409, error: `${mo.number} ist bereits abgeschlossen` }
     }
     if (mo.state === 'draft') {

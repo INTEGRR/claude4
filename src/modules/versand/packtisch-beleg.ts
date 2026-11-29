@@ -1,6 +1,7 @@
 import { sql } from '@/db/client'
 import { scanVarianten } from '@/modules/shared/scan'
 import { vorschlaegeFuerPickings } from '@/modules/versand/regeln'
+import { falschGebaute, hinfaelligeDerBestellung } from '@/modules/fertigung/bestellaenderung'
 
 /**
  * Löst einen Versand-Code (Packzettel: WH/OUT/…, auch Auftrags- oder
@@ -132,8 +133,20 @@ export async function packtischBelegLaden(code: string): Promise<PacktischErgebn
     join stock_pickings p on p.origin_model = 'sales_order' and p.origin_id = mo.sales_order_id
     where p.id = ${picking.id} and mo.state not in ('done', 'cancel')
     order by mo.number`
+  // Bestellung nach dem Druck geändert (2026-11-29): alte Ausführungen nennen —
+  // sonst packt jemand die Tastatur vom alten Etikett.
+  const [herkunft] = await sql<{ order_id: string | null }[]>`
+    select origin_id as order_id from stock_pickings where id = ${picking.id} and origin_model = 'sales_order'`
+  const alt = herkunft?.order_id
+    ? [
+        ...(await hinfaelligeDerBestellung(herkunft.order_id)).map((x) => ({ number: x.number, produkt: x.produkt })),
+        ...(await falschGebaute(herkunft.order_id)),
+      ]
+    : []
+  const altText = alt.map((a) => `${a.number} (${a.produkt})`).join('; ')
   if (mos.length > 0) {
-    return { ok: false, status: 409, error: `${picking.number} wartet auf die Fertigung: ${mos.map((m) => m.number).join(', ')}` }
+    return { ok: false, status: 409, error: `${picking.number} wartet auf die Fertigung: ${mos.map((m) => m.number).join(', ')}` +
+      (alt.length > 0 ? ` — die Bestellung wurde geändert, hinfällig: ${altText}. Nicht die alte Ausführung packen.` : '') }
   }
   if (picking.state !== 'assigned') {
     return { ok: false, status: 409, error: `${picking.number} ist nicht reserviert (Status ${picking.state}) — erst Verfügbarkeit prüfen` }
@@ -189,7 +202,10 @@ export async function packtischBelegLaden(code: string): Promise<PacktischErgebn
     weightG: vorschlag ? vorschlag.weightG : null,
     dhlProduct: vorschlag?.product ?? null,
     labelVorhanden: Boolean(label),
-    packhinweis: picking.halt_notiz?.trim() || null,
+    packhinweis: [
+      alt.length > 0 ? `Bestellung wurde geändert — Ausführung prüfen. Hinfällig: ${altText}` : null,
+      picking.halt_notiz?.trim() || null,
+    ].filter(Boolean).join(' · ') || null,
     kommissioniert: picking.kommissioniert_am
       ? { am: picking.kommissioniert_am, von: picking.kommissioniert_von }
       : null,

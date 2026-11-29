@@ -4,6 +4,7 @@ import { varianteAufloesen } from './aufloesen.ts'
 import { fertigungsNachfrageAbhaken } from '@/modules/verkauf/extern-versand'
 import type { AktionsErgebnis, AktionsKontext } from './typen.ts'
 import { plural, schreibschutzPruefen } from '@/modules/shared/format'
+import { fertigungHinfaellig } from '@/modules/fertigung/bestellaenderung'
 
 /** Ausführung der Fertigungs-Aktionen — Fachlogik unverändert aus fertigung/actions.ts. */
 
@@ -188,11 +189,26 @@ export async function fertigMelden(
   p: { qty?: number; mengen: Record<string, number>; backorder: boolean; lot?: string },
   ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
+  // Bestellung nach dem Druck geändert (2026-11-29): gebaut ist gebaut — die
+  // Fertigmeldung bleibt möglich, sagt aber deutlich, dass dieses Stück zu
+  // keiner Bestellung mehr gehört (es liegt danach als Lagerbestand).
+  const hinfaellig = await fertigungHinfaellig(ctx.recordId!)
   await sql`select mo_produce(${ctx.recordId!}, ${p.qty ?? null}, ${sql.json(p.mengen)},
     ${p.backorder}, ${ctx.actor}, ${p.lot ?? null})`
   // Versand außerhalb von KRNL (2026-10-15): die Nachfrage ans Team Fertigung
   // ist damit beantwortet — sie wird abgehakt, keiner muss sie extra schließen.
   const nachfragen = await fertigungsNachfrageAbhaken(sql, ctx.recordId!, ctx.actor, 'fertig gemeldet')
+  if (hinfaellig) {
+    const warnung =
+      hinfaellig.grund === 'storniert'
+        ? `ACHTUNG: Bestellung ${hinfaellig.auftrag} wurde storniert — dieses Stück gehört zu keiner Bestellung mehr und liegt jetzt als Lagerbestand.`
+        : `ACHTUNG: Bestellung ${hinfaellig.auftrag} wurde geändert — dieses Stück passt nicht mehr dazu und liegt jetzt als Lagerbestand.` +
+          (hinfaellig.stattdessen.length > 0
+            ? ` Für die Bestellung zu bauen: ${hinfaellig.stattdessen.map((s) => `${s.number} — ${s.produkt}`).join('; ')}.`
+            : '')
+    await sql`select log_event('manufacturing_order', ${ctx.recordId!}, 'note', ${warnung}, ${ctx.actor})`
+    return { recordId: ctx.recordId, text: `Fertig gemeldet. ${warnung}` }
+  }
   return { recordId: ctx.recordId, text: nachfragen.length ? 'Fertig gemeldet — die Nachfrage an die Fertigung ist abgehakt.' : undefined }
 }
 

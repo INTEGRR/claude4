@@ -10,6 +10,9 @@ import { listenpreisNetto, positionsName, rechnungsanschrift, zahlungsartText } 
 import { netto, positionNetto, runden, satzAusSteuerzeilen } from './shopify-preise'
 import { plural } from '@/modules/shared/format'
 import { peakAktiv } from '@/modules/einstellungen/peak'
+import { type Hinfaellig, fertigungHinfaellig, hinfaelligText, hinfaelligeDerBestellung } from '@/modules/fertigung/bestellaenderung'
+import { einreihen } from './benachrichtigungen'
+import { telegramSicher } from './telegram'
 
 export { splitStreet }
 export { listenpreisNetto, positionsName, rechnungsanschrift, zahlungsartText }
@@ -291,8 +294,19 @@ export async function importShopifyOrder(
       }
       // Retoure (0119): die Erstattung schließt eine geprüfte Retoure ab.
       const retoureMeldung = await retourenErstattungNachziehen(t, existing.id, order)
+      // Offene Fertigung VOR dem Storno merken (2026-11-29): ihr Etikett liegt
+      // womöglich schon gedruckt in der Werkstatt — die Fertigung erfährt es sofort.
+      const offeneFertigung = await t<{ id: string }[]>`
+        select id from manufacturing_orders
+        where sales_order_id = ${existing.id} and state in ('draft', 'confirmed', 'progress')`
       await t`select cancel_sales_order(${existing.id}, 'shopify')`
       storniert = existing.id
+      const hinfaellige: Hinfaellig[] = []
+      for (const mo of offeneFertigung) {
+        const h = await fertigungHinfaellig(mo.id, t)
+        if (h) hinfaellige.push(h)
+      }
+      await fertigungHinfaelligMelden(t, hinfaellige, 'Bestellung storniert — Fertigung war freigegeben')
       // Buch (0136): Shopify lagert beim Storno in der Regel zurück — die
       // Menge zählt wieder zum Angebot. Hat der Shop nicht zurückgelagert,
       // zeigt er weniger als das Buch (die sichere Seite); der Abgleich heilt es.
@@ -590,6 +604,20 @@ export async function importShopifyOrder(
 }
 
 /**
+ * Fertigung, die durch Änderung oder Storno der Bestellung hinfällig wurde
+ * (Entscheidungslog 2026-11-29): Vermerk am Fertigungsauftrag und eine
+ * Meldung ans Team — sofort, nicht erst beim Scan des alten Etiketts.
+ */
+async function fertigungHinfaelligMelden(t: TransactionSql, hinfaellige: Hinfaellig[], titel: string): Promise<void> {
+  for (const h of hinfaellige) {
+    const satz = hinfaelligText(h)
+    await t`select log_event('manufacturing_order', ${h.id}, 'note', ${satz}, 'shopify')`
+    await einreihen(t, 'ueberverkauf', `fertigung-hinfaellig:${h.id}`,
+      `⚠️ <b>${titel}</b>\n${telegramSicher(satz)}\nGedrucktes Etikett aus der Werkstatt nehmen.`)
+  }
+}
+
+/**
  * Bestellung im Shop geändert (0115, Entscheidungslog 2026-10-16): der Soll-
  * Stand ist die Bestellung, wie Shopify sie JETZT liefert (currentQuantity
  * zählt Änderungen und Erstattungen schon ab). Zeilen folgen: Menge und
@@ -636,6 +664,12 @@ export async function bestellaenderungNachziehen(
     select id, variant_id, name, qty, qty_delivered, qty_invoiced, price_unit
     from sales_order_lines where order_id = ${auftragId} and variant_id is not null order by sequence`
 
+  // Fertigungsaufträge, die schon VOR dieser Änderung hinfällig waren — gemeldet wird unten nur, was neu dazukommt.
+  const schonHinfaellig = new Set((await hinfaelligeDerBestellung(auftragId, t)).map((h) => h.id))
+  // Nummern einer limitierten Auflage (0144), die mit einer entfernten Zeile frei würden:
+  // sie bleiben bei DIESER Bestellung und wandern auf die neue Zeile (andere Ausführung).
+  const freieNummern: { auflage_id: string; name: string; nummer: number }[] = []
+
   const aenderungen: string[] = []
   const gutschriften: { variant: string; menge: number }[] = []
   for (const zeile of ist) {
@@ -652,6 +686,9 @@ export async function bestellaenderungNachziehen(
           aenderungen.push(`${zeile.name} im Shop zurückgenommen (${geliefert} bereits geliefert${berechnet > 0 ? ', berechnet → Gutschrift' : ''})`)
         }
       } else {
+        freieNummern.push(...(await t<{ auflage_id: string; name: string; nummer: number }[]>`
+          select n.auflage_id, a.name, n.nummer from auflage_nummern n join auflagen a on a.id = n.auflage_id
+          where n.sales_order_line_id = ${zeile.id} order by n.nummer`))
         await t`delete from sales_order_lines where id = ${zeile.id}`
         aenderungen.push(`${zeile.name} entfernt`)
       }
@@ -677,12 +714,32 @@ export async function bestellaenderungNachziehen(
   for (const [variantId, s] of soll) {
     const [uomRow] = await t<{ uom_id: string }[]>`
       select pt.uom_id from product_variants pv join product_templates pt on pt.id = pv.template_id where pv.id = ${variantId}`
-    await t`
+    const [neueZeile] = await t<{ id: string }[]>`
       insert into sales_order_lines (order_id, sequence, variant_id, name, qty, uom_id, price_unit, tax_rate, listenpreis)
       values (${auftragId},
               coalesce((select max(sequence) + 10 from sales_order_lines where order_id = ${auftragId}), 10),
-              ${variantId}, ${s.name}, ${s.qty}, ${uomRow.uom_id}, ${s.preis}, ${s.steuer}, ${s.listenpreis})`
+              ${variantId}, ${s.name}, ${s.qty}, ${uomRow.uom_id}, ${s.preis}, ${s.steuer}, ${s.listenpreis})
+      returning id`
     aenderungen.push(`${s.name} neu (${s.qty})`)
+    // Nummerierte Auflage: gehört der neue Artikel zur selben Auflage wie eine eben entfernte
+    // Zeile, behält die Bestellung ihre Nummer (höchstens so viele, wie Stück bestellt sind).
+    if (freieNummern.length > 0) {
+      const [au] = await t<{ auflage_id: string | null }[]>`
+        select pt.auflage_id from product_variants pv join product_templates pt on pt.id = pv.template_id where pv.id = ${variantId}`
+      let platz = Math.ceil(s.qty)
+      for (let i = 0; i < freieNummern.length && platz > 0 && au?.auflage_id; ) {
+        const n = freieNummern[i]
+        if (n.auflage_id !== au.auflage_id) {
+          i++
+          continue
+        }
+        await t`insert into auflage_nummern (auflage_id, nummer, sales_order_line_id) values (${n.auflage_id}, ${n.nummer}, ${neueZeile.id})`
+        await t`select log_event('sales_order', ${auftragId}, 'note',
+          ${`${n.name}: Nr. ${n.nummer} bleibt bei der Bestellung (Ausführung geändert).`}, 'shopify')`
+        freieNummern.splice(i, 1)
+        platz--
+      }
+    }
   }
 
   const versand = versandNetto(order)
@@ -703,7 +760,16 @@ export async function bestellaenderungNachziehen(
   await t`select log_event('sales_order', ${auftragId}, 'note',
     ${`Bestellung im Shop geändert: ${aenderungen.join('; ')}${anzahlGutschriften ? ` — ${plural(anzahlGutschriften, 'Gutschrift', 'Gutschriften')} erzeugt` : ''}`.slice(0, 1000)},
     'shopify')`
-  return `${order.name}: Bestellung im Shop geändert (${aenderungen.join('; ')})`
+
+  // Fertigung, die durch DIESE Änderung hinfällig wurde (2026-11-29): das
+  // Etikett liegt womöglich schon gedruckt in der Werkstatt. Vermerk am
+  // alten Fertigungsauftrag und eine Meldung — sofort, nicht erst beim Scan.
+  const neuHinfaellig = (await hinfaelligeDerBestellung(auftragId, t)).filter((h) => !schonHinfaellig.has(h.id))
+  await fertigungHinfaelligMelden(t, neuHinfaellig, 'Bestellung nach Fertigungsfreigabe geändert')
+  const fertigungsHinweis = neuHinfaellig.length > 0
+    ? ` — ACHTUNG Fertigung: ${neuHinfaellig.map((h) => h.number).join(', ')} hinfällig`
+    : ''
+  return `${order.name}: Bestellung im Shop geändert (${aenderungen.join('; ')})${fertigungsHinweis}`
 }
 
 // --- Erstübernahme -----------------------------------------------------------

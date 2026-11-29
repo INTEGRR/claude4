@@ -1,6 +1,7 @@
 import { requireArea } from '@/modules/auth'
 import { canAccess } from '@/modules/auth/permissions'
 import { BereichsLink } from '@/components/bereichs-link'
+import { fertigungHinfaellig, hinfaelligText } from '@/modules/fertigung/bestellaenderung'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { sql } from '@/db/client'
@@ -35,6 +36,8 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
   const siehtStuecklisten = canAccess(user.rollen, 'stuecklisten', user.befugnisse)
   const siehtKosten = canAccess(user.rollen, 'kosten', user.befugnisse)
   const { id } = await params
+  // Bestellung nach dem Druck geändert oder storniert (2026-11-29).
+  const hinfaellig = await fertigungHinfaellig(id)
 
   const [mo] = await sql<
     {
@@ -267,6 +270,22 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
           </>
         }
       />
+      {hinfaellig && (
+        // Bestellung nach dem Druck geändert/storniert: das Etikett in der Werkstatt ist alt.
+        <div className="notice danger" role="alert">
+          <strong>{hinfaelligText(hinfaellig)}</strong>
+          {hinfaellig.stattdessen.length > 0 && (
+            <>
+              {' '}
+              {hinfaellig.stattdessen.map((s) => (
+                <Link key={s.id} href={`/fertigung/${s.id}`} style={{ marginRight: 8 }}>
+                  → {s.number}
+                </Link>
+              ))}
+            </>
+          )}
+        </div>
+      )}
       <Statusleiste prozessCode="fertigung" art="mo" zustand={mo.state} />
       <div style={{ marginBottom: 12 }}>
         <ResponsibleForm action={updateMoDetails.bind(null, id)} userId={mo.user_id} priority={mo.priority} gesperrt={schreibschutzGrund('mo', mo.state)} />

@@ -9,6 +9,36 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-29 — Bestellung nach dem Druck geändert: die Fertigung erfährt es sofort und beim Scan
+
+Am Verkaufsstart werden Fertigungsetiketten im Stapel gedruckt. Ändert ein
+Kunde danach seine Bestellung oder storniert er, legte KRNL zwar den
+richtigen Fertigungsauftrag an und hielt den Versand zurück — aber niemand
+erfuhr es: der Scan des alten Etiketts meldete nur „bereits abgeschlossen",
+ein schon begonnener Auftrag ließ sich ohne Hinweis fertig melden, und der
+Packtisch sagte „wartet auf die Fertigung", nicht warum.
+
+- **Eine Regel, vier Stellen:** „hinfällig" ist ein Fertigungsauftrag, dessen
+  Bestellung storniert ist oder seine Ausführung nicht mehr enthält
+  (`src/modules/fertigung/bestellaenderung.ts`). Der Scan des alten Etiketts
+  sagt „geändert — NICHT bauen, stattdessen MO …"; die Auftragsseite zeigt
+  es rot; die Fertigmeldung bleibt möglich (gebaut ist gebaut), warnt aber;
+  der Packtisch nennt Grund und hinfällige Ausführung.
+- **Sofort statt erst beim Scan:** Änderung und Storno hängen einen Vermerk
+  an den alten Fertigungsauftrag und melden es dem Team (Telegram, Schalter
+  „Überverkauf").
+- **Aus dem Ist-Stand gerechnet**, kein gemerktes Kennzeichen — was sich aus
+  den Belegen ergibt, kann nicht veralten. Ob ein Etikett wirklich gedruckt
+  war, wird bewusst nicht geprüft: im Zweifel eine Meldung zu viel.
+- **Nummerierte Auflage bleibt fest:** tauscht eine Änderung die Ausführung
+  innerhalb derselben Auflage, wandert die Nummer mit auf die neue Zeile.
+  Vorher wurde sie frei und die Bestellung bekam die kleinste freie Nummer —
+  war gerade eine niedrigere durch ein Storno frei, wechselte ihre Nummer.
+- **Nicht geändert:** der Abgleich selbst. Ein vor der Änderung begonnener
+  Fertigungsauftrag bleibt bestehen (er ist jetzt als hinfällig erkennbar).
+- Doku: [module/fertigung.md](module/fertigung.md); Test:
+  `tests/prozesse/bestellaenderung-fertigung.test.ts`.
+
 ## 2026-11-29 — Werker-Sicht: Lager- und Fertigungsmitarbeiter sehen nur ihre Arbeitslisten
 
 Lager- und Fertigungsmitarbeiter sahen bisher ihren ganzen Bereich samt
