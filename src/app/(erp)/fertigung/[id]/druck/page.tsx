@@ -1,34 +1,21 @@
+import { redirect } from 'next/navigation'
 import { requireArea } from '@/modules/auth'
-import { notFound } from 'next/navigation'
-import { moZettelDaten } from '@/modules/fertigung/zettel-daten'
-import { PrintButton } from '@/components/print-button'
-import { ZettelAnsicht } from '../../zettel-ansicht'
+import { idOderNull } from '@/modules/druck/routing'
 
 export const dynamic = 'force-dynamic'
 
 /**
- * Druckbeleg für die Werkstatt UND den Packtisch: Kopfdaten mit zwei
- * beschrifteten Barcodes — FERTIGUNG (schließt am Scanner die Produktion
- * ab) und VERSAND (öffnet am Packtisch die Lieferung des Auftrags) —,
- * dazu der Artikel-Code des Erzeugnisses und die eingefrorene,
- * variantengefilterte Komponentenliste zum Abhaken. Der Zettel wandert
- * mit der Ware bis zum Packtisch (docs/module/versand.md). Ansicht und
- * Daten teilen sich Einzeldruck, Sammeldruck und das PDF der Druckbrücke.
+ * Fertigungszettel eines Auftrags im Browser. Seit 2026-11-29 ist der
+ * A4-Zettel derselbe wie auf dem großen Etikett (Kacheln für Gehäuse,
+ * Plate, Switches, Keycaps; Barcode FERTIGUNG oben, VERSAND unten) — als
+ * PDF auf DIN A4. Die alte Seite mit der ganzen Stückliste war in der
+ * Werkstatt zu überladen; die Komponenten stehen weiter am Auftrag.
+ * Diese Adresse bleibt als Weiterleitung, damit der Knopf „Drucken" und
+ * alte Lesezeichen funktionieren.
  */
 export default async function MoPrintPage({ params }: { params: Promise<{ id: string }> }) {
   await requireArea('fertigung')
   const { id } = await params
-
-  const daten = await moZettelDaten(id)
-  if (!daten) notFound()
-
-  return (
-    <>
-      <ZettelAnsicht daten={daten} />
-      <div className="print-actions no-print">
-        <PrintButton />
-        <a className="btn" href={`/fertigung/${id}`}>Zurück zum Auftrag</a>
-      </div>
-    </>
-  )
+  if (!idOderNull(id)) redirect('/fertigung')
+  redirect(`/api/etikett/fertigung?ids=${id}&a4=1`)
 }

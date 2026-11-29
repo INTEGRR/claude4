@@ -222,6 +222,16 @@ describe('Etiketten über die Druckbrücke', () => {
     assert.deepEqual(await seiten(await fertigungsetiketten([angelegt.recordId!], etikettFormat(62, 29))), { anzahl: 1, mm: [62, 29] })
   })
 
+  test('Fertigungszettel auf DIN A4 (Druckart „Zettel"): derselbe Zettel wie das große Etikett, eine A4-Seite (2026-11-29)', async () => {
+    const mo = await fertigungsauftrag('ET-MO-A4')
+    // Wie die Druckbrücke ihn abholt: Auftrag der Art „zettel" für einen A4-Drucker.
+    const { pdf, dateiname } = await auftragsPdf({
+      art: 'zettel', mo_id: mo.id, mo_number: mo.number, drucker_typ: 'a4', breite_mm: null, hoehe_mm: null,
+    } as never)
+    assert.equal(dateiname, `${mo.number.replaceAll('/', '-')}.pdf`)
+    assert.deepEqual(await seiten(pdf), { anzahl: 1, mm: [210, 297] })
+  })
+
   test('Ersatzdrucker springt ein und sagt es; unbekannte Aufträge werden abgewiesen', async () => {
     await weg(null, 'fertigungsetikett', drucker.ident)
     const mo = await fertigungsauftrag('ET-MO3')

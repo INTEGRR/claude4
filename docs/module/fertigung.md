@@ -87,31 +87,24 @@ Formular: Variante, BoM (auto), Menge, optionaler Ursprungs-MO, Quell-/Ziellager
 
 ## Drucken
 
-Der Zettel existiert in zwei Ausgaben aus EINER Datenquelle
-(`src/modules/fertigung/zettel-daten.ts`): als HTML-Druckansicht
-(`/fertigung/<id>/druck`, `window.print()`; Sammeldruck mehrerer Zettel:
-`/fertigung/druck?ids=…`) und als PDF für die **Druckbrücke**
-(react-pdf — docs/module/versand.md). Der Knopf **„Drucken"** am Auftrag
-und der Bulk-Druck laufen über `fertigung.zettel_drucken`: auf dem
-Fertigungszettel-Drucker des Arbeitsplatzes, sonst auf dem Ersatzdrucker,
-sonst im Browser; „Ansicht" öffnet die HTML-Druckansicht. Barcodes
-serverseitig über bwip-js (SVG im HTML, PNG im PDF); keine Datei-Ablage,
-der Beleg entsteht bei jedem Aufruf frisch:
+**Fertigungszettel auf DIN A4** (seit 2026-11-29 im Aussehen des großen
+Etiketts, siehe unten „Fertigungszettel auf großem Etikett"): der Knopf
+**„Drucken"** am Auftrag und der Bulk-Druck laufen über
+`fertigung.zettel_drucken` — auf dem Fertigungszettel-Drucker des
+Arbeitsplatzes (A4), sonst auf dem Ersatzdrucker, sonst als PDF im Browser
+(`/api/etikett/fertigung?ids=…&a4=1`; die alten Adressen
+`/fertigung/<id>/druck` und `/fertigung/druck?ids=…` leiten dorthin).
+Es ist DERSELBE Zettel wie auf dem Etikett, auf die Seite gezogen
+(Maßstab 1,95): Barcode `FERTIGUNG` oben, Kacheln für Gehäuse, Plate,
+Switches, Keycaps, Hinweis zum Auftrag, weitere Artikel, „Gebaut von /
+Geprüft von", Barcode `VERSAND` unten. Eine Datenquelle für Etikett und
+A4: `src/modules/druck/etiketten.ts`; der Beleg entsteht bei jedem Aufruf
+frisch, keine Datei-Ablage.
 
-- Kopf: **zwei beschriftete Code-128-Barcodes** — `FERTIGUNG` (MO-Nummer,
-  schließt am Scanner die Produktion ab) und `VERSAND` (Nummer der
-  Lieferung des Auftrags, startet im Scanfeld das Packen; entfällt bei
-  Lagerfertigung ohne Auftrag). Dazu Produkt + Variante, Menge, Termin,
-  Quell-Verkaufsauftrag (inkl. Shopify-Ordername, Kunde).
-- **Artikel-Code** des Erzeugnisses (EAN falls gepflegt, sonst Code 128
-  der SKU) — wird am Packtisch je gepacktem Stück gegengescannt; derselbe
-  Code klebt auf dem fertigen Artikel.
-- Tabelle: Komponenten mit Soll-Menge + Maßeinheit (die gefilterte,
-  eingefrorene Liste), Checkbox-Spalte zum Abhaken am Arbeitsplatz;
-  Fußzeile: Notizen, Unterschriften. Der Zettel wandert mit der Ware bis
-  zum Packtisch (Ablauf: docs/module/versand.md).
-- Für Lieferungen ohne Fertigung gibt es das Gegenstück **Packzettel**
-  (`/lager/<id>/druck`, docs/module/versand.md).
+Die frühere A4-Seite (ganze Stückliste zum Abhaken, Artikel-Code des
+Erzeugnisses) war in der Werkstatt zu überladen und ist entfallen: die
+Komponenten stehen am Fertigungsauftrag, der Artikel wird am Packtisch vom
+**Packzettel** gegengescannt (`/lager/<id>/druck`, docs/module/versand.md).
 
 **Fertigungsetikett** (Entscheidungslog 2026-10-01): der Knopf **„Etikett
 drucken"** am Auftrag und **„Etiketten drucken"** in der Auswahl der

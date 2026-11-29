@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { currentUser } from '@/modules/auth'
 import { canAccess } from '@/modules/auth/permissions'
-import { ZETTEL_FORMAT_MM, etikettFormat } from '@/modules/druck/etikett-layout'
+import { A4_FORMAT_MM, ZETTEL_FORMAT_MM, etikettFormat } from '@/modules/druck/etikett-layout'
 import { fertigungsetiketten } from '@/modules/druck/etiketten'
 import { idOderNull } from '@/modules/druck/routing'
 
@@ -11,9 +11,10 @@ import { idOderNull } from '@/modules/druck/routing'
  * diesen Link). Standardformat 100 × 50 mm; über die Druckbrücke kommt
  * dasselbe Etikett im Format des Zieldruckers (modules/druck/abholen.ts).
  * Mit `zettel=1` als Fertigungszettel auf 102 × 152 mm (Vorschau des großen
- * Etiketts, 2026-11-29).
+ * Etiketts, 2026-11-29), mit `a4=1` derselbe Zettel auf DIN A4 — der
+ * Browser-Weg von „Zettel drucken", wenn kein Drucker eingerichtet ist.
  *
- *   GET /api/etikett/fertigung?ids=<uuid>,<uuid>,…[&zettel=1]
+ *   GET /api/etikett/fertigung?ids=<uuid>,<uuid>,…[&zettel=1|&a4=1]
  */
 export async function GET(request: Request) {
   const user = await currentUser()
@@ -24,6 +25,7 @@ export async function GET(request: Request) {
 
   const parameter = new URL(request.url).searchParams
   const zettel = parameter.get('zettel') === '1'
+  const a4 = parameter.get('a4') === '1'
   const ids = (parameter.get('ids') ?? '')
     .split(',')
     .map((s) => idOderNull(s))
@@ -37,7 +39,11 @@ export async function GET(request: Request) {
   try {
     pdf = await fertigungsetiketten(
       ids,
-      zettel ? etikettFormat(ZETTEL_FORMAT_MM.breite, ZETTEL_FORMAT_MM.hoehe) : etikettFormat(null, null),
+      a4
+        ? etikettFormat(A4_FORMAT_MM.breite, A4_FORMAT_MM.hoehe)
+        : zettel
+          ? etikettFormat(ZETTEL_FORMAT_MM.breite, ZETTEL_FORMAT_MM.hoehe)
+          : etikettFormat(null, null),
     )
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 404 })
@@ -45,7 +51,7 @@ export async function GET(request: Request) {
   return new NextResponse(new Uint8Array(pdf), {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `inline; filename="fertigungsetiketten-${ids.length}.pdf"`,
+      'Content-Disposition': `inline; filename="${a4 ? 'fertigungszettel' : 'fertigungsetiketten'}-${ids.length}.pdf"`,
     },
   })
 }

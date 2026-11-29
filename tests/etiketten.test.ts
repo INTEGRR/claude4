@@ -29,6 +29,7 @@ import {
   strichcode,
   zettelKacheln,
   zettelKopf,
+  zettelMassstab,
   zettelNummer,
   zettelWeitere,
 } from '../src/modules/druck/etikett-layout.ts'
@@ -393,6 +394,21 @@ describe('Fertigungszettel auf großem Etikett (2026-11-29)', () => {
     // Dieselben Daten auf kleinem Etikett: weiter das kompakte Fertigungsetikett.
     const klein = await PDFDocument.load(await fertigungsetikettenPdf([FOUNDERS], etikettFormat(100, 50)))
     assert.deepEqual([mm(klein.getPage(0).getSize().width), mm(klein.getPage(0).getSize().height)], [100, 50])
+  })
+
+  test('DIN A4: derselbe Zettel, groß gezogen — eine Seite je Auftrag (2026-11-29)', async () => {
+    const a4 = etikettFormat(210, 297)
+    assert.equal(istZettelFormat(a4), true, 'A4 ist ein großes Format — also der Zettel mit Kacheln')
+    assert.ok(Math.abs(zettelMassstab(a4) - 1.95) < 0.01, 'A4 füllt die Seite (Faktor 1,95)')
+    assert.ok(Math.abs(zettelMassstab(etikettFormat(103, 164)) - 1.01) < 0.01, 'das Etikett am Brother bleibt, wie es war')
+    assert.equal(zettelMassstab(etikettFormat(400, 400)), 2, 'nach oben begrenzt')
+    assert.ok(Math.abs(zettelMassstab(etikettFormat(90, 130)) - 130 / 152) < 0.001, 'die knappere Seite bestimmt den Maßstab')
+    assert.equal(zettelMassstab(etikettFormat(60, 100)), 0.85, 'nach unten begrenzt')
+    const mm = (pt: number) => Math.round((pt / 72) * 25.4)
+    const pdf = await PDFDocument.load(await fertigungsetikettenPdf([FOUNDERS, { ...FOUNDERS, number: 'WH/MO/00189' }], a4))
+    assert.equal(pdf.getPageCount(), 2, 'auch auf A4 nie zwei Seiten je Auftrag')
+    const { width, height } = pdf.getPage(0).getSize()
+    assert.deepEqual([mm(width), mm(height)], [210, 297])
   })
 })
 

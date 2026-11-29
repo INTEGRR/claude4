@@ -9,6 +9,29 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-29 — Fertigungszettel auf DIN A4 sieht aus wie das große Etikett
+
+Der A4-Fertigungszettel trug Kopf, drei Barcodes und die ganze Stückliste
+zum Abhaken — in der Werkstatt zu überladen. Das große Etikett vom selben
+Tag (Kacheln für Gehäuse, Plate, Switches, Keycaps; Barcode Fertigung oben,
+Versand unten) liest sich auf einen Blick.
+
+- **Ein Zettel, zwei Größen:** „Zettel drucken" (Druckart Fertigungszettel,
+  A4) rendert denselben Zettel wie das große Etikett, auf DIN A4 gezogen
+  (Maßstab 1,95; die Obergrenze des Maßstabs steigt dafür von 1,3 auf 2).
+  Eine Datenquelle, ein Renderer (`src/modules/druck/etiketten.ts`,
+  `etikett-pdf.ts`).
+- **Browser-Weg:** `/api/etikett/fertigung?ids=…&a4=1`; die alten Adressen
+  `/fertigung/<id>/druck` und `/fertigung/druck?ids=…` leiten dorthin.
+- **Entfallen:** die alte A4-Seite samt HTML-Druckansicht
+  (`zettel-daten.ts`, `zettel-pdf.tsx`, `zettel-ansicht.tsx`) — damit auch
+  die Stückliste zum Abhaken und der Artikel-Code des Erzeugnisses auf dem
+  Zettel. Die Komponenten stehen am Fertigungsauftrag; der Artikel wird am
+  Packtisch vom Packzettel gegengescannt (so arbeitet die Werkstatt seit
+  dem Etikett ohnehin).
+- Doku: [module/fertigung.md](module/fertigung.md) (Drucken); Tests:
+  `tests/etiketten.test.ts`, `tests/prozesse/etiketten.test.ts`.
+
 ## 2026-11-29 — Montage-Übersicht: Case-Farbe und Keycaps als klickbare Filter
 
 Nach dem Verkaufsstart baut die Werkstatt nach Farbe und Keycaps vor — die

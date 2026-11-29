@@ -86,11 +86,14 @@ export async function auftragsPdf(
       if (!job.label_pdf) throw new Error('Kein Label-PDF an der Sendung gespeichert')
       return { pdf: Buffer.from(job.label_pdf), dateiname: `${job.shipment_number}.pdf` }
     case 'zettel': {
-      // Erst hier geladen: das PDF-Modul (react-pdf, .tsx) braucht nur, wer
-      // wirklich rendert — Sperre und Routing bleiben unter blankem Node testbar.
-      const { moZettelPdf } = await import('@/modules/fertigung/zettel-pdf')
+      // Der A4-Fertigungszettel ist seit 2026-11-29 derselbe Zettel wie auf dem
+      // großen Etikett (Kacheln, zwei Barcodes), auf DIN A4 gezogen — die alte
+      // Seite mit der ganzen Stückliste war in der Werkstatt zu überladen.
+      // Erst hier geladen: das PDF-Modul braucht nur, wer wirklich rendert.
+      const { fertigungsetiketten } = await import('./etiketten')
+      const { A4_FORMAT_MM, etikettFormat } = await import('./etikett-layout')
       return {
-        pdf: await moZettelPdf([job.mo_id!]),
+        pdf: await fertigungsetiketten([job.mo_id!], etikettFormat(A4_FORMAT_MM.breite, A4_FORMAT_MM.hoehe)),
         dateiname: `${(job.mo_number ?? 'zettel').replaceAll('/', '-')}.pdf`,
       }
     }

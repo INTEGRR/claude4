@@ -347,10 +347,17 @@ export function istZettelFormat(format: EtikettFormat): boolean {
   return format.breiteMm >= ZETTEL_AB_MM.breite && format.hoeheMm >= ZETTEL_AB_MM.hoehe
 }
 
-/** Maßstab des Zettels gegenüber 102 × 152 mm, begrenzt auf 0,85 … 1,3. */
+/** DIN A4 — der Fertigungszettel am Laserdrucker ist derselbe Zettel, groß gezogen (2026-11-29). */
+export const A4_FORMAT_MM = { breite: 210, hoehe: 297 } as const
+
+/**
+ * Maßstab des Zettels gegenüber 102 × 152 mm, begrenzt auf 0,85 … 2. Die
+ * obere Grenze lässt DIN A4 (Faktor 1,95) die Seite füllen — der A4-Zettel
+ * sieht aus wie das Etikett, nur größer.
+ */
 export function zettelMassstab(format: EtikettFormat): number {
   const s = Math.min(format.breiteMm / ZETTEL_FORMAT_MM.breite, format.hoeheMm / ZETTEL_FORMAT_MM.hoehe)
-  return Math.min(1.3, Math.max(0.85, s))
+  return Math.min(2, Math.max(0.85, s))
 }
 
 export interface ZettelKachel {

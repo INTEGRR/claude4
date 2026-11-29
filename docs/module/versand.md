@@ -153,9 +153,10 @@ des Artikels (`description_picking`) und einem Abhak-Kästchen. Die
 Positionen stehen **nach Artikelname** — die Laufreihenfolge beim
 Sammeln (Lagerplätze gibt es vorerst nicht). Unten zwei Felder
 „Gesammelt von" und „Gepackt von". Für Bestellungen mit Fertigung
-übernimmt der Fertigungszettel diese Rolle (zwei Barcodes,
-docs/module/fertigung.md); der Packzettel ist das Gegenstück für reine
-Lager-Bestellungen — und zugleich der Kommissionierbeleg.
+wandert der Fertigungszettel mit der Ware (Barcode VERSAND unten startet
+das Packen, docs/module/fertigung.md); den Artikel-Code zum Gegenscannen
+trägt seit 2026-11-29 nur noch der Packzettel — er ist zugleich der
+Kommissionierbeleg.
 
 Eine Datenquelle für alle Wege: `src/modules/versand/packzettel-daten.ts`
 speist die HTML-Ansicht, den **Sammeldruck** `/versand/packzettel?ids=…`
