@@ -9,6 +9,7 @@ import {
   PEAK_HOECHSTDAUER_STUNDEN, checkAmpel, cronImPeakPausiert, peakFensterFehler, peakSatz, peakZustand,
 } from '../src/modules/einstellungen/peak-logik.ts'
 import { JOB_KATALOG, KI_SPUR_JOBS, PEAK_PAUSE_JOBS, VORRANG_JOBS } from '../src/modules/prozesse/jobs-katalog.ts'
+import { readFileSync } from 'node:fs'
 import { alleAktionen } from '../src/modules/prozesse/registry/index.ts'
 
 const T = (s: string) => new Date(`2026-11-29T${s}:00Z`)
@@ -119,3 +120,23 @@ describe('Peak-Modus: gesperrte Aktionen (geschlossene Liste)', () => {
     }
   })
 })
+
+describe('Peak-Modus: Bestand anpassen — einzeln ja, in Masse nein', () => {
+  test('die Sammelbuchung der Sprach-Erfassung fragt bei mehreren Buchungen nach dem Peak', () => {
+    const quelle = readFileSync(new URL('../src/app/(erp)/sprechen/actions.ts', import.meta.url), 'utf8')
+    const sammlung = quelle.slice(quelle.indexOf('export async function sammlungBuchen'))
+    assert.match(sammlung, /vorgaenge\.length > 1/, 'nur Sammlungen mit mehreren Buchungen')
+    assert.match(sammlung, /peakSperrHinweis\(/, 'werden im Peak abgewiesen')
+  })
+
+  test('die Massenwege über Odoo sind gesperrt, das Anpassen eines Artikels nicht', () => {
+    const peak = Object.fromEntries(alleAktionen().map(([name, a]) => [name, a.imPeak]))
+    assert.equal(peak['integrationen.odoo_stuecklisten_uebernehmen'], 'gesperrt', 'übernimmt Bestände vieler Artikel')
+    assert.equal(peak['integrationen.odoo_fertigbestand_zuruecknehmen'], 'gesperrt', 'setzt viele Bestände auf 0')
+    assert.equal(peak['lager.zaehlung_erfassen'], undefined)
+    assert.equal(peak['lager.zaehlung_buchen'], undefined)
+    assert.equal(peak['lager.transfer_buchen'], undefined, 'Wareneingang und Lieferung buchen')
+    assert.equal(peak['lager.ausschuss_buchen'], undefined)
+  })
+})
+

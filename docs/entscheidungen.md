@@ -43,8 +43,10 @@ einmal vorher alles prüfen, dann im Fenster nichts Unnötiges tun.
   Torwächter): Historien-Import, Odoo-Übernahmen, Preise nachziehen,
   Postfach- und Versandabgleich von Hand, Demodaten, Betriebsdaten
   löschen, Werkszustand; dazu der KI-Chat. **Nicht** gesperrt ist das
-  Buchen einer Inventur: ist ein Teil knapper als gedacht, ist die
-  Bestandskorrektur der Weg, den Verkauf zu bremsen. Kennzahlen und der
+  Anpassen eines einzelnen Bestands (Produktseite, Inventur, Wareneingang,
+  Ausschuss): ist ein Teil knapper als gedacht, ist die Bestandskorrektur
+  der Weg, den Verkauf zu bremsen. Gesperrt sind nur Massenänderungen —
+  die Odoo-Übernahmen und eine Sprach-Sammlung mit mehreren Buchungen. Kennzahlen und der
   vollständige Bestandsabgleich laden nur mit bewusstem „trotzdem laden".
 - **Bewusst NICHT angefasst:** die Sicherheitsnetze (Nachholer jede Minute,
   Abgleich mit dem Shop und Shop-Stand-Abruf alle 15 Minuten, Dienste-Wächter),

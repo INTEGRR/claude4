@@ -89,6 +89,37 @@ describe('Peak-Modus', () => {
     assert.equal((r.daten?.check as PeakCheck | undefined)?.punkte.length, 13)
   })
 
+  test('im Fenster: den Bestand EINES Artikels anpassen geht — hoch wie runter, und der Shop erfährt es', async () => {
+    const r = await aktion('produkte.produkt_anlegen', {
+      name: 'Peak-Switch', sku: 'PEAK-SW-1', verkaufspreis: 29, einstandspreis: 9, gewicht_g: 5,
+      verkaufbar: true, einkaufbar: true, route: 'kaufen', attribute: [],
+    })
+    const [pv] = await h.sql<{ id: string }[]>`select id from product_variants where template_id = ${r.recordId!}`
+    const bestand = async () => {
+      const [b] = await h.sql<{ menge: number }[]>`select on_hand_qty(${pv.id})::float as menge`
+      return Number(b.menge)
+    }
+    const anpassen = async (menge: number) => {
+      const z = await aktionAusfuehrenGeprueft('lager.zaehlung_erfassen', { parameter: { variant_id: pv.id, counted_qty: menge } }, ADMIN)
+      await aktionAusfuehrenGeprueft('lager.zaehlung_buchen', { recordId: z.recordId, parameter: {} }, ADMIN)
+    }
+
+    assert.ok(await peakAktiv(), 'der Peak läuft')
+    await anpassen(1800)
+    assert.equal(await bestand(), 1800, 'Bestand hochgesetzt')
+    await anpassen(1650)
+    assert.equal(await bestand(), 1650, 'Bestand nach unten korrigiert')
+
+    // Jede Anpassung stößt die Bestandsmeldung an den Shop an — und die läuft im Peak zuerst.
+    const [vorher] = await h.sql<{ offen: number }[]>`
+      select count(*)::int as offen from integration_jobs where kind = 'shopify_inventory_push' and status = 'pending'`
+    assert.equal(vorher.offen, 1, 'eine Bestandsmeldung ist eingereiht')
+    await runDueJobs()
+    const [nachher] = await h.sql<{ offen: number }[]>`
+      select count(*)::int as offen from integration_jobs where kind = 'shopify_inventory_push' and status = 'pending'`
+    assert.equal(nachher.offen, 0, 'und im Peak sofort gelaufen')
+  })
+
   test('Warteschlange im Fenster: Nebenarbeit ruht, die Shop-Aufgabe läuft zuerst', async () => {
     // Erst leeren: jede Aktion oben hat (im Schreibmodus) einen Bestandsabgleich eingereiht.
     await runDueJobs()

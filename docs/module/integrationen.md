@@ -748,9 +748,15 @@ ist in `tests/peak-modus.test.ts` geschlossen festgehalten.
 **Peak-Probe** (`npm run test:peak`): lässt die Prozess-Tests in einem
 aktiven Peak-Fenster laufen und belegt, dass der Peak am Tagesgeschäft
 nichts abstellt. Was bewusst ruht oder gesperrt ist, steht mit Grund in
-`scripts/peak-probe.mjs`. Bestand korrigieren (Inventur buchen) bleibt im
-Peak ausdrücklich möglich — ist ein Teil knapper als gedacht, ist das der
-Weg, den Verkauf zu bremsen.
+`scripts/peak-probe.mjs`.
+
+**Bestände im Peak:** einen Artikel anpassen geht immer — auf der
+Produktseite („Bestand anpassen") oder unter Lager → Inventur (Zählung
+erfassen, Differenz buchen), ebenso Wareneingang und Ausschuss. Ist ein Teil
+knapper als gedacht, ist das der Weg, den Verkauf zu bremsen; die
+Bestandsmeldung an den Shop läuft danach mit Vorrang. Gesperrt sind nur die
+Massenwege: Bestandsübernahme und „Fertigbestand zurücknehmen" aus Odoo
+sowie eine Sprach-Sammlung mit mehreren Buchungen auf einen Schlag.
 
 ## Einrichtung und Monitoring
 

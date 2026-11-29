@@ -67,6 +67,16 @@ export async function sammlungBuchen(protokollId: string): Promise<ActionResult>
     order by seq`
   if (vorgaenge.length === 0) return actionError('Keine offenen Vorgänge in dieser Sammlung.')
 
+  // Peak-Modus (Entscheidungslog 2026-11-29): einen Artikel anpassen geht im
+  // Peak immer — eine Sammlung mit mehreren Buchungen auf einen Schlag nicht.
+  if (vorgaenge.length > 1) {
+    const { peakSperrHinweis } = await import('@/modules/einstellungen/peak')
+    const hinweis = await peakSperrHinweis('Sammlung mit mehreren Buchungen').catch(() => null)
+    if (hinweis) {
+      return actionError(`${hinweis} Einzelne Artikel lassen sich weiter anpassen — auf der Produktseite oder unter Lager → Inventur.`)
+    }
+  }
+
   let gebucht = 0
   let fehler = 0
   for (const v of vorgaenge) {
