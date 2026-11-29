@@ -9,6 +9,8 @@ import assert from 'node:assert/strict'
 import { type Harness, harnessEnde, harnessStart } from './harness.ts'
 import { aktionAusfuehrenGeprueft } from '../../src/modules/prozesse/torwaechter.ts'
 import { runDueJobs } from '../../src/modules/integrationen/jobs.ts'
+import { processPendingWebhooks } from '../../src/modules/integrationen/import.ts'
+import { fakeAufrufZahl, fakeAufrufeLeeren } from '../../src/modules/integrationen/shopify-fake.ts'
 import { peakAktiv, peakLage } from '../../src/modules/einstellungen/peak.ts'
 import { cronHerzschlag, peakCheckAusfuehren } from '../../src/modules/einstellungen/peak-check.ts'
 import { peakStartCheck } from '../../src/modules/einstellungen/peak-start.ts'
@@ -183,5 +185,47 @@ describe('Peak-Modus', () => {
     // Planung verwerfen bzw. laufenden Peak beenden räumt auf.
     await aktion('einstellungen.peak_beenden')
     assert.equal((await peakLage()).zustand, 'aus')
+  })
+
+  test('im Fenster ruht der Produktabgleich: „Produkt geändert" kostet keinen Shop-Abruf', async () => {
+    const meldung = async (kennung: string, topic: string) => {
+      await h.sql`insert into shopify_webhook_events (webhook_id, topic, shopify_order_id, payload)
+                  values (${kennung}, ${topic}, null, ${h.sql.json({ admin_graphql_api_id: `gid://shopify/Product/${kennung}` })})`
+      await processPendingWebhooks(5)
+      const [e] = await h.sql<{ status: string; error: string | null }[]>`
+        select status::text as status, error from shopify_webhook_events where webhook_id = ${kennung}`
+      return e
+    }
+
+    // Ohne Peak: der Abgleich läuft — ein Abruf beim Shop.
+    assert.equal(await peakAktiv(), null)
+    fakeAufrufeLeeren()
+    const ohne = await meldung('peak-produkt-1', 'products/update')
+    assert.equal(ohne.status, 'done')
+    assert.equal(fakeAufrufZahl('node'), 1, 'ohne Peak wird das Produkt geholt')
+
+    // Im Peak: kein Abruf, das Ereignis ist abgeschlossen — nichts staut sich.
+    await aktion('einstellungen.peak_starten', { bis: inStunden(1), trotzdem: true })
+    assert.ok(await peakAktiv(), 'jetzt ist Peak')
+    fakeAufrufeLeeren()
+    const imFenster = await meldung('peak-produkt-2', 'products/update')
+    assert.equal(imFenster.status, 'skipped')
+    assert.match(imFenster.error ?? '', /Peak-Modus/)
+    assert.equal(fakeAufrufZahl('node'), 0, 'im Peak kostet die Meldung keinen Shop-Abruf')
+
+    // Ein NEUES Produkt wird auch im Peak geholt — nur die Änderungsmeldung ruht.
+    const neu = await meldung('peak-produkt-3', 'products/create')
+    assert.equal(neu.status, 'done')
+    assert.equal(fakeAufrufZahl('node'), 1, 'products/create läuft weiter')
+    const [offen] = await h.sql<{ n: number }[]>`
+      select count(*)::int as n from shopify_webhook_events where webhook_id like 'peak-produkt-%' and status = 'pending'`
+    assert.equal(offen.n, 0, 'kein Ereignis bleibt liegen')
+
+    // Nach dem Peak läuft der Abgleich wieder.
+    await aktion('einstellungen.peak_beenden')
+    fakeAufrufeLeeren()
+    const danach = await meldung('peak-produkt-4', 'products/update')
+    assert.equal(danach.status, 'done')
+    assert.equal(fakeAufrufZahl('node'), 1)
   })
 })

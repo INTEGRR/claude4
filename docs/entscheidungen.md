@@ -9,6 +9,32 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-29 — Peak-Modus: der Produktabgleich bei „Produkt geändert" ruht
+
+Prüfung der Shop-Abruflimits vor dem Verkaufsstart (Shopify-Tarif Basic:
+100 Punkte je Sekunde). Bestandsmeldungen sind unkritisch — ein Aufruf
+kostet 10 Punkte, egal wie viele Angebote er trägt. Eng wird das Lesen je
+Bestellung: die letzten 20 echten Bestellungen lösten je rund 8 Shop-Abrufe
+aus, etwa die Hälfte der Kosten davon für den Produktabgleich — der Shop
+meldet bei jedem Verkauf „Produkt geändert", und KRNL holte daraufhin das
+ganze Produkt mit allen Varianten.
+
+- **Im Peak ruht dieser Abgleich:** `products/update` wird im Fenster ohne
+  Shop-Abruf als übersprungen abgeschlossen. Das Kontingent bleibt für
+  Bestellabruf und Sperre knapper Varianten; geschätzt hält der Shop-Weg
+  damit etwa doppelt so viele Bestellungen je Minute aus, bevor der Shop
+  drosselt.
+- **Nicht zurückgestellt, sondern übersprungen:** ein Rückstau offener
+  Meldungen würde den Wächter mitten im Ansturm auslösen und nach dem Peak
+  hunderte Abrufe auf einmal kosten. Die nächste Produktmeldung nach dem
+  Peak gleicht das Produkt wieder ab; neue Produkte (`products/create`)
+  werden auch im Peak angelegt.
+- **Sicher bei Störung:** lässt sich der Peak-Zustand nicht lesen, gilt
+  „kein Peak" — der Abgleich läuft dann wie bisher.
+- Umgesetzt in `processPendingWebhooks` (src/modules/integrationen/import.ts),
+  Test in tests/prozesse/peak-modus.test.ts, Doku:
+  [module/integrationen.md](module/integrationen.md) (Abschnitt „Peak-Modus").
+
 ## 2026-11-29 — Artikelbilder: ein Bild je Shop-Artikel am Packtisch und auf dem Packzettel
 
 Beim Packen soll auf einen Blick zu sehen sein, was ins Paket gehört — im
