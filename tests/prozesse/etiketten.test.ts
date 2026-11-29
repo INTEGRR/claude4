@@ -12,7 +12,7 @@ import { PDFDocument } from 'pdf-lib'
 import { type Harness, harnessEnde, harnessStart } from './harness.ts'
 import { aktionAusfuehrenGeprueft } from '../../src/modules/prozesse/torwaechter.ts'
 import { auftraegeAbholen, auftragsPdf } from '../../src/modules/druck/abholen.ts'
-import { artikeletiketten, fertigungsetiketten } from '../../src/modules/druck/etiketten.ts'
+import { artikeletiketten, fertigungsetikettDaten, fertigungsetiketten } from '../../src/modules/druck/etiketten.ts'
 import { etikettFormat, positionenAusParameter } from '../../src/modules/druck/etikett-layout.ts'
 
 const DATENBANK = 'erp_etiketten_check'
@@ -188,6 +188,38 @@ describe('Etiketten über die Druckbrücke', () => {
     const [{ m }] = await h.sql<{ m: number }[]>`select count(*)::int as m from druckauftraege where mo_id = ${mo.id}`
     assert.equal(m, 0)
     assert.deepEqual(await seiten(await fertigungsetiketten([mo.id], etikettFormat(null, null))), { anzahl: 1, mm: [100, 50] })
+  })
+
+  test('Fertigungszettel (großes Etikett): Gehäuse aus der Stückliste, Hinweis vom Auftrag, eine Seite in Etikettengröße', async () => {
+    const [stueck] = await h.sql<{ id: string }[]>`select id from uoms where name = 'Stück'`
+    const tastatur = await variante('NATIVE 1800 HE (QWERTZ) Founders Edition', { sku: 'KB-ZETTEL-1' })
+    const [tpl] = await h.sql<{ template_id: string }[]>`select template_id from product_variants where id = ${tastatur}`
+    const [bom] = await h.sql<{ id: string }[]>`
+      insert into boms (template_id, qty, uom_id) values (${tpl.template_id}, 1, ${stueck.id}) returning id`
+    const teile = [
+      await variante('Native 1800 PCB HE', { sku: 'PCB-ZETTEL-1' }),
+      await variante('Native 1800 Case Blue', { sku: 'CS-ZETTEL-BLU' }),
+    ]
+    for (const [i, teil] of teile.entries()) {
+      await h.sql`insert into bom_lines (bom_id, sequence, component_variant_id, qty, uom_id)
+                  values (${bom.id}, ${10 + i}, ${teil}, 1, ${stueck.id})`
+    }
+    const angelegt = await aktionAusfuehrenGeprueft(
+      'fertigung.auftrag_anlegen', { parameter: { variant_id: tastatur, qty: 1 } }, ADMIN)
+    await aktionAusfuehrenGeprueft('fertigung.bestaetigen', { recordId: angelegt.recordId }, ADMIN)
+    await h.sql`update manufacturing_orders set note = 'Leertaste extra prüfen' where id = ${angelegt.recordId!}`
+
+    const [d] = await fertigungsetikettDaten([angelegt.recordId!])
+    assert.equal(d.produktName, 'NATIVE 1800 HE (QWERTZ) Founders Edition')
+    assert.equal(d.gehaeuse, 'Native 1800 Case Blue', 'das Gehäuse-Teil der Stückliste')
+    assert.equal(d.hinweis, 'Leertaste extra prüfen')
+    assert.deepEqual(d.merkmale, [], 'Artikel ohne Varianten-Merkmale')
+    assert.deepEqual(d.weitere, [], 'Lagerfertigung: keine Bestellung, keine weiteren Artikel')
+    assert.equal(d.lieferung, null)
+
+    // Auf dem großen Etikett (Brother 103 × 164 mm) eine Seite in voller Größe, auf dem kleinen weiter das kompakte.
+    assert.deepEqual(await seiten(await fertigungsetiketten([angelegt.recordId!], etikettFormat(103, 164))), { anzahl: 1, mm: [103, 164] })
+    assert.deepEqual(await seiten(await fertigungsetiketten([angelegt.recordId!], etikettFormat(62, 29))), { anzahl: 1, mm: [62, 29] })
   })
 
   test('Ersatzdrucker springt ein und sagt es; unbekannte Aufträge werden abgewiesen', async () => {

@@ -146,15 +146,51 @@ function merkmale(art: string, t: string): string[] {
   }
 }
 
+const KB_PLATE: readonly Regel[] = [[/fr-?4/, 'FR'], [/\bpc\b|polycarbonat/, 'PC']]
+const KB_SWITCH: readonly Regel[] = [
+  [/jade max/, 'JMX'], [/jade gaming/, 'JGA'], [/jade ultra/, 'JUL'], [/jade silent/, 'JSI'], [/silent red/, 'SR'],
+  [/yellow/, 'LY'], [/silver/, 'LS'], [/clicky blue/, 'CB'], [/brown/, 'TB'],
+]
+const KB_KEYCAPS: readonly Regel[] = [
+  [/founders split/, 'FSP'], [/founders/, 'FND'], [/split space/, 'SSP'], [/obsidian/, 'FO'], [/blackout|black on black/, 'BoB'],
+  [/throwback/, 'R'], [/keycap[^,)]*white|: white/, 'W'], [/standard/, 'S'],
+]
+
 /** Tastaturen tragen ihre Konfiguration hinten: Plate, Switch, Keycaps. */
 function tastaturKonfiguration(t: string): string[] {
-  return [
-    erster(t, [[/fr-?4/, 'FR'], [/\bpc\b|polycarbonat/, 'PC']]),
-    erster(t, [[/jade max/, 'JMX'], [/jade gaming/, 'JGA'], [/jade ultra/, 'JUL'], [/jade silent/, 'JSI'], [/silent red/, 'SR'],
-      [/yellow/, 'LY'], [/silver/, 'LS'], [/clicky blue/, 'CB'], [/brown/, 'TB']]),
-    erster(t, [[/founders split/, 'FSP'], [/founders/, 'FND'], [/split space/, 'SSP'], [/obsidian/, 'FO'], [/blackout|black on black/, 'BoB'],
-      [/throwback/, 'R'], [/keycap[^,)]*white|: white/, 'W'], [/standard/, 'S']]),
-  ].filter((x): x is string => Boolean(x))
+  return [erster(t, KB_PLATE), erster(t, KB_SWITCH), erster(t, KB_KEYCAPS)].filter((x): x is string => Boolean(x))
+}
+
+/** Ohne bekanntes Kürzel: Anfangsbuchstaben der Wörter („Deep Sea Teal" → DST), sonst die ersten vier Zeichen. */
+function kuerzel(wert: string): string {
+  const woerter = wert.replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean)
+  if (woerter.length >= 2) return woerter.slice(0, 4).map((w) => w[0]).join('').toUpperCase()
+  return (woerter[0] ?? '').slice(0, 4).toUpperCase()
+}
+
+/** Farbkürzel aus einem Namen („Native 1800 Case Blue" → BLU) — null ohne bekannte Farbe. */
+export function farbKurzcode(text: string): string | null {
+  return erster(text.toLowerCase(), FARBEN)
+}
+
+/**
+ * Kurzcode eines Varianten-Merkmals für den Fertigungszettel (2026-11-29) —
+ * dieselben Kürzel wie in der Artikelnummer der Tastatur (JGA, FSP, FO …),
+ * die Plate ausgeschrieben (FR4, PC). Unbekanntes wird abgekürzt.
+ */
+export function merkmalKurzcode(merkmal: string, wert: string): string {
+  const m = merkmal.toLowerCase()
+  const w = wert.toLowerCase()
+  const bekannt = /plate/.test(m)
+    ? /fr-?4/.test(w) ? 'FR4' : erster(w, KB_PLATE)
+    : /switch|schalter/.test(m)
+      ? erster(w, KB_SWITCH)
+      : /keycap|tasten/.test(m)
+        ? erster(w, KB_KEYCAPS)
+        : /farbe|colou?r|case|geh(ä|ae)use/.test(m)
+          ? erster(w, FARBEN)
+          : null
+  return bekannt ?? kuerzel(wert)
 }
 
 function modell(t: string): string | null {

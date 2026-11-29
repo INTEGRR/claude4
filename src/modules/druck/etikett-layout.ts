@@ -1,4 +1,5 @@
 import bwipjs from 'bwip-js/node'
+import { farbKurzcode, merkmalKurzcode } from '../shared/artikelnummer.ts'
 
 /**
  * Etiketten der Druckbrücke (Fertigungs- und Artikel-Etikett, Druckarten
@@ -326,6 +327,102 @@ export function artikeletikettLayout(
     sku,
     code: codeMasse(code, g.innenBreitePt, hoehe),
   }
+}
+
+// --- Fertigungszettel auf großem Etikett (2026-11-29) ---------------------------
+
+/**
+ * Ab dieser Etikettengröße druckt das Fertigungsetikett als Fertigungszettel:
+ * Kacheln je Varianten-Merkmal zum Abhaken, Auflagen-Nummer, Hinweis, weitere
+ * Artikel der Bestellung, Barcode der Fertigung oben und des Versands unten
+ * (weit auseinander — kein Fehlscan). Gedacht für 102 × 152 mm (Brother
+ * DK-11241, Zebra 4 × 6 Zoll); kleinere Etiketten bleiben beim kompakten
+ * Fertigungsetikett.
+ */
+export const ZETTEL_AB_MM = { breite: 90, hoehe: 130 } as const
+/** Für dieses Format ist der Zettel gezeichnet; andere große Etiketten skalieren. */
+export const ZETTEL_FORMAT_MM = { breite: 102, hoehe: 152 } as const
+
+export function istZettelFormat(format: EtikettFormat): boolean {
+  return format.breiteMm >= ZETTEL_AB_MM.breite && format.hoeheMm >= ZETTEL_AB_MM.hoehe
+}
+
+/** Maßstab des Zettels gegenüber 102 × 152 mm, begrenzt auf 0,85 … 1,3. */
+export function zettelMassstab(format: EtikettFormat): number {
+  const s = Math.min(format.breiteMm / ZETTEL_FORMAT_MM.breite, format.hoeheMm / ZETTEL_FORMAT_MM.hoehe)
+  return Math.min(1.3, Math.max(0.85, s))
+}
+
+export interface ZettelKachel {
+  /** Überschrift der Kachel: „Gehäuse", „Mounting Plate", „Switches" … */
+  titel: string
+  /** Großer Kurzcode: BLU, FR4, JGA, FSP. */
+  kurz: string
+  /** Klartext darunter. */
+  text: string
+}
+
+/** „NATIVE 1800 HE (QWERTZ) Founders Edition" → Modell, Layout und Ausführung getrennt. */
+export function zettelKopf(produktName: string): { modell: string; ausfuehrung: string } {
+  const m = produktName.match(/^(.*?)\s*\(([^)]*)\)\s*(.*)$/)
+  if (!m) return { modell: produktName.trim(), ausfuehrung: '' }
+  return { modell: m[1].trim(), ausfuehrung: [m[3].trim(), m[2].trim()].filter(Boolean).join(' · ') }
+}
+
+/**
+ * „Founders Edition Nr. 17" → die Nummer groß (dreistellig aufgefüllt, wenn
+ * es eine einzelne Zahl ist). Ohne Auflage: null — dann druckt der Zettel
+ * kein Nummernfeld (nur nummerierte Auflagen haben eine Nummer).
+ */
+export function zettelNummer(auflage: string | null | undefined): string | null {
+  const m = auflage?.match(/Nr\.\s*(.+)$/)
+  if (!m) return null
+  const roh = m[1].trim()
+  return /^\d{1,3}$/.test(roh) ? roh.padStart(3, '0') : roh
+}
+
+/** „Native 1800 Case Blue" → „Blue": was vom Namen des Gehäuses bleibt, wenn Marke, Modell und Teileart wegfallen. */
+function gehaeuseText(name: string): string {
+  const rest = name
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\b(anvil|native|case|geh(ä|ae)use|n75|1800|75\s?%?|für|fuer)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return rest || name.trim()
+}
+
+/**
+ * Die Kacheln des Zettels: zuerst das Gehäuse (aus dem Gehäuse-Teil der
+ * Stückliste, sonst aus der Farbe im Produktnamen), dann je Merkmal der
+ * Variante eine Kachel — höchstens vier, mehr trägt das Etikett nicht.
+ */
+export function zettelKacheln(d: {
+  produktName: string
+  gehaeuse?: string | null
+  merkmale: readonly { name: string; wert: string }[]
+}): ZettelKachel[] {
+  const kacheln: ZettelKachel[] = []
+  if (d.gehaeuse) {
+    const text = gehaeuseText(d.gehaeuse)
+    kacheln.push({ titel: 'Gehäuse', kurz: farbKurzcode(d.gehaeuse) ?? merkmalKurzcode('gehäuse', text), text })
+  } else {
+    const { ausfuehrung } = zettelKopf(d.produktName)
+    const code = farbKurzcode(d.produktName)
+    if (code && ausfuehrung) kacheln.push({ titel: 'Gehäuse', kurz: code, text: ausfuehrung.split(' · ')[0] })
+  }
+  for (const m of d.merkmale) {
+    // Aufpreise aus dem Shop („PC (+20€)") gehören nicht auf den Zettel.
+    const wert = m.wert.replace(/\s*\(\+[^)]*\)/g, '').trim() || m.wert
+    kacheln.push({ titel: m.name, kurz: merkmalKurzcode(m.name, wert), text: wert })
+  }
+  return kacheln.slice(0, 4)
+}
+
+/** „+ 2 weitere Artikel: 1× Deskmat · 1× Coiled Cable" — null, wenn die Bestellung nur diese Tastatur hat. */
+export function zettelWeitere(weitere: readonly string[] | null | undefined): string | null {
+  const liste = (weitere ?? []).filter(Boolean)
+  if (liste.length === 0) return null
+  return `+ ${liste.length} ${liste.length === 1 ? 'weiterer Artikel' : 'weitere Artikel'}: ${liste.join(' · ')}`
 }
 
 // --- Positionen im Link (PDF im Browser) ---------------------------------------

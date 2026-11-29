@@ -127,6 +127,26 @@ Kunde. **Kein Autodruck beim Bestätigen** — bestätigt wird auf vielen Wegen
 Arbeitsbeginn; ein automatischer Druck käme später als Prozessschritt.
 Aufbau und Druckweg: docs/module/versand.md „Etiketten".
 
+**Fertigungszettel auf großem Etikett** (seit 2026-11-29): ist das Etikett
+des Zieldruckers mindestens 90 × 130 mm groß (Brother QL-1110 mit
+103 × 164 oder 102 × 152 mm, Zebra 4 × 6 Zoll), druckt dieselbe Aktion
+statt des kompakten Etiketts den Fertigungszettel:
+
+| Bereich | Inhalt |
+|---|---|
+| ganz oben | Barcode **Fertigung** (MO-Nummer) |
+| Kopf | Modell, Ausführung, Menge; **Nr.** groß — nur bei nummerierten Auflagen |
+| Kacheln (bis zu vier, je mit Kästchen zum Abhaken) | Gehäuse (aus dem Gehäuse-Teil der Stückliste), dann je Merkmal der Variante eine Kachel: großer Kurzcode (FR4, JGA, FSP …) und Klartext |
+| schwarzer Balken | Hinweis zum Auftrag (Notiz am Verkaufsauftrag und am Fertigungsauftrag) — entfällt ohne Hinweis |
+| gestrichelter Kasten | weitere Artikel derselben Bestellung — entfällt, wenn es keine gibt |
+| Fuß | „Gebaut von / Geprüft von", Auftrag und Termin |
+| ganz unten | Barcode **Versand** (Nummer der Lieferung) — entfällt bei Lagerfertigung |
+
+Die beiden Barcodes stehen bewusst an den entgegengesetzten Enden. Die
+Kurzcodes sind dieselben wie in der Artikelnummer der Tastatur. Vorschau
+ohne Drucker: `/api/etikett/fertigung?ids=…&zettel=1`. Sonderwünsche aus
+Shopify stehen noch nicht darauf — der Import übernimmt sie bisher nicht.
+
 ## Bulk: Zettel drucken → Produktion starten (BUG/00003)
 
 Serienfertigung ohne Einzelklicks: `/fertigung` filtert nach Status,

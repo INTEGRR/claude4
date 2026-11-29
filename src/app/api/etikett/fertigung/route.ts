@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { currentUser } from '@/modules/auth'
 import { canAccess } from '@/modules/auth/permissions'
-import { etikettFormat } from '@/modules/druck/etikett-layout'
+import { ZETTEL_FORMAT_MM, etikettFormat } from '@/modules/druck/etikett-layout'
 import { fertigungsetiketten } from '@/modules/druck/etiketten'
 import { idOderNull } from '@/modules/druck/routing'
 
@@ -10,8 +10,10 @@ import { idOderNull } from '@/modules/druck/routing'
  * kein Etikettendrucker eingerichtet ist (fertigung.etikett_drucken liefert
  * diesen Link). Standardformat 100 × 50 mm; über die Druckbrücke kommt
  * dasselbe Etikett im Format des Zieldruckers (modules/druck/abholen.ts).
+ * Mit `zettel=1` als Fertigungszettel auf 102 × 152 mm (Vorschau des großen
+ * Etiketts, 2026-11-29).
  *
- *   GET /api/etikett/fertigung?ids=<uuid>,<uuid>,…
+ *   GET /api/etikett/fertigung?ids=<uuid>,<uuid>,…[&zettel=1]
  */
 export async function GET(request: Request) {
   const user = await currentUser()
@@ -20,7 +22,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Kein Zugriff auf die Fertigung' }, { status: 403 })
   }
 
-  const ids = (new URL(request.url).searchParams.get('ids') ?? '')
+  const parameter = new URL(request.url).searchParams
+  const zettel = parameter.get('zettel') === '1'
+  const ids = (parameter.get('ids') ?? '')
     .split(',')
     .map((s) => idOderNull(s))
     .filter((s): s is string => s !== null)
@@ -31,7 +35,10 @@ export async function GET(request: Request) {
 
   let pdf: Buffer
   try {
-    pdf = await fertigungsetiketten(ids, etikettFormat(null, null))
+    pdf = await fertigungsetiketten(
+      ids,
+      zettel ? etikettFormat(ZETTEL_FORMAT_MM.breite, ZETTEL_FORMAT_MM.hoehe) : etikettFormat(null, null),
+    )
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 404 })
   }

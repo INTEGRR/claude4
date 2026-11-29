@@ -22,10 +22,15 @@ import {
   ean13Gueltig,
   ean13Pruefziffer,
   etikettFormat,
+  istZettelFormat,
   mmZuPt,
   positionenAlsParameter,
   positionenAusParameter,
   strichcode,
+  zettelKacheln,
+  zettelKopf,
+  zettelNummer,
+  zettelWeitere,
 } from '../src/modules/druck/etikett-layout.ts'
 import {
   type ArtikeletikettDaten,
@@ -34,7 +39,9 @@ import {
   artikeletikettenPdf,
   fertigungsetikettPlan,
   fertigungsetikettenPdf,
+  fertigungszettelPlan,
 } from '../src/modules/druck/etikett-pdf.ts'
+import { merkmalKurzcode } from '../src/modules/shared/artikelnummer.ts'
 import { scanVarianten } from '../src/modules/shared/scan.ts'
 import { aktionPruefen } from '../src/modules/prozesse/torwaechter.ts'
 
@@ -274,6 +281,118 @@ describe('Etikettenformat und Flächenaufteilung', () => {
       artikeletikettenPdf([{ daten: { ...ARTIKEL, barcode: null, sku: null }, anzahl: 1 }], etikettFormat(100, 50)),
       /weder Barcode noch SKU/,
     )
+  })
+})
+
+describe('Fertigungszettel auf großem Etikett (2026-11-29)', () => {
+  const FOUNDERS: FertigungsetikettDaten = {
+    number: 'WH/MO/00187',
+    produkt: 'NATIVE 1800 HE (QWERTZ) Founders Edition (Mounting Plate: FR4, Switches: Gateron - Jade Gaming, Keycaps: Founders Split Space)',
+    sku: 'KB-HE-1800-FE-FR-JGA-FSP-0001', menge: 1, einheit: 'Stück', termin: '2026-11-30',
+    auftrag: 'S00561', shopifyName: '#43017', kunde: 'M. Beispiel', komponenten: 23,
+    auflage: 'Founders Edition Nr. 17',
+    produktName: 'NATIVE 1800 HE (QWERTZ) Founders Edition',
+    merkmale: [
+      { name: 'Mounting Plate', wert: 'FR4' },
+      { name: 'Switches', wert: 'Gateron - Jade Gaming' },
+      { name: 'Keycaps', wert: 'Founders Split Space' },
+    ],
+    gehaeuse: 'Native 1800 Case Blue',
+    hinweis: ' Geschenk – bitte ohne Rechnung ins Paket. ',
+    weitere: ['1× Deskmat', '1× Coiled Cable Black'],
+    lieferung: 'WH/OUT/00412',
+  }
+
+  test('ab 90 × 130 mm ist das Fertigungsetikett ein Fertigungszettel — kleinere bleiben kompakt', () => {
+    assert.equal(istZettelFormat(etikettFormat(102, 152)), true, 'Brother DK-11241 / 4 × 6 Zoll')
+    assert.equal(istZettelFormat(etikettFormat(103, 164)), true, 'Brother DK-11247')
+    assert.equal(istZettelFormat(etikettFormat(100, 50)), false)
+    assert.equal(istZettelFormat(etikettFormat(62, 29)), false)
+    assert.equal(istZettelFormat(etikettFormat(null, null)), false, 'ohne Maße: Standardetikett')
+  })
+
+  test('Kopf: Modell, Ausführung und die Nummer nur bei nummerierten Auflagen', () => {
+    assert.deepEqual(zettelKopf('NATIVE 1800 HE (QWERTZ) Founders Edition'), { modell: 'NATIVE 1800 HE', ausfuehrung: 'Founders Edition · QWERTZ' })
+    assert.deepEqual(zettelKopf('Switch Tester 4er'), { modell: 'Switch Tester 4er', ausfuehrung: '' })
+    assert.equal(zettelNummer('Founders Edition Nr. 17'), '017')
+    assert.equal(zettelNummer('Founders Edition Nr. 100'), '100')
+    assert.equal(zettelNummer('Founders Edition Nr. 17, 18'), '17, 18', 'mehrere Stück: wie geliefert')
+    assert.equal(zettelNummer(null), null, 'normale Tastatur: kein Nummernfeld')
+    assert.equal(zettelNummer('ohne Nummer'), null)
+  })
+
+  test('Kacheln: Gehäuse aus der Stückliste, dann je Merkmal eine — mit den Kürzeln der Artikelnummer', () => {
+    const plan = fertigungszettelPlan(FOUNDERS)
+    assert.deepEqual(plan.kacheln, [
+      { titel: 'Gehäuse', kurz: 'BLU', text: 'Blue' },
+      { titel: 'Mounting Plate', kurz: 'FR4', text: 'FR4' },
+      { titel: 'Switches', kurz: 'JGA', text: 'Gateron - Jade Gaming' },
+      { titel: 'Keycaps', kurz: 'FSP', text: 'Founders Split Space' },
+    ])
+    assert.equal(plan.nummer, '017')
+    assert.equal(plan.hinweis, 'Geschenk – bitte ohne Rechnung ins Paket.')
+    assert.equal(plan.weitere, '+ 2 weitere Artikel: 1× Deskmat · 1× Coiled Cable Black')
+    assert.equal(plan.auftrag, 'Auftrag #43017 · S00561')
+    assert.deepEqual([plan.codeOben, plan.codeUnten], ['WH/MO/00187', 'WH/OUT/00412'], 'Fertigung oben, Versand unten')
+  })
+
+  test('ohne Gehäuse-Teil: die Farbe aus dem Produktnamen; ohne Farbe nur die Merkmale; höchstens vier', () => {
+    assert.deepEqual(
+      zettelKacheln({ produktName: 'NATIVE 1800 MX (QWERTZ) Emerald Green', gehaeuse: null, merkmale: [{ name: 'Switches', wert: 'Cherry MX2A - Silent Red' }] }),
+      [{ titel: 'Gehäuse', kurz: 'GRE', text: 'Emerald Green' }, { titel: 'Switches', kurz: 'SR', text: 'Cherry MX2A - Silent Red' }],
+    )
+    assert.deepEqual(zettelKacheln({ produktName: 'Switch Tester 4er', merkmale: [] }), [])
+    // Echte N75-Daten: Artikelnummer im Namen des Gehäuses, Aufpreise an den Werten.
+    assert.deepEqual(
+      zettelKacheln({
+        produktName: 'ANVIL NATIVE 75 – Mechanische Gaming Tastatur (75 %)',
+        gehaeuse: '[CS-N75-BLK-001] Native 75 Case Black',
+        merkmale: [{ name: 'Keycap Set', wert: 'Standard' }, { name: 'Mounting Plate', wert: 'PC (+20€)' }, { name: 'Switches', wert: 'Gateron Pro 3 - Speed Silver (+19€)' }],
+      }),
+      [
+        { titel: 'Gehäuse', kurz: 'BLK', text: 'Black' },
+        { titel: 'Keycap Set', kurz: 'S', text: 'Standard' },
+        { titel: 'Mounting Plate', kurz: 'PC', text: 'PC' },
+        { titel: 'Switches', kurz: 'LS', text: 'Gateron Pro 3 - Speed Silver' },
+      ],
+    )
+    const viele = ['A', 'B', 'C', 'D', 'E'].map((n) => ({ name: n, wert: 'Wert Eins' }))
+    assert.equal(zettelKacheln({ produktName: 'X', gehaeuse: 'Case Black', merkmale: viele }).length, 4)
+  })
+
+  test('Kurzcodes: bekannte wie in der Artikelnummer, unbekannte abgekürzt', () => {
+    assert.equal(merkmalKurzcode('Mounting Plate', 'PC'), 'PC')
+    assert.equal(merkmalKurzcode('Switches', 'Gateron Pro 3 - Clicky Blue'), 'CB')
+    assert.equal(merkmalKurzcode('Keycaps', 'Frosted Obsidian'), 'FO')
+    assert.equal(merkmalKurzcode('Keycaps', 'Standard Split Space'), 'SSP')
+    assert.equal(merkmalKurzcode('Farbe', 'Plague Black'), 'BLK')
+    assert.equal(merkmalKurzcode('Kabel', 'Deep Sea Teal'), 'DST', 'Anfangsbuchstaben')
+    assert.equal(merkmalKurzcode('Größe', 'Kompakt'), 'KOMP', 'ein Wort: die ersten vier Zeichen')
+  })
+
+  test('weitere Artikel: nichts, einer, mehrere', () => {
+    assert.equal(zettelWeitere([]), null)
+    assert.equal(zettelWeitere(null), null)
+    assert.equal(zettelWeitere(['1× Deskmat']), '+ 1 weiterer Artikel: 1× Deskmat')
+  })
+
+  test('PDF: großes Etikett = eine Seite je Auftrag in Etikettengröße; Lagerfertigung ohne Auftrag und Versand-Code', async () => {
+    const mm = (pt: number) => Math.round((pt / 72) * 25.4)
+    const schlicht: FertigungsetikettDaten = {
+      ...FOUNDERS, number: 'WH/MO/00188', auflage: null, auftrag: null, shopifyName: null, lieferung: null,
+      hinweis: null, weitere: [], gehaeuse: null, merkmale: [], produktName: 'Switch Tester 4er',
+    }
+    for (const [b, h] of [[102, 152], [103, 164]] as const) {
+      const pdf = await PDFDocument.load(await fertigungsetikettenPdf([FOUNDERS, schlicht], etikettFormat(b, h)))
+      assert.equal(pdf.getPageCount(), 2, 'eine Seite je Auftrag — auch mit langem Hinweis nie zwei')
+      const { width, height } = pdf.getPage(0).getSize()
+      assert.deepEqual([mm(width), mm(height)], [b, h])
+    }
+    const plan = fertigungszettelPlan(schlicht)
+    assert.deepEqual([plan.nummer, plan.hinweis, plan.weitere, plan.auftrag, plan.codeUnten], [null, null, null, null, null])
+    // Dieselben Daten auf kleinem Etikett: weiter das kompakte Fertigungsetikett.
+    const klein = await PDFDocument.load(await fertigungsetikettenPdf([FOUNDERS], etikettFormat(100, 50)))
+    assert.deepEqual([mm(klein.getPage(0).getSize().width), mm(klein.getPage(0).getSize().height)], [100, 50])
   })
 })
 

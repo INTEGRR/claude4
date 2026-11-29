@@ -9,6 +9,41 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-29 — Fertigungszettel auf dem Etikettendrucker: großes Fertigungsetikett mit Kacheln
+
+Für die Fertigung der 1800er soll der Zettel am Arbeitsplatz aus dem
+Etikettendrucker kommen (Brother QL-1110, 103 × 164 bzw. 102 × 152 mm) und
+auf einen Blick zeigen, was zu bauen ist — nicht die ganze Stückliste,
+sondern die Variante.
+
+- **Kein neuer Druckweg:** das bestehende Fertigungsetikett druckt ab
+  90 × 130 mm Etikettengröße (`istZettelFormat`) als Fertigungszettel.
+  Kleinere Etiketten bleiben beim kompakten Etikett. Wer den großen
+  Etikettendrucker schon für „Fertigungsetikett" eingetragen hat, bekommt
+  den Zettel ohne Umstellung. Keine Migration.
+- **Aufbau (Entwurf B, vom Betreiber gewählt):** Barcode der Fertigung
+  ganz oben, Barcode des Versands ganz unten — bewusst weit auseinander,
+  zwei Codes nebeneinander liest der Scanner falsch. Dazwischen Modell und
+  Ausführung, die Auflagen-Nummer groß (nur bei nummerierten Auflagen —
+  normale Tastaturen haben keine Nummer und kein Nummernfeld), bis zu vier
+  Kacheln zum Abhaken (Gehäuse, dann je Varianten-Merkmal eine: Plate,
+  Switches, Keycaps) mit großem Kurzcode und Klartext, der Hinweis zum
+  Auftrag, weitere Artikel derselben Bestellung, „Gebaut von / Geprüft von".
+- **Kurzcodes = Artikelnummer:** `merkmalKurzcode` nutzt dieselben Kürzel
+  wie die Artikelnummer der Tastatur (JGA, FSP, FO …; Plate ausgeschrieben
+  FR4/PC), Unbekanntes wird abgekürzt. Das Gehäuse kommt aus dem
+  Gehäuse-Teil der Stückliste (Artikelnummer `CS-…` oder „Case" im Namen),
+  sonst aus der Farbe im Produktnamen.
+- **Generisch, nicht nur für Tastaturen:** die Kacheln sind die Merkmale der
+  Variante — ein Artikel ohne Merkmale bekommt einen Zettel ohne Kacheln.
+- **Noch nicht dabei:** Sonderwünsche aus Shopify (Bestellnotiz,
+  Zusatzfelder der Position) — KRNL übernimmt sie beim Import bisher nicht.
+  Der Zettel zeigt den Hinweis am KRNL-Auftrag und am Fertigungsauftrag.
+- Vorschau im Browser: `/api/etikett/fertigung?ids=…&zettel=1`.
+
+Doku: [module/fertigung.md](module/fertigung.md) „Fertigungszettel".
+Tests: `tests/etiketten.test.ts`, `tests/prozesse/etiketten.test.ts`.
+
 ## 2026-11-29 — Peak-Modus: geplantes Zeitfenster mit Vorab-Check, Vorrang für den Shop-Weg
 
 Zum Start der 1800er die Frage: Kann im Peak etwas hängen bleiben, und was
