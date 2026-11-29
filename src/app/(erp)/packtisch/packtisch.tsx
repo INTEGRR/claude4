@@ -528,10 +528,10 @@ export function Packtisch({
               return (
                 <div key={l.variantId} className={`scanner-line${full ? ' complete' : ''}`}>
                   {/* Artikelbild (0149): auf einen Blick, was ins Paket gehört. Ohne Bild bleibt die Zeile wie bisher. */}
-                  {bildKlein(l.bildUrl, 320) && (
+                  {bildKlein(l.bildUrl, 192) && (
                     <img
                       className="scanner-line-bild"
-                      src={bildKlein(l.bildUrl, 320) ?? undefined}
+                      src={bildKlein(l.bildUrl, 192) ?? undefined}
                       alt=""
                       loading="lazy"
                       decoding="async"

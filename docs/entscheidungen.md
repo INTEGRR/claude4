@@ -9,6 +9,23 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-29 — Artikelbild auch auf Produkt- und Variantenseite, im ERP immer klein
+
+Ergänzung zum Eintrag „Artikelbilder" vom selben Tag: das Bild soll auch am
+Artikel selbst zu sehen sein — ohne dass Bilder eine Seite bremsen.
+
+- **Produktseite:** Bild neben dem Namen (56 px, das erste Bild der
+  Varianten) und in der Variantenliste (36 px je Zeile).
+  **Variantenseite:** Bild neben dem Namen (72 px).
+- **Eine Bausteinregel für alle Masken** (`ArtikelBild`,
+  src/components/artikel-bild.tsx): verlangt wird immer nur die kleine
+  Fassung in doppelter Anzeigegröße (`bildKlein`), mit fester Breite und
+  Höhe (kein Springen der Seite) und geladen erst, wenn das Bild sichtbar
+  wird. Packtisch (192 statt 320) und Druckansicht des Packzettels (96
+  statt 200) verlangen entsprechend weniger.
+- **Ohne Bild** bleibt jede Stelle, wie sie war.
+- Doku: [module/versand.md](module/versand.md) (Abschnitt „Artikelbilder").
+
 ## 2026-11-29 — Artikelbilder: ein Bild je Shop-Artikel am Packtisch und auf dem Packzettel
 
 Beim Packen soll auf einen Blick zu sehen sein, was ins Paket gehört — im

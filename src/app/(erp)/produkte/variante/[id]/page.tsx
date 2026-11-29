@@ -9,6 +9,7 @@ import { notFound, redirect } from 'next/navigation'
 import { sql } from '@/db/client'
 import { ActionForm } from '@/components/action-button'
 import { Card, PageHeader } from '@/components/ui'
+import { ArtikelBild } from '@/components/artikel-bild'
 import {
   artikelBestandSetzen, artikelFertigen, artikelNachbestellen, setShopRegeln, setVariantCodes, varianteHerausloesen,
 } from '../../actions'
@@ -35,6 +36,7 @@ export default async function VariantPage({
       template_id: string
       product: string
       display_name: string | null
+      bild_url: string | null
       sku: string | null
       barcode: string | null
       shopify_variant_id: string | null
@@ -53,7 +55,7 @@ export default async function VariantPage({
       gefertigt: boolean
     }[]
   >`
-    select pv.id, pv.template_id, pt.name as product, pv.display_name, pv.sku, pv.barcode,
+    select pv.id, pv.template_id, pt.name as product, pv.display_name, pv.sku, pv.barcode, pv.bild_url,
            pv.shopify_variant_id, u.name as uom, pv.shop_herausgeloest as herausgeloest, (pv.active and pt.active) as aktiv,
            pt.can_be_purchased as kaufbar, pt.can_be_sold as verkaufbar, pt.route_manufacture as gefertigt,
            (select count(*)::int from product_variants x where x.template_id = pv.template_id and x.active and x.id <> pv.id) as geschwister,
@@ -85,7 +87,13 @@ export default async function VariantPage({
   return (
     <>
       <PageHeader
-        title={label}
+        title={
+          // Artikelbild (0149): klein neben dem Namen.
+          <span className="mit-bild">
+            <ArtikelBild url={variant.bild_url} groesse={72} />
+            {label}
+          </span>
+        }
         subtitle={
           <Link href={`/produkte/${variant.template_id}`}>zum Produkt {variant.product}</Link>
         }

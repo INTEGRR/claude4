@@ -84,9 +84,9 @@ export function PackzettelAnsicht({ zettel }: { zettel: Packzettel }) {
               <td>
                 {/* Artikelbild (0149): klein neben dem Namen — ohne Bild bleibt die Zeile wie bisher. */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {bildKlein(l.bild_url, 200) && (
+                  {bildKlein(l.bild_url, 96) && (
                     <img
-                      src={bildKlein(l.bild_url, 200) ?? undefined}
+                      src={bildKlein(l.bild_url, 96) ?? undefined}
                       alt=""
                       style={{ width: 48, height: 48, objectFit: 'contain', flex: 'none' }}
                     />

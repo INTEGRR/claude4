@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { sql } from '@/db/client'
 import { ActionButton, ActionForm } from '@/components/action-button'
 import { Card, Empty, PageHeader, TableWrap } from '@/components/ui'
+import { ArtikelBild } from '@/components/artikel-bild'
 import { money, plural, qty } from '@/modules/shared/format'
 import {
   addAttribute,
@@ -97,9 +98,11 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       in_stueckliste: boolean
       werte: string | null
       aktiv: boolean
+      bild_url: string | null
     }[]
   >`
     select pv.id, pv.display_name, pv.sku, pv.barcode, on_hand_qty(pv.id) as on_hand, pv.shopify_variant_id, pv.active as aktiv,
+           pv.bild_url,
            exists (select 1 from bom_lines bl join boms b on b.id = bl.bom_id and b.active
                    where bl.component_variant_id = pv.id) as in_stueckliste,
            (select string_agg(av.name, ' ' order by al.sequence, a.name)
@@ -199,7 +202,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PageHeader
-        title={tpl.name}
+        title={
+          // Artikelbild (0149): das erste Bild der Varianten, klein neben dem Namen.
+          <span className="mit-bild">
+            <ArtikelBild url={variants.find((v) => v.bild_url)?.bild_url} groesse={56} />
+            {tpl.name}
+          </span>
+        }
         subtitle={
           <>
             {plural(variants.length, 'Variante', 'Varianten')} · Einheit <span className="mono">{tpl.uom}</span>
@@ -728,11 +737,14 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                     <tr key={v.id}>
                       <td>
                         <input type="hidden" name="variant_id" value={v.id} />
-                        {einzige ? (
-                          v.display_name ?? tpl.name
-                        ) : (
-                          <Link href={`/produkte/variante/${v.id}`}>{v.display_name ?? tpl.name}</Link>
-                        )}
+                        <span className="mit-bild">
+                          <ArtikelBild url={v.bild_url} groesse={36} />
+                          {einzige ? (
+                            v.display_name ?? tpl.name
+                          ) : (
+                            <Link href={`/produkte/variante/${v.id}`}>{v.display_name ?? tpl.name}</Link>
+                          )}
+                        </span>
                       </td>
                       <td>
                         <span className="actions" style={{ gap: 6, flexWrap: 'nowrap' }}>
@@ -788,11 +800,14 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 {variants.map((v) => (
                   <tr key={v.id}>
                     <td>
-                      {einzige ? (
-                        v.display_name ?? tpl.name
-                      ) : (
-                        <Link href={`/produkte/variante/${v.id}`}>{v.display_name ?? tpl.name}</Link>
-                      )}
+                      <span className="mit-bild">
+                        <ArtikelBild url={v.bild_url} groesse={36} />
+                        {einzige ? (
+                          v.display_name ?? tpl.name
+                        ) : (
+                          <Link href={`/produkte/variante/${v.id}`}>{v.display_name ?? tpl.name}</Link>
+                        )}
+                      </span>
                     </td>
                     <td className="mono small">{v.sku ?? <span className="muted">—</span>}</td>
                     <td className="mono small">{v.barcode ?? <span className="muted">—</span>}</td>

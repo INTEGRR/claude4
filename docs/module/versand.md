@@ -183,6 +183,11 @@ Artikels — damit beim Packen auf einen Blick klar ist, was ins Paket gehört.
 - **Packzettel:** kleines Bild vor dem Artikelnamen, im PDF der Druckbrücke
   und in der Druckansicht im Browser. Lädt ein Bild beim Drucken nicht
   (Zeitlimit 3 s), druckt der Zettel ohne dieses Bild.
+- **Produkt und Variante:** das Bild steht klein neben dem Namen auf der
+  Produktseite, in deren Variantenliste und auf der Variantenseite.
+- **Immer klein:** überall im ERP wird die Fassung in doppelter
+  Anzeigegröße verlangt (wenige Kilobyte, `ArtikelBild` bzw. `bildKlein`)
+  und erst geladen, wenn sie sichtbar wird — Bilder bremsen keine Seite.
 - **Ohne Bild** — Bauteile, die nicht im Shop stehen, oder Shop-Artikel
   ohne Bild — bleibt alles wie zuvor.
 

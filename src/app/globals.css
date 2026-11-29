@@ -973,6 +973,16 @@ label.field > span, .field > .feld-titel {
 }
 .scanner-line.complete { background: var(--success-soft); border-left-color: var(--success); }
 .scanner-line-name { font-size: 17px; font-weight: 550; }
+/* Artikelbild im ERP (0149): kleine, feste Kachel — das Bild bleibt ganz sichtbar. */
+.artikel-bild {
+  flex: none;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  vertical-align: middle;
+}
+.mit-bild { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 /* Artikelbild am Packtisch (0149): feste Kachel, das Bild bleibt ganz sichtbar. */
 .scanner-line-bild {
   width: 96px;
