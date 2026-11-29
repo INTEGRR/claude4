@@ -94,4 +94,36 @@ describe('Montage-Übersicht', () => {
     const s = await montageStand()
     assert.deepEqual(s.knoten.map((k) => [k.label, k.offen]), [['Jade Max', 10], ['Jade Gaming', 3]])
   })
+
+  test('Case-Farbe aus der Stückliste: als Merkmal „Case" in den Zeilen — für Filter und Gruppierung (2026-11-29)', async () => {
+    // Ein Board, dessen Stückliste ein Gehäuse-Teil trägt (Artikelnummer CS-…).
+    const gehaeuse = await aktion('produkte.produkt_anlegen', undefined, {
+      name: 'Native 1800 Case Green', sku: 'CS-1800-GRE-T', verkaufbar: false, einkaufbar: true, route: 'kaufen', attribute: [],
+    })
+    const gehaeuseId = (await h.sql<{ id: string }[]>`select id from product_variants where template_id = ${gehaeuse.recordId!}`)[0].id
+    const brett = await aktion('produkte.produkt_anlegen', undefined, {
+      name: 'NATIVE 1800 MX (QWERTZ) Emerald Green', verkaufspreis: 249, verkaufbar: true, einkaufbar: false, route: 'fertigen',
+      attribute: [{ name: 'Mounting Plate', werte: [{ name: 'FR4' }] }, { name: 'Switches', werte: [{ name: 'Linear Yellow' }] }],
+    })
+    const bom = await aktion('fertigung.stueckliste_anlegen', undefined, { template_id: brett.recordId, qty: 1 })
+    await aktion('fertigung.stueckliste_position_hinzufuegen', bom.recordId, { component_variant_id: gehaeuseId, qty: 1, ptav_ids: [] })
+    await auftrag(await variante(brett.recordId!, 'FR4', 'Linear Yellow'), 2)
+    await auftrag(await variante(brett.recordId!, 'FR4', 'Linear Yellow'), 1)
+
+    const s = await montageStand()
+    const gruen = s.zeilen.find((z) => z.produkt === 'NATIVE 1800 MX (QWERTZ) Emerald Green')
+    assert.ok(gruen, 'die Zeilen hinter dem Baum werden mitgeliefert')
+    assert.equal(gruen.werte.Case, 'Green')
+    assert.equal(gruen.offen, 3)
+    assert.equal(gruen.auftraege, 2, 'zwei offene Aufträge derselben Variante')
+    assert.ok(s.attributeBekannt.includes('Case'), '„Case" ist als Ebene wählbar')
+    // Boards ohne Gehäuse-Teil in der Stückliste bekommen kein erfundenes Merkmal.
+    assert.equal(s.zeilen.some((z) => z.produkt.includes('Plague Black') && 'Case' in z.werte), false)
+    assert.equal(s.zeilen.reduce((n, z) => n + z.offen, 0), s.gesamt, 'Zeilen und Baum zählen dasselbe')
+
+    // Als Ebene der Gruppierung: erst Case, dann Switch.
+    await aktion('fertigung.montage_ebenen_setzen', undefined, { name_teile: [], attribute: ['Case', 'Switches'] })
+    const nachCase = await montageStand()
+    assert.deepEqual(nachCase.knoten.find((k) => k.label === 'Green')?.kinder.map((k) => [k.label, k.offen]), [['Linear Yellow', 3]])
+  })
 })

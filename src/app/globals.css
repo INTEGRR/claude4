@@ -2356,6 +2356,16 @@ label.field > span.auswahl {
   transition: border-color 0.4s, background 0.4s;
 }
 .montage-chip strong { color: var(--accent-text); }
+/* Filter der Montage-Übersicht (2026-11-29): klickbare Chips je Merkmal. */
+.montage-filter { display: grid; gap: 8px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.montage-filter-gruppe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.montage-filter-gruppe > .mono-label { min-width: 96px; }
+.montage-filter > button.small { justify-self: start; }
+.montage-chip.waehlbar { cursor: pointer; font: inherit; font-size: 13.5px; color: inherit; min-height: 36px; }
+.montage-chip.waehlbar:hover { border-color: var(--accent); }
+.montage-chip.waehlbar.aktiv { background: var(--accent); border-color: var(--accent); color: #fff; }
+.montage-chip.waehlbar.aktiv strong { color: #fff; }
+.montage-chip.waehlbar.leer:not(.aktiv) { opacity: 0.45; }
 .montage-spalten { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
 .montage-spalte { display: grid; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 .montage-spalte-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 2px solid var(--accent); }

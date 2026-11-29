@@ -21,6 +21,8 @@ export interface MontageZeile {
   werte: Record<string, string>
   /** Noch zu bauen (Soll − gebaut) über alle offenen Fertigungsaufträge der Variante. */
   offen: number
+  /** Offene Fertigungsaufträge dieser Variante — für „in N Aufträgen" unter einem Filter. */
+  auftraege?: number
 }
 
 export interface MontageKnoten {
@@ -57,16 +59,22 @@ export function nameTeil(produkt: string, teile: string[]): string {
  * als eigenes Wort enthält.
  */
 export function ebenenWert(werte: Record<string, string>, ebene: string): string | null {
+  const schluessel = ebenenSchluessel(werte, ebene)
+  return schluessel === null ? null : werte[schluessel]
+}
+
+/** Unter welchem Attributnamen steht der Wert dieser Ebene? Dieselbe Suche wie ebenenWert. */
+export function ebenenSchluessel(werte: Record<string, string>, ebene: string): string | null {
   const namen = ebene.split('|').map((n) => n.trim()).filter(Boolean)
   const schluessel = Object.keys(werte)
   for (const n of namen) {
     const genau = schluessel.find((k) => klein(k) === klein(n))
-    if (genau) return werte[genau]
+    if (genau) return genau
   }
   for (const n of namen) {
     const wort = new RegExp(`(^|[^a-z0-9äöüß])${klein(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9äöüß])`, 'i')
     const aehnlich = schluessel.find((k) => wort.test(klein(k)))
-    if (aehnlich) return werte[aehnlich]
+    if (aehnlich) return aehnlich
   }
   return null
 }
@@ -138,3 +146,110 @@ export function montageBuendel(knoten: MontageKnoten[], hoechstens = 6): { schlu
 export function listeAusText(text: string): string[] {
   return [...new Set(text.split(/[,;\n]/).map((t) => t.trim()).filter(Boolean))].slice(0, 12)
 }
+
+// --- Case-Farbe und Filter (Entscheidungslog 2026-11-29) --------------------
+
+/** Name des abgeleiteten Merkmals: das Gehäuse-Teil aus der Stückliste. */
+export const CASE_MERKMAL = 'Case'
+/** Name der Filtergruppe für das Stichwort im Produktnamen (HE / MX). */
+export const TYP_GRUPPE = 'Typ'
+
+/**
+ * „Native 1800 Case Black" → „Black": der Name des Gehäuse-Teils ohne Marke,
+ * Modell und das Wort „Case" — an der Werkbank zählt die Farbe. Bleibt
+ * nichts übrig (das Teil heißt nur „Case"), steht der ganze Name.
+ */
+export function gehaeuseKurz(name: string): string {
+  const rest = name
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/(^|[^a-z0-9äöüß])(anvil|native|case|gehäuse|gehaeuse|n75|1800|75\s?%?|für|fuer)(?=$|[^a-z0-9äöüß])/gi, '$1 ')
+    .replace(/[\s–—-]+/g, ' ')
+    .trim()
+  return rest || name.trim()
+}
+
+/** Die Zeile mit dem Gehäuse als Merkmal „Case" — ein gleichnamiges echtes Attribut hat Vorrang. */
+export function mitGehaeuse(z: MontageZeile, gehaeuse: string | null | undefined): MontageZeile {
+  if (!gehaeuse || Object.keys(z.werte).some((k) => klein(k) === klein(CASE_MERKMAL))) return z
+  return { ...z, werte: { ...z.werte, [CASE_MERKMAL]: gehaeuseKurz(gehaeuse) } }
+}
+
+export interface MontageFilterGruppe {
+  name: string
+  /** Werte dieser Gruppe mit der offenen Menge unter den Filtern der ANDEREN Gruppen. */
+  werte: { wert: string; offen: number }[]
+}
+
+/** Auswahl je Gruppe; leer oder fehlend = alle. Innerhalb einer Gruppe ODER, zwischen Gruppen UND. */
+export type MontageAuswahl = Record<string, string[]>
+
+/**
+ * Die Filtergruppen einer Einstellung: Typ (wenn Stichwörter eingestellt
+ * sind), Case, dann die eingestellten Ebenen und alle übrigen Merkmale der
+ * offenen Aufträge. Jede Gruppe liefert je Zeile genau einen Wert.
+ */
+export function montageGruppen(zeilen: MontageZeile[], e: MontageEinstellung): { name: string; wert: (z: MontageZeile) => string }[] {
+  const gruppen: { name: string; wert: (z: MontageZeile) => string }[] = []
+  if (e.nameTeile.length > 0) gruppen.push({ name: TYP_GRUPPE, wert: (z) => nameTeil(z.produkt, e.nameTeile) })
+  const ebenen = e.attribute.map((a) => ({ ebene: a, name: a.split('|')[0].trim() || a }))
+  const vergeben = new Set<string>()
+  for (const z of zeilen) {
+    for (const eb of ebenen) {
+      const k = ebenenSchluessel(z.werte, eb.ebene)
+      if (k !== null) vergeben.add(k)
+    }
+  }
+  const uebrige = [...new Set(zeilen.flatMap((z) => Object.keys(z.werte)))]
+    .filter((k) => !vergeben.has(k))
+    .sort((a, b) => (klein(a) === klein(CASE_MERKMAL) ? -1 : klein(b) === klein(CASE_MERKMAL) ? 1 : a.localeCompare(b, 'de')))
+  const attribut = (ebene: string) => (z: MontageZeile) => {
+    const w = ebenenWert(z.werte, ebene)
+    return w === null ? OHNE : ohneAufpreis(w)
+  }
+  const caseZuerst = uebrige.filter((k) => klein(k) === klein(CASE_MERKMAL))
+  const rest = uebrige.filter((k) => klein(k) !== klein(CASE_MERKMAL))
+  for (const k of caseZuerst) gruppen.push({ name: k, wert: attribut(k) })
+  for (const eb of ebenen) gruppen.push({ name: eb.name, wert: attribut(eb.ebene) })
+  for (const k of rest) gruppen.push({ name: k, wert: attribut(k) })
+  return gruppen
+}
+
+const passt = (auswahl: MontageAuswahl, gruppe: string, wert: string) => {
+  const gewaehlt = auswahl[gruppe]
+  return !gewaehlt || gewaehlt.length === 0 || gewaehlt.includes(wert)
+}
+
+/** Die Zeilen, die zur Auswahl passen. */
+export function montageGefiltert(zeilen: MontageZeile[], e: MontageEinstellung, auswahl: MontageAuswahl): MontageZeile[] {
+  const gruppen = montageGruppen(zeilen, e)
+  return zeilen.filter((z) => gruppen.every((g) => passt(auswahl, g.name, g.wert(z))))
+}
+
+/**
+ * Das Filter-Angebot: je Gruppe die Werte mit der Menge, die übrig bliebe —
+ * gerechnet unter den Filtern der anderen Gruppen. Gruppen mit nur einem
+ * Wert entfallen (nichts zu wählen), außer dort ist etwas ausgewählt.
+ */
+export function montageFilterAngebot(zeilen: MontageZeile[], e: MontageEinstellung, auswahl: MontageAuswahl = {}): MontageFilterGruppe[] {
+  const gruppen = montageGruppen(zeilen, e)
+  const angebot: MontageFilterGruppe[] = []
+  for (const g of gruppen) {
+    const andere = gruppen.filter((x) => x.name !== g.name)
+    const summe = new Map<string, number>()
+    for (const z of zeilen) {
+      if (!(z.offen > 0)) continue
+      const w = g.wert(z)
+      if (!summe.has(w)) summe.set(w, 0)
+      if (andere.every((x) => passt(auswahl, x.name, x.wert(z)))) summe.set(w, (summe.get(w) ?? 0) + z.offen)
+    }
+    // Ausgewählte Werte, die es nicht mehr gibt (alles gebaut), bleiben sichtbar — sonst ließe sich der Filter nicht lösen.
+    for (const w of auswahl[g.name] ?? []) if (!summe.has(w)) summe.set(w, 0)
+    if (summe.size < 2 && (auswahl[g.name]?.length ?? 0) === 0) continue
+    angebot.push({
+      name: g.name,
+      werte: [...summe].map(([wert, offen]) => ({ wert, offen })).sort((a, b) => a.wert.localeCompare(b.wert, 'de')),
+    })
+  }
+  return angebot
+}
+

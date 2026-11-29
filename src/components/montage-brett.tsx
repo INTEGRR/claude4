@@ -1,6 +1,13 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
-import type { MontageKnoten } from '@/modules/fertigung/montage-logik'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type MontageAuswahl,
+  type MontageKnoten,
+  montageBaum,
+  montageBuendel,
+  montageFilterAngebot,
+  montageGefiltert,
+} from '@/modules/fertigung/montage-logik'
 import type { MontageStand } from '@/modules/fertigung/montage'
 
 /**
@@ -8,7 +15,28 @@ import type { MontageStand } from '@/modules/fertigung/montage'
  * Sekunden den Stand ab; Zahlen laufen auf den neuen Wert, Balken wachsen,
  * was sich geändert hat, leuchtet kurz auf. Wer weniger Bewegung will
  * (Systemeinstellung), bekommt die Werte ohne Lauf.
+ *
+ * Filter (Entscheidungslog 2026-11-29): oben klickbar nach Typ, Case-Farbe
+ * und jedem Merkmal (Plate, Switches, Keycaps). Gefiltert und gruppiert wird
+ * hier im Brett aus den Zeilen des Stands — mit denselben reinen Funktionen
+ * wie auf dem Server. Die Auswahl merkt sich der Browser dieses Geräts.
  */
+
+const FILTER_SPEICHER = 'krnl-montage-filter'
+
+function auswahlLesen(): MontageAuswahl {
+  try {
+    const roh = JSON.parse(window.localStorage.getItem(FILTER_SPEICHER) ?? '{}') as unknown
+    if (!roh || typeof roh !== 'object' || Array.isArray(roh)) return {}
+    const sauber: MontageAuswahl = {}
+    for (const [k, v] of Object.entries(roh)) {
+      if (Array.isArray(v)) sauber[k] = v.filter((x): x is string => typeof x === 'string')
+    }
+    return sauber
+  } catch {
+    return {}
+  }
+}
 
 const TAKT_MS = 4000
 
@@ -120,6 +148,27 @@ export function MontageBrett({ anfang }: { anfang: MontageStand }) {
   const [fehler, setFehler] = useState<string | null>(null)
   const [alter, setAlter] = useState(0)
   const brett = useRef<HTMLDivElement>(null)
+  const [auswahl, setAuswahl] = useState<MontageAuswahl>({})
+
+  // Gemerkte Auswahl erst nach dem ersten Bild lesen — der Server kennt sie nicht.
+  useEffect(() => {
+    setAuswahl(auswahlLesen())
+  }, [])
+  const waehlen = (neu: MontageAuswahl) => {
+    setAuswahl(neu)
+    try {
+      window.localStorage.setItem(FILTER_SPEICHER, JSON.stringify(neu))
+    } catch {
+      // Ohne Speicher gilt der Filter eben nur bis zum Neuladen.
+    }
+  }
+  const umschalten = (gruppe: string, wert: string) => {
+    const bisher = auswahl[gruppe] ?? []
+    const neu = bisher.includes(wert) ? bisher.filter((w) => w !== wert) : [...bisher, wert]
+    const naechste = { ...auswahl, [gruppe]: neu }
+    if (neu.length === 0) delete naechste[gruppe]
+    waehlen(naechste)
+  }
 
   useEffect(() => {
     let lebt = true
@@ -152,18 +201,35 @@ export function MontageBrett({ anfang }: { anfang: MontageStand }) {
     return () => clearInterval(t)
   }, [stand.stand])
 
-  const puls = useAenderungen(alleWerte(stand.knoten).set('#gesamt', stand.gesamt))
-  const max = groesstesBlatt(stand.knoten)
+  // Ältere Stände (vor dem Filter) tragen keine Zeilen — dann gilt der Baum des Servers.
+  const zeilen = stand.zeilen
+  const gefiltertAktiv = Boolean(zeilen) && Object.values(auswahl).some((w) => w.length > 0)
+  const sicht = useMemo(() => {
+    if (!zeilen) return { knoten: stand.knoten, buendel: stand.buendel, gesamt: stand.gesamt, auftraege: stand.auftraege, angebot: [] }
+    const passend = montageGefiltert(zeilen, stand.einstellung, auswahl)
+    const baum = montageBaum(passend, stand.einstellung)
+    return {
+      knoten: baum.knoten,
+      buendel: montageBuendel(baum.knoten),
+      gesamt: baum.gesamt,
+      auftraege: gefiltertAktiv ? passend.reduce((n, z) => n + (z.auftraege ?? 0), 0) : stand.auftraege,
+      angebot: montageFilterAngebot(zeilen, stand.einstellung, auswahl),
+    }
+  }, [zeilen, stand.knoten, stand.buendel, stand.gesamt, stand.auftraege, stand.einstellung, auswahl, gefiltertAktiv])
+
+  const puls = useAenderungen(alleWerte(sicht.knoten).set('#gesamt', sicht.gesamt))
+  const max = groesstesBlatt(sicht.knoten)
   const veraltet = fehler !== null || alter > 20
 
   return (
     <div ref={brett} className="montage-brett">
       <div className="montage-kopf">
         <div className={`montage-gesamt${puls.get('#gesamt') ? ` puls-${puls.get('#gesamt')}` : ''}`}>
-          <span className="montage-kopf-titel">Noch zu bauen</span>
-          <Zahl wert={stand.gesamt} />
+          <span className="montage-kopf-titel">{gefiltertAktiv ? 'Noch zu bauen (gefiltert)' : 'Noch zu bauen'}</span>
+          <Zahl wert={sicht.gesamt} />
           <span className="montage-kopf-neben">
-            in {stand.auftraege.toLocaleString('de-DE')} {stand.auftraege === 1 ? 'Auftrag' : 'Aufträgen'}
+            in {sicht.auftraege.toLocaleString('de-DE')} {sicht.auftraege === 1 ? 'Auftrag' : 'Aufträgen'}
+            {gefiltertAktiv && <> · von {stand.gesamt.toLocaleString('de-DE')} gesamt</>}
           </span>
         </div>
         <div className="montage-gesamt fertig">
@@ -186,14 +252,45 @@ export function MontageBrett({ anfang }: { anfang: MontageStand }) {
         </div>
       </div>
 
+      {sicht.angebot.length > 0 && (
+        <div className="montage-filter" aria-label="Filter">
+          {sicht.angebot.map((g) => (
+            <div key={g.name} className="montage-filter-gruppe">
+              <span className="mono-label">{g.name}</span>
+              {g.werte.map((w) => {
+                const aktiv = (auswahl[g.name] ?? []).includes(w.wert)
+                return (
+                  <button
+                    key={w.wert}
+                    type="button"
+                    className={`montage-chip waehlbar${aktiv ? ' aktiv' : ''}${w.offen === 0 ? ' leer' : ''}`}
+                    aria-pressed={aktiv}
+                    onClick={() => umschalten(g.name, w.wert)}
+                  >
+                    {w.wert} <strong>{w.offen.toLocaleString('de-DE')}</strong>
+                  </button>
+                )
+              })}
+            </div>
+          ))}
+          {gefiltertAktiv && (
+            <button type="button" className="small" onClick={() => waehlen({})}>
+              Filter zurücksetzen
+            </button>
+          )}
+        </div>
+      )}
+
       {stand.gesamt === 0 ? (
         <p className="montage-leer">Nichts offen — alle Fertigungsaufträge sind gebaut.</p>
+      ) : sicht.gesamt === 0 ? (
+        <p className="montage-leer">Für diese Auswahl ist nichts mehr offen.</p>
       ) : (
         <>
-          {stand.buendel.length > 1 && (
+          {sicht.buendel.length > 1 && (
             <div className="montage-buendel" aria-label="Größte Bündel">
               <span className="mono-label">Am Stück vorbereiten</span>
-              {stand.buendel.map((b) => (
+              {sicht.buendel.map((b) => (
                 <span key={b.schluessel} className={`montage-chip${puls.get(b.schluessel) ? ` puls-${puls.get(b.schluessel)}` : ''}`}>
                   <strong><Zahl wert={b.offen} /> ×</strong> {b.pfad.join(' · ')}
                 </span>
@@ -201,7 +298,7 @@ export function MontageBrett({ anfang }: { anfang: MontageStand }) {
             </div>
           )}
           <div className="montage-spalten">
-            {stand.knoten.map((k) => (
+            {sicht.knoten.map((k) => (
               <div key={k.schluessel} className={`montage-spalte${puls.get(k.schluessel) ? ` puls-${puls.get(k.schluessel)}` : ''}`}>
                 <div className="montage-spalte-kopf">
                   <span className="montage-spalte-name">{k.label}</span>

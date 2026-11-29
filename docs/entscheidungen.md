@@ -9,6 +9,26 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-29 — Montage-Übersicht: Case-Farbe und Keycaps als klickbare Filter
+
+Nach dem Verkaufsstart baut die Werkstatt nach Farbe und Keycaps vor — die
+Übersicht kannte nur Typ, Plate und Switch.
+
+- **Case-Farbe aus der Stückliste**, nicht aus dem Produktnamen: das
+  Gehäuse-Teil des Fertigungsauftrags (dieselbe Regel wie auf dem
+  Fertigungszettel) wird zum Merkmal `Case`. So stimmt die Farbe auch bei
+  Editionen, deren Name sie nicht nennt („Founders Edition" → Blue).
+- **Filter statt immer tieferer Baum:** oben klickbare Chips je Gruppe
+  (Typ, Case, Plate, Switches, Keycaps — jedes Merkmal der offenen
+  Aufträge). Der Baum bleibt bei der eingestellten Gruppierung und rechnet
+  aus dem gefilterten Rest. Wer Keycaps oder Case als Ebene will, trägt sie
+  in der Gruppierung ein.
+- **Gefiltert wird im Brett**, aus den mitgelieferten Zeilen und mit
+  denselben reinen Funktionen wie auf dem Server — kein zweiter Abruf, der
+  Live-Takt bleibt. Die Auswahl liegt im Browser des Geräts.
+- Doku: [module/fertigung.md](module/fertigung.md) (Montage-Übersicht);
+  Tests: `tests/montage.test.ts`, `tests/prozesse/montage.test.ts`.
+
 ## 2026-11-29 — Bestellung nach dem Druck geändert: die Fertigung erfährt es sofort und beim Scan
 
 Am Verkaufsstart werden Fertigungsetiketten im Stapel gedruckt. Ändert ein

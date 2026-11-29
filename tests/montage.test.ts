@@ -3,9 +3,13 @@ import assert from 'node:assert/strict'
 import {
   type MontageZeile,
   ebenenWert,
+  gehaeuseKurz,
   listeAusText,
+  mitGehaeuse,
   montageBaum,
   montageBuendel,
+  montageFilterAngebot,
+  montageGefiltert,
   montagePfad,
   nameTeil,
 } from '../src/modules/fertigung/montage-logik.ts'
@@ -87,5 +91,75 @@ describe('Montage-Übersicht: Gruppierung', () => {
   test('Eingabe der Einstellung: Komma-Liste ohne Leeres und Doppeltes', () => {
     assert.deepEqual(listeAusText(' HE, MX ,, HE '), ['HE', 'MX'])
     assert.deepEqual(listeAusText(''), [])
+  })
+})
+
+describe('Montage-Übersicht: Case-Farbe und Filter (2026-11-29)', () => {
+  // Wie im Betrieb: das Gehäuse kommt aus der Stückliste, nicht aus den Shop-Optionen.
+  const mitCase = (zeile: MontageZeile, gehaeuse: string | null) => mitGehaeuse(zeile, gehaeuse)
+  const DATEN = [
+    mitCase(z('NATIVE 1800 HE (QWERTZ) Plague Black', 'FR4', 'Gateron - Jade Max', 6), 'Native 1800 Case Black'),
+    mitCase(z('NATIVE 1800 HE (QWERTZ) Emerald Green', 'FR4', 'Gateron - Jade Max', 4, 'Frosted Obsidian'), 'Native 1800 Case Green'),
+    mitCase(z('NATIVE 1800 HE (QWERTZ) Founders Edition', 'PC', 'Gateron - Jade Gaming', 3, 'Founders'), 'Native 1800 Case Blue'),
+    mitCase(z('NATIVE 1800 MX (QWERTZ) Plague Black', 'FR4', 'Gateron Pro 3 - Linear Yellow', 5), 'Native 1800 Case Black'),
+    mitCase(z('NATIVE 1800 MX (QWERTZ) Plague Black', 'PC', 'Cherry MX2A - Silent Red', 2, 'Frosted Obsidian'), 'Native 1800 Case Black'),
+  ]
+
+  test('Case-Farbe: der Name des Gehäuse-Teils ohne Marke, Modell und „Case"', () => {
+    assert.equal(gehaeuseKurz('Native 1800 Case Black'), 'Black')
+    assert.equal(gehaeuseKurz('Native 1800 Case Green'), 'Green')
+    assert.equal(gehaeuseKurz('ANVIL Native 75 Case – Phoenix Gold'), 'Phoenix Gold')
+    assert.equal(gehaeuseKurz('Gehäuse Alu schwarz'), 'Alu schwarz')
+    assert.equal(gehaeuseKurz('ANVIL Native 75 Case'), 'ANVIL Native 75 Case', 'bleibt nichts übrig, steht der ganze Name')
+    assert.equal(DATEN[0].werte.Case, 'Black')
+    // Ein echtes Attribut „Case" hat Vorrang vor dem abgeleiteten.
+    assert.equal(mitGehaeuse({ produkt: 'X', offen: 1, werte: { Case: 'Alu' } }, 'Native 1800 Case Black').werte.Case, 'Alu')
+    assert.equal('Case' in mitGehaeuse({ produkt: 'X', offen: 1, werte: {} }, null).werte, false)
+  })
+
+  test('Filter-Angebot: Typ, Case, dann die Ebenen und die übrigen Merkmale (Keycaps) — mit offenen Mengen', () => {
+    const angebot = montageFilterAngebot(DATEN, E)
+    assert.deepEqual(angebot.map((g) => g.name), ['Typ', 'Case', 'Mounting Plate', 'Switches', 'Keycaps'])
+    const gruppe = (name: string) => Object.fromEntries(angebot.find((g) => g.name === name)!.werte.map((w) => [w.wert, w.offen]))
+    assert.deepEqual(gruppe('Typ'), { HE: 13, MX: 7 })
+    assert.deepEqual(gruppe('Case'), { Black: 13, Blue: 3, Green: 4 })
+    assert.deepEqual(gruppe('Keycaps'), { Founders: 3, 'Frosted Obsidian': 6, Standard: 11 })
+    assert.deepEqual(gruppe('Mounting Plate'), { FR4: 15, PC: 5 })
+  })
+
+  test('Filtern: in einer Gruppe ODER, zwischen Gruppen UND — der Baum rechnet aus dem Rest', () => {
+    const schwarz = montageGefiltert(DATEN, E, { Case: ['Black'] })
+    assert.equal(schwarz.reduce((n, x) => n + x.offen, 0), 13)
+    const baum = montageBaum(schwarz, E)
+    assert.deepEqual(baum.knoten.map((k) => [k.label, k.offen]), [['HE', 6], ['MX', 7]])
+
+    const schwarzOderGruen = montageGefiltert(DATEN, E, { Case: ['Black', 'Green'] })
+    assert.equal(schwarzOderGruen.reduce((n, x) => n + x.offen, 0), 17)
+
+    const schwarzFrosted = montageGefiltert(DATEN, E, { Case: ['Black'], Keycaps: ['Frosted Obsidian'] })
+    assert.deepEqual(schwarzFrosted.map((x) => x.offen), [2])
+    assert.deepEqual(montageGefiltert(DATEN, E, {}), DATEN, 'ohne Auswahl bleibt alles')
+    assert.deepEqual(montageGefiltert(DATEN, E, { Case: [] }), DATEN, 'leere Auswahl = alle')
+  })
+
+  test('die Mengen an den Chips folgen den Filtern der ANDEREN Gruppen', () => {
+    const angebot = montageFilterAngebot(DATEN, E, { Case: ['Black'] })
+    const gruppe = (name: string) => Object.fromEntries(angebot.find((g) => g.name === name)!.werte.map((w) => [w.wert, w.offen]))
+    // Die eigene Gruppe zeigt weiter alle Werte — sonst ließe sich nicht umschalten.
+    assert.deepEqual(gruppe('Case'), { Black: 13, Blue: 3, Green: 4 })
+    // Die anderen zeigen, was unter „Black" übrig ist; Werte ohne Rest bleiben mit 0 sichtbar.
+    assert.deepEqual(gruppe('Keycaps'), { Founders: 0, 'Frosted Obsidian': 2, Standard: 11 })
+    assert.deepEqual(gruppe('Typ'), { HE: 6, MX: 7 })
+  })
+
+  test('ein gewählter Wert, den es nicht mehr gibt, bleibt als Chip stehen — der Filter lässt sich lösen', () => {
+    const angebot = montageFilterAngebot(DATEN, E, { Case: ['Purple'] })
+    assert.ok(angebot.find((g) => g.name === 'Case')!.werte.some((w) => w.wert === 'Purple' && w.offen === 0))
+    assert.equal(montageGefiltert(DATEN, E, { Case: ['Purple'] }).length, 0)
+  })
+
+  test('Gruppen mit nur einem Wert bieten nichts zu wählen und entfallen', () => {
+    const nurHe = DATEN.filter((x) => x.produkt.includes(' HE '))
+    assert.equal(montageFilterAngebot(nurHe, E).some((g) => g.name === 'Typ'), false)
   })
 })

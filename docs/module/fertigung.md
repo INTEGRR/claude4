@@ -200,6 +200,21 @@ Max" — Switches in die Plate).
   leuchtet kurz (mehr = orange, weniger = grün). „Live" wird zur Warnung,
   wenn der Stand älter als 20 Sekunden ist. Vollbild-Knopf für den
   Bildschirm an der Werkbank.
+- **Case-Farbe als Merkmal (seit 2026-11-29):** die Farbe steckt nicht in
+  den Shop-Optionen, sondern im Gehäuse-Teil der Stückliste (Artikelnummer
+  `CS-…` oder „Case/Gehäuse" im Namen — dieselbe Regel wie auf dem
+  Fertigungszettel). Die Übersicht führt sie als Merkmal `Case` („Native
+  1800 Case Black" → „Black"); sie ist damit Filter und kann als Ebene der
+  Gruppierung eingetragen werden (`Case, Mounting Plate, Switches`).
+- **Filter oben (seit 2026-11-29):** klickbare Chips je Gruppe — Typ
+  (Stichwort im Namen), Case, die eingestellten Ebenen und alle übrigen
+  Merkmale der offenen Aufträge (z. B. Keycaps). In einer Gruppe gilt ODER,
+  zwischen Gruppen UND. Die Zahl am Chip ist, was unter den Filtern der
+  anderen Gruppen übrig bleibt; Baum, Bündel und „Noch zu bauen" rechnen aus
+  dem Rest („gefiltert · von N gesamt"). Die Auswahl merkt sich der Browser
+  des Geräts (Werkbank-Bildschirm bleibt auf „Black"). Gefiltert wird im
+  Brett aus den mitgelieferten Zeilen (`MontageStand.zeilen`), mit denselben
+  reinen Funktionen wie auf dem Server.
 - Rein und getestet: `fertigung/montage-logik.ts` (`tests/montage.test.ts`),
   Abfrage `fertigung/montage.ts` (`tests/prozesse/montage.test.ts`).
 
