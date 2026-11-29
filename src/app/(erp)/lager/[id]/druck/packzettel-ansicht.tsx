@@ -1,4 +1,5 @@
 import { barcodeSvg, code128 } from '@/modules/shared/barcode'
+import { bildKlein } from '@/modules/shared/bild'
 import { qty } from '@/modules/shared/format'
 import type { Packzettel } from '@/modules/versand/packzettel-daten'
 
@@ -81,8 +82,20 @@ export function PackzettelAnsicht({ zettel }: { zettel: Packzettel }) {
             <tr key={l.id}>
               <td style={{ textAlign: 'center' }}>☐</td>
               <td>
-                {l.product}
-                {l.belegtext && <div style={{ fontSize: 11 }}>{l.belegtext}</div>}
+                {/* Artikelbild (0149): klein neben dem Namen — ohne Bild bleibt die Zeile wie bisher. */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  {bildKlein(l.bild_url, 200) && (
+                    <img
+                      src={bildKlein(l.bild_url, 200) ?? undefined}
+                      alt=""
+                      style={{ width: 48, height: 48, objectFit: 'contain', flex: 'none' }}
+                    />
+                  )}
+                  <div>
+                    {l.product}
+                    {l.belegtext && <div style={{ fontSize: 11 }}>{l.belegtext}</div>}
+                  </div>
+                </div>
               </td>
               <td>
                 {l.barcode || l.sku ? (

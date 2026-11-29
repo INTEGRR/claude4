@@ -119,6 +119,14 @@ export function fakeProdukteHinterlegen(produkte: unknown[]): void {
   FAKE_PRODUKTE = produkte
 }
 
+/** Artikelbilder (0149): Bild je Varianten-GID bzw. Titelbild je Produkt-GID. */
+const FAKE_BILDER = new Map<string, string>()
+
+export function fakeBildHinterlegen(gid: string, url: string | null): void {
+  if (url) FAKE_BILDER.set(gid, url)
+  else FAKE_BILDER.delete(gid)
+}
+
 export async function fakeShopifyGraphQL<T>(
   query: string,
   variables: Record<string, unknown> = {},
@@ -281,7 +289,14 @@ export async function fakeShopifyGraphQL<T>(
               inventoryItem: { id: `gid://shopify/InventoryItem/${nr}`, tracked: false },
               // Was der Shop gerade anbietet (0136) — für die gesättigte Senkung.
               inventoryQuantity: FAKE_BESTAND.get(`gid://shopify/InventoryItem/${nr}`) ?? 0,
-              product: { id: `gid://shopify/Product/${nr}` },
+              product: {
+                id: `gid://shopify/Product/${nr}`,
+                // Artikelbilder (0149): Titelbild des Produkts.
+                featuredMedia: FAKE_BILDER.has(`gid://shopify/Product/${nr}`)
+                  ? { preview: { image: { url: FAKE_BILDER.get(`gid://shopify/Product/${nr}`) } } }
+                  : null,
+              },
+              media: { nodes: FAKE_BILDER.has(id) ? [{ preview: { image: { url: FAKE_BILDER.get(id) } } }] : [] },
               inventoryPolicy: 'CONTINUE',
             }
           }),

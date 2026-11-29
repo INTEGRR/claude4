@@ -973,6 +973,17 @@ label.field > span, .field > .feld-titel {
 }
 .scanner-line.complete { background: var(--success-soft); border-left-color: var(--success); }
 .scanner-line-name { font-size: 17px; font-weight: 550; }
+/* Artikelbild am Packtisch (0149): feste Kachel, das Bild bleibt ganz sichtbar. */
+.scanner-line-bild {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.scanner-line-info { flex: 1; min-width: 0; }
 .scanner-line-qty { display: flex; align-items: center; gap: 10px; }
 .scanner-count {
   font-family: var(--font-mono), monospace;

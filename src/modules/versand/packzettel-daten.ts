@@ -33,6 +33,8 @@ export interface PackzettelZeile {
   qty: number
   uom: string
   belegtext: string | null
+  /** Adresse des Artikelbilds (0149) — null ohne Bild. */
+  bild_url: string | null
 }
 
 export interface Packzettel {
@@ -56,7 +58,8 @@ export async function packzettelDaten(ids: string[]): Promise<Packzettel[]> {
     where p.id = any(${ids}::uuid[])`
   const zeilen = await sql<(PackzettelZeile & { picking_id: string })[]>`
     select m.id, m.picking_id, variant_display_name(m.variant_id) as product, pv.sku, pv.barcode,
-           m.qty::float as qty, u.name as uom, nullif(trim(pt.description_picking), '') as belegtext
+           m.qty::float as qty, u.name as uom, nullif(trim(pt.description_picking), '') as belegtext,
+           pv.bild_url
     from stock_moves m
     join product_variants pv on pv.id = m.variant_id
     join product_templates pt on pt.id = pv.template_id

@@ -361,6 +361,7 @@ export const AUSFUEHRUNG = {
   'integrationen.klaerfall_aufloesen': integrationen.klaerfallAufloesen,
   'integrationen.klaerfaelle_aufloesen': integrationen.klaerfaelleAufloesen,
   'integrationen.webhooks_registrieren': integrationen.webhooksRegistrieren,
+  'integrationen.produktbilder_holen': integrationen.produktbilderHolen,
   'integrationen.historie_pruefen': integrationen.historiePruefenAktion,
   'integrationen.historie_importieren': integrationen.historieImportierenAktion,
   'integrationen.shopify_preise_nachziehen': integrationen.shopifyPreiseNachziehen,

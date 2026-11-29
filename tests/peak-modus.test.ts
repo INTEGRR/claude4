@@ -102,6 +102,7 @@ describe('Peak-Modus: gesperrte Aktionen (geschlossene Liste)', () => {
       'integrationen.odoo_stuecklisten_uebernehmen',
       'integrationen.odoo_vorschau',
       'integrationen.postfach_abgleichen',
+      'integrationen.produktbilder_holen',
       'integrationen.shopify_preise_nachziehen',
       'integrationen.versand_abgleichen',
     ])

@@ -150,6 +150,21 @@ export async function webhooksRegistrieren(
 
 // --- Shopify-Historie und Netto-Preise (0089) --------------------------------
 
+/** Artikelbilder aus dem Shop (0149) — ein eigener, lesender Abruf. */
+export async function produktbilderHolen(): Promise<AktionsErgebnis> {
+  const { shopifyConfigured } = await import('@/modules/integrationen/shopify')
+  if (!shopifyConfigured()) throw new Error('Shopify ist nicht angebunden — ohne Shop gibt es keine Bilder zu holen.')
+  const { bilderAusShopifyHolen } = await import('@/modules/integrationen/produkt-bilder')
+  const r = await bilderAusShopifyHolen()
+  if (r.varianten === 0) return { text: 'Kein Artikel ist mit dem Shop verknüpft — keine Bilder geholt.' }
+  return {
+    text:
+      `${plural(r.mitBild, 'Bild', 'Bilder')} für ${plural(r.varianten, 'Shop-Artikel', 'Shop-Artikel')} geholt` +
+      (r.ohneBild > 0 ? ` — ${plural(r.ohneBild, 'Artikel hat', 'Artikel haben')} im Shop kein Bild.` : '.'),
+    daten: { ...r },
+  }
+}
+
 export async function historiePruefenAktion(p: {
   skus: string[]
   namen: string[]

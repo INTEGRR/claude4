@@ -80,6 +80,21 @@ export const INTEGRATIONEN = {
   },
   // --- Shopify-Historie und Netto-Preise (0089) -----------------------------
 
+  'integrationen.produktbilder_holen': {
+    imPeak: 'gesperrt',
+    label: 'Produktbilder aus Shopify holen',
+    bereich: 'integrationen',
+    prozessfrei: true,
+    beschreibung:
+      'Liest je mit dem Shop verknüpfter Variante die Adresse EINES Bildes (Bild der Variante, sonst ' +
+      'Titelbild des Shop-Produkts) und merkt sie am Artikel (0149) — für Packtisch und Packzettel. ' +
+      'Nur lesend im Shop, getrennt vom laufenden Produktabgleich. Wiederholbar; ein früher gelesenes ' +
+      'Bild bleibt stehen, wenn der Shop gerade keines liefert. Im Peak gesperrt.',
+    bindung: 'frei',
+    schema: z.object({}),
+    revalidate: ['/integrationen'],
+  },
+
   'integrationen.historie_pruefen': {
     imPeak: 'gesperrt',
     label: 'Shopify-Historie prüfen',

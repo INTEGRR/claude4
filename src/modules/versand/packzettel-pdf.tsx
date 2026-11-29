@@ -1,6 +1,7 @@
 import 'server-only'
 import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import { barcodePngDataUri } from '@/modules/shared/barcode'
+import { bilderLaden } from './bild-laden'
 import { qty } from '@/modules/shared/format'
 import { packzettelDaten } from './packzettel-daten'
 
@@ -27,6 +28,9 @@ const s = StyleSheet.create({
   pos: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: '#999', paddingVertical: 4, alignItems: 'center' },
   cCheck: { width: 24 },
   kaestchen: { width: 10, height: 10, borderWidth: 1, borderColor: '#000' },
+  // Artikelbild (0149): kleine Kachel vor dem Namen — fehlt das Bild, bleibt die Spalte leer.
+  cBild: { width: 40 },
+  bild: { width: 32, height: 32, objectFit: 'contain' },
   cName: { flex: 1 },
   cCode: { width: 130 },
   codeKlein: { height: 22 },
@@ -51,6 +55,9 @@ export async function packzettelPdf(pickingIds: string[]): Promise<Buffer> {
     }
     seiten.push({ z, versand, codes })
   }
+  // Artikelbilder (0149): alle auf einmal, jede Adresse einmal, mit Zeitlimit —
+  // ein Bild, das nicht lädt, fehlt einfach; der Zettel druckt trotzdem.
+  const bilder = await bilderLaden(zettel.flatMap((z) => z.zeilen.map((l) => l.bild_url)))
 
   const dokument = (
     <Document>
@@ -99,6 +106,7 @@ export async function packzettelPdf(pickingIds: string[]): Promise<Buffer> {
           <Text style={s.h2}>Positionen</Text>
           <View style={s.kopfzeile}>
             <Text style={s.cCheck}> </Text>
+            <Text style={s.cBild}> </Text>
             <Text style={s.cName}>Artikel</Text>
             <Text style={s.cCode}>Artikel-Code</Text>
             <Text style={s.cMenge}>Menge</Text>
@@ -108,6 +116,9 @@ export async function packzettelPdf(pickingIds: string[]): Promise<Buffer> {
             <View key={l.id} style={s.pos} wrap={false}>
               <View style={s.cCheck}>
                 <View style={s.kaestchen} />
+              </View>
+              <View style={s.cBild}>
+                {l.bild_url && bilder.has(l.bild_url) ? <Image style={s.bild} src={bilder.get(l.bild_url)!} /> : null}
               </View>
               <View style={s.cName}>
                 <Text>{l.product}</Text>

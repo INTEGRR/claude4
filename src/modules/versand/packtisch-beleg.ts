@@ -26,6 +26,8 @@ export interface PacktischZeile {
   uom: string
   /** Artikelgewicht in Gramm je Stück — 0 = nicht gepflegt (im Packablauf setzbar). */
   gewichtG: number
+  /** Adresse des Artikelbilds (0149) — null ohne Bild. */
+  bildUrl: string | null
 }
 
 export interface PacktischDoc {
@@ -144,7 +146,8 @@ export async function packtischBelegLaden(code: string): Promise<PacktischErgebn
            variant_display_name(m.variant_id) as product,
            pv.sku, pv.barcode,
            sum(m.qty)::float as qty, min(u.name) as uom,
-           coalesce(max(pt.weight_g), 0)::int as "gewichtG"
+           coalesce(max(pt.weight_g), 0)::int as "gewichtG",
+           max(pv.bild_url) as "bildUrl"
     from stock_moves m
     join product_variants pv on pv.id = m.variant_id
     join product_templates pt on pt.id = pv.template_id

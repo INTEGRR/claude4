@@ -88,6 +88,12 @@ async function pushInventarJetzt() {
   }
 }
 
+/** Artikelbilder aus dem Shop (0149) — für Packtisch und Packzettel. */
+async function produktbilderHolen() {
+  'use server'
+  return serverAktion('integrationen.produktbilder_holen', { parameter: {} })
+}
+
 async function starteProduktUebernahme() {
   'use server'
   await requireAdmin()
@@ -357,6 +363,11 @@ export default async function IntegrationenPage() {
     from shopify_inventory_drift order by sku limit 50`
 
   const bereitFuerBestellungen = await produkteBereit()
+
+  // Artikelbilder (0149): wie viele Shop-Artikel schon ein Bild haben.
+  const [bilder] = await sql<{ verknuepft: number; mit: number }[]>`
+    select count(*)::int as verknuepft, count(*) filter (where bild_url is not null)::int as mit
+    from product_variants where shopify_variant_id is not null and active`
 
   // Stand der Erstübernahme (Kunden/Bestellungen) für die Karte.
   const uebernahme = Object.fromEntries(
@@ -678,6 +689,13 @@ export default async function IntegrationenPage() {
                 {uebernahme.backfill_products.fertig ? ' — abgeschlossen' : ' — läuft'}
               </span>
             )}
+          </div>
+          <div style={{ marginBottom: 14 }}>
+            <ActionButton action={produktbilderHolen}>Produktbilder aus Shopify holen</ActionButton>
+            <span className="small" style={{ marginLeft: 12 }}>
+              {qty(bilder.mit)} von {qty(bilder.verknuepft)} Shop-Artikeln haben ein Bild — es erscheint am Packtisch und auf
+              dem Packzettel. Nach neuen Produkten oder Bildern im Shop noch einmal holen.
+            </span>
           </div>
           <div className="small" style={{ marginBottom: 6 }}>
             <strong>Schritt 2 — Kunden und Bestellungen.</strong>{' '}

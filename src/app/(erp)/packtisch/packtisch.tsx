@@ -5,6 +5,7 @@ import { isActionError, isActionInfo } from '@/modules/shared/action'
 import type { PacktischDoc } from '@/modules/versand/packtisch-beleg'
 import { type AnsageSchluessel, ansageFuerFehler } from '@/modules/scanner-ansagen'
 import { scanGleich } from '@/modules/shared/scan'
+import { bildKlein } from '@/modules/shared/bild'
 
 /**
  * Packtisch-Arbeitsplatz: die Scan-Maschine des Scanner-Arbeitsplatzes,
@@ -526,6 +527,16 @@ export function Packtisch({
               const zeilenWort = full ? 'im Paket' : count > 0 ? 'Teilmenge' : 'offen'
               return (
                 <div key={l.variantId} className={`scanner-line${full ? ' complete' : ''}`}>
+                  {/* Artikelbild (0149): auf einen Blick, was ins Paket gehört. Ohne Bild bleibt die Zeile wie bisher. */}
+                  {bildKlein(l.bildUrl, 320) && (
+                    <img
+                      className="scanner-line-bild"
+                      src={bildKlein(l.bildUrl, 320) ?? undefined}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
                   <div className="scanner-line-info">
                     <div className="scanner-line-name">{l.product}</div>
                     <div className="muted small mono">

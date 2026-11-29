@@ -167,6 +167,25 @@ A4-Drucker des Arbeitsplatzes (Druckart `packzettel`, sonst Ersatz),
 ohne Drucker öffnet der Sammeldruck im Browser. Die Lieferung merkt sich
 `packzettel_gedruckt_am` (Marke „Zettel gedruckt").
 
+## Artikelbilder (seit 2026-11-29, Migration 0149)
+
+Am Packtisch und auf dem Packzettel steht bei jeder Position ein Bild des
+Artikels — damit beim Packen auf einen Blick klar ist, was ins Paket gehört.
+
+- **Woher:** je mit dem Shop verknüpfter Variante EIN Bild aus Shopify (Bild
+  der Variante, sonst Titelbild des Shop-Produkts). Gespeichert wird nur die
+  Adresse (`product_variants.bild_url`), das Bild bleibt beim Shop.
+- **Holen:** Integrationen → **„Produktbilder aus Shopify holen"**
+  (`integrationen.produktbilder_holen`). Daneben steht, wie viele
+  Shop-Artikel schon ein Bild haben. Nach neuen Produkten oder Bildern im
+  Shop noch einmal holen. Im Peak gesperrt.
+- **Packtisch:** das Bild steht links an der Position (96 px, in Farbe).
+- **Packzettel:** kleines Bild vor dem Artikelnamen, im PDF der Druckbrücke
+  und in der Druckansicht im Browser. Lädt ein Bild beim Drucken nicht
+  (Zeitlimit 3 s), druckt der Zettel ohne dieses Bild.
+- **Ohne Bild** — Bauteile, die nicht im Shop stehen, oder Shop-Artikel
+  ohne Bild — bleibt alles wie zuvor.
+
 ## Kommissionieren (/kommissionieren, seit 0091)
 
 Bestellung für Bestellung die Ware im Lager sammeln und zum Packtisch

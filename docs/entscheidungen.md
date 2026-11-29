@@ -9,6 +9,36 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-29 — Artikelbilder: ein Bild je Shop-Artikel am Packtisch und auf dem Packzettel
+
+Beim Packen soll auf einen Blick zu sehen sein, was ins Paket gehört — im
+Text unterscheiden sich ein grünes und ein schwarzes Gehäuse nur in einem
+Wort. KRNL kannte bisher keine Bilder.
+
+- **Gespeichert wird nur die Adresse** (`product_variants.bild_url`,
+  Migration 0149), nicht das Bild: das Bild der Shop-Variante, sonst das
+  Titelbild ihres Shop-Produkts. Das Bild liegt beim Shop (CDN), KRNL
+  verlangt es dort in kleiner Auflösung (`bildKlein`).
+- **Ein eigener Abruf per Knopf** (Integrationen → „Produktbilder aus
+  Shopify holen", Aktion `integrationen.produktbilder_holen`): liest im
+  Shop, schreibt nur das Bildfeld. **Bewusst nicht** im laufenden
+  Produktabgleich — ein Fehler hier kostet nur Bilder, nie Produkte,
+  Bestellungen oder Bestände. Liefert der Shop gerade kein Bild, bleibt ein
+  früher gelesenes stehen. Im Peak gesperrt.
+- **Packtisch:** jede Position zeigt ihr Bild (96 px, in Farbe). Ohne Bild
+  bleibt die Zeile, wie sie war.
+- **Packzettel** (PDF und Druckansicht): kleines Bild vor dem Artikelnamen.
+  Das PDF lädt die Bilder beim Drucken mit Zeitlimit (3 s), Größenlimit und
+  nur JPEG/PNG — lädt eines nicht, druckt der Zettel ohne dieses Bild statt
+  gar nicht (`bild-laden.ts`).
+- **Grenzen:** ein Bild gibt es nur für Artikel, die im Shop stehen;
+  Bauteile ohne Shop-Eintrag bleiben ohne. Aktualisiert wird per Knopf, noch
+  nicht von selbst (ein späterer Schritt: mit dem Produktabgleich oder
+  täglich).
+
+Doku: [module/versand.md](module/versand.md) „Artikelbilder".
+Tests: `tests/artikelbild.test.ts`, `tests/prozesse/artikelbilder.test.ts`.
+
 ## 2026-11-29 — Fertigungszettel auf dem Etikettendrucker: großes Fertigungsetikett mit Kacheln
 
 Für die Fertigung der 1800er soll der Zettel am Arbeitsplatz aus dem
