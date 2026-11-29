@@ -731,6 +731,13 @@ beenden" kürzt es sofort.
   `shopify_bestellung_nachziehen`, `shopify_fulfillment_create`.
 - **Ruht und wird nachgeholt:** die geplanten Aufgaben `mail`, `ki`,
   `tracking` und alle Jobs mit `peak: 'pause'` im Job-Katalog.
+- **Ruht ohne Nachholen:** der Produktabgleich bei der Shop-Meldung
+  „Produkt geändert" (`products/update`). Der Shop schickt sie bei jedem
+  Verkauf, und jeder Abgleich holt das ganze Produkt mit allen Varianten —
+  im Ansturm etwa die Hälfte des Shop-Kontingents je Bestellung. Die
+  Meldung wird als übersprungen abgeschlossen (nichts staut sich); die
+  nächste Produktmeldung nach dem Peak gleicht das Produkt wieder ab. Neue
+  Produkte (`products/create`) werden weiter angelegt.
 - **Gesperrt** (Meldung „Peak-Modus bis …"): Aktionen mit `imPeak:
   'gesperrt'` — Historien-Import, Odoo-Übernahmen, Preise nachziehen,
   Postfach- und Versandabgleich von Hand, Demodaten, Betriebsdaten

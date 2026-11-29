@@ -9,6 +9,7 @@ import { haltNachziehen, shopHaltLesen } from './shop-halt'
 import { listenpreisNetto, positionsName, rechnungsanschrift, zahlungsartText } from './bestellung-felder'
 import { netto, positionNetto, runden, satzAusSteuerzeilen } from './shopify-preise'
 import { plural } from '@/modules/shared/format'
+import { peakAktiv } from '@/modules/einstellungen/peak'
 
 export { splitStreet }
 export { listenpreisNetto, positionsName, rechnungsanschrift, zahlungsartText }
@@ -883,6 +884,15 @@ export async function processPendingWebhooks(limit = 25): Promise<ProcessResult>
     }
   }
 
+  // Peak-Modus (Entscheidungslog 2026-11-29): höchstens einmal je Lauf
+  // gefragt, und nur wenn eine Produktmeldung im Stapel liegt. Scheitert die
+  // Frage, gilt „kein Peak" — dann läuft alles wie immer.
+  let imPeak: boolean | null = null
+  const peakLaeuft = async (): Promise<boolean> => {
+    if (imPeak === null) imPeak = Boolean(await peakAktiv().catch(() => null))
+    return imPeak
+  }
+
   for (const event of events) {
     try {
       if (istEcho(event)) {
@@ -903,6 +913,20 @@ export async function processPendingWebhooks(limit = 25): Promise<ProcessResult>
       }
       // Produktänderungen aus dem Shop: frisch holen und abgleichen.
       if (event.topic.startsWith('products/')) {
+        // Im Peak ruht der Abgleich bei „Produkt geändert": der Shop schickt
+        // diese Meldung bei JEDEM Verkauf (der Bestand der Variante ändert
+        // sich), und jeder Abgleich holt das ganze Produkt mit allen
+        // Varianten — im Ansturm etwa die Hälfte des Shop-Kontingents je
+        // Bestellung, das Bestellabruf und Sperre brauchen. Neue Produkte
+        // (products/create) werden weiter angelegt. Nachgeholt wird mit der
+        // nächsten Produktmeldung nach dem Peak oder per Produktabgleich.
+        if (event.topic === 'products/update' && (await peakLaeuft())) {
+          await sql`update shopify_webhook_events
+                    set status = 'skipped', processed_at = now(),
+                        error = 'Peak-Modus: Produktabgleich ruht — die nächste Produktmeldung nach dem Peak holt ihn nach'
+                    where id = ${event.id}`
+          continue
+        }
         const rohId = (event.payload as { admin_graphql_api_id?: string; id?: number | string })
         const gid = rohId.admin_graphql_api_id ??
           (rohId.id != null ? `gid://shopify/Product/${String(rohId.id)}` : null)
