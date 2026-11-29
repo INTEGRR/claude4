@@ -24,6 +24,11 @@ export async function POST(request: Request) {
     )
   }
 
+  // Peak-Modus (2026-11-29): ein Agentenlauf belegt Datenbank und Laufzeit über viele Sekunden.
+  const { peakSperrHinweis } = await import('@/modules/einstellungen/peak')
+  const peakHinweis = await peakSperrHinweis('KI-Chat').catch(() => null)
+  if (peakHinweis) return NextResponse.json({ error: peakHinweis }, { status: 503 })
+
   let turns: ChatTurn[]
   let kontext: 'werkstatt' | undefined
   try {

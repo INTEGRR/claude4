@@ -694,6 +694,64 @@ Filtern rein in `shop-artikel-liste.ts` (Test `tests/shop-artikel-liste.test.ts`
 
 Resend + React-Email-Vorlage „Bestellung": Betreff `Bestellung {number} — {Firmenname}`, Bestell-PDF als Anhang, Empfänger = Lieferanten-E-Mail, Reply-To = Einkaufs-Postfach. Versand als Outbox-Job (Retry bei Fehlern), Protokoll am Beleg. Ebenfalls über diesen Kanal: DHL-Retourenlabel-Mail an Kunden (siehe Versand-Modul).
 
+## Peak-Modus (seit 2026-11-29)
+
+Für Produktstarts und Aktionen: ein geplantes Zeitfenster, in dem der
+Shop-Weg (Bestellung → Reservierung → Sperre → Bestandsmeldung) Vorrang hat.
+Bedient wird er über den Knopf **Peak** oben rechts in der Kopfzeile (nur
+Administratoren; alle anderen sehen „Peak bis 18:00").
+
+**Ablauf:** Beginn und Ende wählen (ein Beginn in der Vergangenheit heißt:
+ab sofort; höchstens 12 Stunden) → „Check starten und einschalten" → der
+Vorab-Check läuft → bei grünem oder gelbem Licht ist der Peak aktiv bzw.
+geplant. Bei Rot bleibt er aus; „Trotzdem einschalten" übersteuert das
+bewusst. Ein geplanter Peak prüft sich zum Beginn noch einmal selbst und
+meldet das Ergebnis per Telegram. Das Fenster endet von selbst; „Peak
+beenden" kürzt es sofort.
+
+**Vorab-Check** (`src/modules/einstellungen/peak-check.ts`):
+
+| Punkt | Rot, wenn | Gelb, wenn |
+|---|---|---|
+| Datenbank | antwortet nicht | langsam, viele Verbindungen, Abfrage über 10 s |
+| Shopify-Verbindung | nicht angebunden oder nicht erreichbar | — |
+| Schreibmodus | „lesen" oder „Probelauf" — eine Sperre käme im Shop nicht an | — |
+| Webhooks des Shops | Abos für Bestellungen fehlen oder zeigen woandershin | andere Abos fehlen |
+| Eingang | — | Meldungen liegen über 2 Minuten oder sind gescheitert |
+| Warteschlange | — | Aufgaben warten über 2 Minuten, hängen oder Shop-Aufgaben scheiterten |
+| Zeitplaner | Minutentakt steht seit über 3 Minuten | noch kein Lauf gesehen, Viertelstunden-Abgleich überfällig |
+| Bestandsabgleich | — | letzte Meldung oder letzter Shop-Stand älter als 20 Minuten |
+| Sperre knapper Varianten | — | Not-Aus ist aktiv |
+| Shop und KRNL | Angebote im Shop kaufbar, obwohl KRNL 0 meldet | im Shop ausverkauft, obwohl KRNL eine Menge meldet |
+| DHL, Druck, Telegram | — | nicht erreichbar (Telegram auch: nicht eingerichtet) |
+
+**Im Fenster:**
+
+- **Zuerst** (gilt immer, auch ohne Peak): die Jobs `shopify_inventory_push`,
+  `shopify_bestellung_nachziehen`, `shopify_fulfillment_create`.
+- **Ruht und wird nachgeholt:** die geplanten Aufgaben `mail`, `ki`,
+  `tracking` und alle Jobs mit `peak: 'pause'` im Job-Katalog.
+- **Gesperrt** (Meldung „Peak-Modus bis …"): Aktionen mit `imPeak:
+  'gesperrt'` — Historien-Import, Odoo-Übernahmen, Preise nachziehen,
+  Postfach- und Versandabgleich von Hand, Demodaten, Betriebsdaten
+  löschen, Werkszustand — und der KI-Chat. Die Seiten
+  „Kennzahlen" und „Bestandsabgleich — alle Shop-Varianten" laden nur über
+  „trotzdem jetzt laden".
+- **Läuft unverändert:** Nachholer, Abgleich mit dem Shop, Shop-Stand-Abruf,
+  Dienste-Wächter, Verkauf, Versand, Fertigung, Shop-Verfügbarkeit, Not-Aus,
+  „Verkauf stoppen", „Shop-Stand lesen".
+
+Neue Jobs müssen im Katalog `peak` setzen (Pflichtfeld, sonst bricht der
+Typecheck); neue schwere Aktionen bekommen `imPeak: 'gesperrt'` — die Liste
+ist in `tests/peak-modus.test.ts` geschlossen festgehalten.
+
+**Peak-Probe** (`npm run test:peak`): lässt die Prozess-Tests in einem
+aktiven Peak-Fenster laufen und belegt, dass der Peak am Tagesgeschäft
+nichts abstellt. Was bewusst ruht oder gesperrt ist, steht mit Grund in
+`scripts/peak-probe.mjs`. Bestand korrigieren (Inventur buchen) bleibt im
+Peak ausdrücklich möglich — ist ein Teil knapper als gedacht, ist das der
+Weg, den Verkauf zu bremsen.
+
 ## Einrichtung und Monitoring
 
 **Einrichtung** steht unter Einstellungen → Schnittstellen

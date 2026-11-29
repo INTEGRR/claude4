@@ -20,6 +20,10 @@ import { ausloeserAktiv, shopifyModus } from '@/modules/integrationen/shopify-mo
 import { dhlConfigured } from '@/modules/versand/dhl'
 import { postfachKonfiguriert } from '@/modules/google/auth'
 import { postfachAbgleichen } from '@/modules/einkauf/postfach-abgleich'
+import { cronImPeakPausiert } from '@/modules/einstellungen/peak-logik'
+import { peakAktiv, peakUhrzeit } from '@/modules/einstellungen/peak'
+import { cronHerzschlag } from '@/modules/einstellungen/peak-check'
+import { peakStartCheck } from '@/modules/einstellungen/peak-start'
 
 export const maxDuration = 60
 
@@ -35,6 +39,9 @@ export const maxDuration = 60
  *   /api/cron?task=housekeeping  täglich       - Aufräumen
  *   /api/cron?task=einkauf       täglich       - Einkaufs-Zusammenfassung (Telegram)
  *   /api/cron?task=sicherheit    täglich       - Sicherheits-Check, Telegram nur bei Befunden (0132)
+ *
+ * Im Peak-Modus (Entscheidungslog 2026-11-29) ruhen `mail`, `ki` und
+ * `tracking`; alles andere läuft weiter.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET
@@ -55,6 +62,15 @@ export async function GET(request: Request) {
   const task = new URL(request.url).searchParams.get('task') ?? 'jobs'
 
   try {
+    // Herzschlag (Peak-Modus, 2026-11-29): der Vorab-Check sieht daran, dass
+    // der Zeitplaner läuft. Nie blockierend.
+    await cronHerzschlag(task).catch(() => undefined)
+    // Im Peak ruhen Postfach, KI-Spur und Sendungsverfolgung — sie holen
+    // danach von selbst nach, was liegen blieb.
+    if (cronImPeakPausiert(task)) {
+      const peak = await peakAktiv().catch(() => null)
+      if (peak) return NextResponse.json({ task, skipped: `Peak-Modus bis ${peakUhrzeit(peak.bis)}` })
+    }
     switch (task) {
       case 'webhooks': {
         if (!shopifyConfigured()) return NextResponse.json({ skipped: 'Shopify nicht konfiguriert' })
@@ -72,6 +88,9 @@ export async function GET(request: Request) {
         const [auflage] = await sql<{ vergeben: number; frei_geworden: number }[]>`
           select * from auflage_nummern_vergeben()`.catch(() => [])
         const jobs = await runDueJobs()
+        // Geplanter Peak (2026-11-29): beim Beginn des Fensters läuft der
+        // Vorab-Check noch einmal und meldet sein Ergebnis. Nie blockierend.
+        await peakStartCheck().catch(() => undefined)
         // Telegram: endgültig gescheiterte Jobs melden, dann die Outbox der
         // Benachrichtigungen senden (Anmeldungen, Fehlversuche, Dienste).
         const gemeldet = await fehlgeschlageneJobsMelden(sql)

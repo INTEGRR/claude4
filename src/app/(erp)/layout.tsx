@@ -24,6 +24,9 @@ import { meineFaelligenAufgaben } from '@/modules/aufgaben/liste'
 import { ArbeitsplatzWaehler } from '@/components/arbeitsplatz-waehler'
 import { arbeitsplaetzeZurAuswahl, arbeitsplatzIdDesGeraets } from '@/modules/druck/arbeitsplatz'
 import { arbeitsplatzWaehlen } from './arbeitsplatz-action'
+import { PeakAnzeige, PeakKnopf } from '@/components/peak-knopf'
+import { peakLage, peakUhrzeit } from '@/modules/einstellungen/peak'
+import { peakBeenden, peakPruefen, peakStarten } from './peak-action'
 
 export const dynamic = 'force-dynamic'
 
@@ -185,6 +188,14 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
         ? `${counts.fehler} Vorgang/Vorgänge brauchen Aufmerksamkeit`
         : 'Alle Systeme im Normalbetrieb'
   const systemLed = stoerungen.length > 0 ? 'warn' : counts.fehler > 0 ? 'on' : 'ok'
+  // Peak-Modus (2026-11-29): Zustand für Knopf und Anzeige in der Kopfzeile.
+  const peak = await peakLage(sql).catch(() => ({ zustand: 'aus' as const, einstellung: null, satz: 'Kein Peak geplant' }))
+  const peakKnopfText =
+    peak.zustand === 'aktiv' && peak.einstellung
+      ? `Peak bis ${peakUhrzeit(peak.einstellung.bis)}`
+      : peak.zustand === 'geplant' && peak.einstellung
+        ? `Peak ab ${peakUhrzeit(peak.einstellung.von)}`
+        : 'Peak'
 
   // Befehlsfeld überall (Strg/Cmd+K): derselbe Katalog wie auf der Übersicht,
   // plus das Lern-Gedächtnis dieses Benutzers fürs Ranking.
@@ -437,6 +448,20 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
             {plaetze.length > 0 && (
               <ArbeitsplatzWaehler plaetze={plaetze} aktuell={arbeitsplatzId} action={arbeitsplatzWaehlen} />
             )}
+            {user.rollen.includes('admin') ? (
+              <PeakKnopf
+                zustand={peak.zustand}
+                satz={peak.satz}
+                knopfText={peakKnopfText}
+                check={peak.einstellung?.check ?? null}
+                checkZeit={peak.einstellung?.check ? peakUhrzeit(peak.einstellung.check.am) : null}
+                starten={peakStarten}
+                pruefen={peakPruefen}
+                beenden={peakBeenden}
+              />
+            ) : (
+              <PeakAnzeige zustand={peak.zustand} satz={peak.satz} knopfText={peakKnopfText} />
+            )}
             <BefehlsOverlay
               aktionen={befehle.aktionen}
               seiten={befehle.seiten}
@@ -446,7 +471,8 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
             {/* Fehler melden und KI-Chat als Knöpfe in der Kopfleiste (2026-10-18,
                 UX-Audit M18) statt als Reiter, die rechts Inhalt verdeckten. */}
             {sees('fehler') && <TicketOverlay />}
-            {sees('ki') && kiConfigured() && <KiOverlay sprechen={sprechenKonfiguriert()} />}
+            {/* Im Peak ruht der KI-Chat (Peak-Modus, 2026-11-29). */}
+            {sees('ki') && kiConfigured() && peak.zustand !== 'aktiv' && <KiOverlay sprechen={sprechenKonfiguriert()} />}
             <ThemeToggle />
           </div>
         </>

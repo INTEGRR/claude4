@@ -9,6 +9,74 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-29 — Peak-Modus: geplantes Zeitfenster mit Vorab-Check, Vorrang für den Shop-Weg
+
+Zum Start der 1800er die Frage: Kann im Peak etwas hängen bleiben, und was
+schützt den Weg Bestellung → Reservierung → Sperre → Bestandsmeldung vor
+Nebenarbeit? Gemessen ist die Last klein (Abverkaufs-Seite rund 30 ms,
+Kopfzeile jeder Seite rund 40 ms, 10 von 120 Datenbankverbindungen) — der
+Peak-Modus ist deshalb kein Performance-Trick, sondern ein Betriebszustand:
+einmal vorher alles prüfen, dann im Fenster nichts Unnötiges tun.
+
+- **Ein Zeitfenster, kein Schalter.** `settings.peak = { von, bis, … }`; ob
+  Peak ist, folgt aus der Uhr der Datenbank. Höchstens 12 Stunden, das Fenster
+  endet von selbst — ein vergessener Peak blockiert nichts dauerhaft. Planen
+  für später geht („Peak ab 16:00"), Beenden jederzeit (das Fenster wird
+  gekürzt, nicht gelöscht).
+- **Vorab-Check mit Ampel** (`peak-check.ts`, 13 Punkte, je 8 s Zeitlimit):
+  Datenbank, Shopify-Verbindung, Schreibmodus, Webhooks des Shops, Eingang,
+  Warteschlange, Zeitplaner, Bestandsabgleich, Sperre, Abweichungen
+  Shop/KRNL, DHL, Druck, Telegram. **Rot** = der Shop-Weg selbst ist
+  gefährdet (kein Schreibmodus, Bestell-Webhooks fehlen, Minutentakt steht,
+  Angebote im Shop kaufbar, obwohl KRNL 0 meldet) — dann wird der Peak nicht
+  aktiv, außer mit ausdrücklichem „trotzdem". **Gelb** = Hinweise, Start
+  erlaubt. Bei geplantem Fenster läuft der Check zum Beginn noch einmal und
+  meldet sein Ergebnis per Telegram (`peak-start.ts`).
+- **Vorrang in der Warteschlange, immer:** Shop-Aufgaben (Bestand melden,
+  Bestellung nachziehen, Fulfillment) laufen vor allen anderen — bisher ging
+  es nur nach Alter. Jeder Job muss sich im Katalog entscheiden (`peak:
+  'vorrang' | 'weiter' | 'pause'`, Pflichtfeld).
+- **Im Fenster ruht:** Postfach-Abgleich, KI-Spur und Sendungsverfolgung
+  (geplante Aufgaben) sowie alle Jobs mit `peak: 'pause'` (Importe,
+  Daten-TÜV, Kurse, Tagesberichte). Alles holt von selbst nach.
+- **Im Fenster gesperrt** (`imPeak: 'gesperrt'` an der Aktion, geprüft im
+  Torwächter): Historien-Import, Odoo-Übernahmen, Preise nachziehen,
+  Postfach- und Versandabgleich von Hand, Demodaten, Betriebsdaten
+  löschen, Werkszustand; dazu der KI-Chat. **Nicht** gesperrt ist das
+  Buchen einer Inventur: ist ein Teil knapper als gedacht, ist die
+  Bestandskorrektur der Weg, den Verkauf zu bremsen. Kennzahlen und der
+  vollständige Bestandsabgleich laden nur mit bewusstem „trotzdem laden".
+- **Bewusst NICHT angefasst:** die Sicherheitsnetze (Nachholer jede Minute,
+  Abgleich mit dem Shop und Shop-Stand-Abruf alle 15 Minuten, Dienste-Wächter),
+  Verkauf, Versand, Fertigung, Shop-Verfügbarkeit, Not-Aus, „Verkauf
+  stoppen", „Shop-Stand lesen". Der Shop-Stand-Abruf kostet Shop-Abrufe,
+  entdeckt aber als Einziger, wenn Buch und Shop auseinanderlaufen — Netz
+  vor Ersparnis.
+- **Herzschlag des Zeitplaners:** jede geplante Aufgabe meldet ihren Lauf
+  (`shopify_sync_state`, Schlüssel `cron:<aufgabe>`); der Check sieht daran,
+  ob der Minutentakt läuft.
+- **Bedienung:** Knopf „Peak" oben rechts (nur Administratoren; alle anderen
+  sehen den Zustand), drei Registry-Aktionen `einstellungen.peak_starten`,
+  `…peak_pruefen`, `…peak_beenden`. Keine Migration.
+
+Grenze: Der Peak-Modus schützt vor Nebenlast und Fehlbedienung, nicht vor
+einem Ausfall von KRNL selbst — dann verkauft der Shop bei „feste Menge"
+weiter (Notfall: die Produkte im Shop auf Entwurf setzen).
+
+- **Peak-Probe als Wächter** (`npm run test:peak`, Teil von `npm run
+  check`): die Prozess-Tests laufen ein zweites Mal in einem aktiven
+  Peak-Fenster (`PEAK_IM_TEST=1`). Bestellimport, Reservierung, Sperre bei
+  fester Menge, Storno, Versand, Etiketten, Fertigung und „Verkauf
+  starten/stoppen" müssen im Peak genauso grün sein. Ausgenommen sind nur
+  die Dateien, die bewusst Ruhendes oder Gesperrtes prüfen
+  (`scripts/peak-probe.mjs`, jede mit Grund); neue Testdateien laufen
+  automatisch mit. Beim ersten Lauf fiel genau so eine falsche Sperre auf
+  (Inventur buchen).
+
+Doku: [module/integrationen.md](module/integrationen.md) „Peak-Modus".
+Tests: `tests/peak-modus.test.ts`, `tests/prozesse/peak-modus.test.ts`,
+`npm run test:peak`.
+
 ## 2026-11-28 — Artikelnummern für die 1800er und drei Zubehörartikel gesetzt
 
 Die sechs NATIVE-1800-Tastaturen (144 Varianten) und drei Zubehörartikel

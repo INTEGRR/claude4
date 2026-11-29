@@ -10,7 +10,7 @@ import {
   updateTrackingInfo,
 } from './shopify'
 import { htmlSicher, sendMail } from './mail'
-import { type JobKind, KI_SPUR_JOBS } from '@/modules/prozesse/jobs-katalog'
+import { type JobKind, KI_SPUR_JOBS, PEAK_PAUSE_JOBS, VORRANG_JOBS } from '@/modules/prozesse/jobs-katalog'
 import { plural } from '@/modules/shared/format'
 
 /** Nachschlag über den (aus der DB stammenden) Job-Typ als String. */
@@ -583,6 +583,11 @@ export async function runDueJobs(limit = 20, budgetMs = JOB_BUDGET_MS, spur: Job
   // Hängengebliebene Läufe (Prozessabbruch mitten im Handler) zurückholen.
   await sql`select reap_stuck_jobs()`
 
+  // Peak-Modus (2026-11-29): läuft gerade ein Peak? Scheitert die Frage, gilt „nein" —
+  // die Warteschlange darf an dieser Einstellung nie hängen bleiben.
+  const { peakAktiv } = await import('@/modules/einstellungen/peak')
+  const imPeak = Boolean(await peakAktiv().catch(() => null))
+
   // Jobs einzeln sperren, damit parallele Runner sich nicht in die Quere kommen.
   const jobs = await sql<
     { id: string; kind: string; payload: Record<string, unknown>; attempts: number; max_attempts: number }[]
@@ -593,7 +598,10 @@ export async function runDueJobs(limit = 20, budgetMs = JOB_BUDGET_MS, spur: Job
       select id from integration_jobs
       where status = 'pending' and next_run_at <= now()
         and (kind = any(${KI_SPUR_JOBS}::text[])) = ${spur === 'ki'}
-      order by next_run_at
+        -- Peak-Modus (2026-11-29): Nebenarbeiten ruhen im Fenster und kommen danach von selbst dran.
+        and not (${imPeak} and kind = any(${PEAK_PAUSE_JOBS}::text[]))
+      -- Der Shop-Weg zuerst (Bestand, Bestellung nachziehen, Fulfillment), dann nach Alter.
+      order by (kind = any(${VORRANG_JOBS}::text[])) desc, next_run_at
       limit ${limit}
       for update skip locked
     )

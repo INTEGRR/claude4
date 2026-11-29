@@ -731,7 +731,7 @@ export async function addOrderTags(orderGid: string, tags: string[]): Promise<vo
 // Damit Änderungen aus Shopify sofort ankommen, registriert das ERP seine
 // Webhooks selbst — vorausgesetzt, es ist öffentlich erreichbar.
 
-const WEBHOOK_TOPICS = [
+export const WEBHOOK_TOPICS = [
   'ORDERS_CREATE',
   'ORDERS_UPDATED',
   'ORDERS_CANCELLED',

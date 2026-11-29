@@ -161,6 +161,7 @@ export const EINKAUF_POSTFACH = {
   },
 
   'integrationen.postfach_abgleichen': {
+    imPeak: 'gesperrt',
     label: 'Einkaufspostfach jetzt abgleichen',
     bereich: 'integrationen',
     nurAdmin: true,

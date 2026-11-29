@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { sql } from '@/db/client'
 import { requireArea } from '@/modules/auth'
 import { Card, Empty, PageHeader, Stat, TableWrap } from '@/components/ui'
+import { PeakSeitenSperre, peakSeitenSperre } from '@/components/peak-sperre'
 import { ColumnChart, HBars, ShareBar } from '@/components/charts'
 import { money, pct, plural, qty } from '@/modules/shared/format'
 
@@ -24,8 +25,11 @@ function anteil(zaehler: number, nenner: number): string {
   return pct(zaehler / nenner)
 }
 
-export default async function KennzahlenPage() {
+export default async function KennzahlenPage({ searchParams }: { searchParams: Promise<{ trotzdem?: string }> }) {
   await requireArea('auswertungen')
+  // Peak-Modus (2026-11-29): viele Auswertungen über den ganzen Bestand — im Peak nur mit bewusstem Klick.
+  const peakBis = await peakSeitenSperre((await searchParams).trotzdem)
+  if (peakBis) return <PeakSeitenSperre titel="Kennzahlen" bis={peakBis} trotzdemHref="/auswertungen/kennzahlen?trotzdem=1" />
 
   // --- Bestandswert im Zeitverlauf (letzte 12 Monate) ----------------------
   const wertverlauf = await sql<{ monat: string; value_end: number }[]>`

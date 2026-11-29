@@ -81,6 +81,7 @@ export const INTEGRATIONEN = {
   // --- Shopify-Historie und Netto-Preise (0089) -----------------------------
 
   'integrationen.historie_pruefen': {
+    imPeak: 'gesperrt',
     label: 'Shopify-Historie prüfen',
     bereich: 'integrationen',
     nurAdmin: true,
@@ -99,6 +100,7 @@ export const INTEGRATIONEN = {
   },
 
   'integrationen.historie_importieren': {
+    imPeak: 'gesperrt',
     label: 'Shopify-Historie übernehmen (Paket)',
     bereich: 'integrationen',
     nurAdmin: true,
@@ -143,6 +145,7 @@ export const INTEGRATIONEN = {
   },
 
   'integrationen.shopify_preise_nachziehen': {
+    imPeak: 'gesperrt',
     label: 'Shopify-Preise netto nachziehen',
     bereich: 'integrationen',
     nurAdmin: true,
@@ -157,6 +160,7 @@ export const INTEGRATIONEN = {
   },
 
   'integrationen.versand_abgleichen': {
+    imPeak: 'gesperrt',
     label: 'Versand offener Shop-Aufträge prüfen',
     bereich: 'integrationen',
     nurAdmin: true,
@@ -174,6 +178,7 @@ export const INTEGRATIONEN = {
   // --- Odoo-Stücklisten (0090) ------------------------------------------------
 
   'integrationen.odoo_vorschau': {
+    imPeak: 'gesperrt',
     label: 'Odoo-Übernahme: Vorschau',
     bereich: 'integrationen',
     nurAdmin: true,
@@ -187,6 +192,7 @@ export const INTEGRATIONEN = {
   },
 
   'integrationen.odoo_stuecklisten_uebernehmen': {
+    imPeak: 'gesperrt',
     label: 'Odoo-Stücklisten übernehmen',
     bereich: 'integrationen',
     nurAdmin: true,
@@ -202,6 +208,7 @@ export const INTEGRATIONEN = {
   },
 
   'integrationen.odoo_fertigbestand_zuruecknehmen': {
+    imPeak: 'gesperrt',
     label: 'Odoo-Fertigbestand zurücknehmen, Fertigung nachziehen',
     bereich: 'integrationen',
     nurAdmin: true,
@@ -219,6 +226,7 @@ export const INTEGRATIONEN = {
   },
 
   'integrationen.odoo_artikel_zusammenfuehren': {
+    imPeak: 'gesperrt',
     label: 'Doppelten Artikel zusammenführen',
     bereich: 'integrationen',
     nurAdmin: true,

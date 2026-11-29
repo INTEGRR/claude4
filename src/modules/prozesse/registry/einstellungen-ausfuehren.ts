@@ -1390,3 +1390,112 @@ export async function track17Setzen(
       : '17TRACK: Sendungen werden nur von Hand angemeldet („Verfolgen" am Beleg).',
   }
 }
+
+// --- Peak-Modus (Entscheidungslog 2026-11-29) --------------------------------
+
+/**
+ * Einschalten oder planen: erst der Vorab-Check, dann — bei grünem oder
+ * gelbem Licht, bei Rot nur mit „trotzdem" — das Fenster speichern.
+ */
+export async function peakStarten(
+  p: { von?: string; bis: string; trotzdem?: boolean },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  const { checkAmpel, peakFensterFehler } = await import('../../einstellungen/peak-logik.ts')
+  const { peakSpeichern, peakUhrzeit } = await import('../../einstellungen/peak.ts')
+  const { peakCheckAusfuehren } = await import('../../einstellungen/peak-check.ts')
+  const { checkBefunde, startMeldung } = await import('../../einstellungen/peak-start.ts')
+
+  const jetzt = new Date()
+  const gewuenscht = p.von ? new Date(p.von) : jetzt
+  // Ein Beginn in der Vergangenheit heißt: ab sofort.
+  const von = gewuenscht.getTime() < jetzt.getTime() ? jetzt : gewuenscht
+  const bis = new Date(p.bis)
+  const grund = peakFensterFehler(von, bis, jetzt)
+  if (grund) throw new Error(grund)
+
+  const check = await peakCheckAusfuehren()
+  const ampel = checkAmpel(check.punkte)
+  if (ampel === 'rot' && !p.trotzdem) {
+    return {
+      text: `Der Check ist rot (${plural(check.punkte.filter((x) => x.status === 'fehler').length, 'Punkt', 'Punkte')}) — der Peak-Modus ist NICHT eingeschaltet. Die roten Punkte stehen unten: beheben und noch einmal starten.`,
+      daten: { eingeschaltet: false, ampel, check },
+    }
+  }
+
+  const einstellung = {
+    von: von.toISOString(),
+    bis: bis.toISOString(),
+    gesetzt_von: ctx.actor,
+    gesetzt_am: jetzt.toISOString(),
+    ...(ampel === 'rot' ? { trotzdem: true } : {}),
+    check,
+  }
+  await peakSpeichern(sql, einstellung)
+
+  const sofort = von.getTime() <= jetzt.getTime() + 60_000
+  const licht = ampel === 'gruen' ? 'Grünes Licht' : ampel === 'gelb' ? 'Gelbes Licht (es gibt Hinweise)' : 'Achtung, der Check war rot'
+  await einreihen(
+    sql,
+    'ueberverkauf',
+    `peak:${einstellung.gesetzt_am}`,
+    sofort
+      ? `${startMeldung(einstellung, check)}\nEingeschaltet von ${ctx.actor}.`
+      : [`🗓 <b>Peak geplant</b> von ${peakUhrzeit(einstellung.von)} bis ${peakUhrzeit(einstellung.bis)} (${ctx.actor}). Vorab-Check: ${licht}.`, ...checkBefunde(check)].join('\n'),
+  )
+  return {
+    text: sofort
+      ? `${licht} — der Peak-Modus ist aktiv bis ${peakUhrzeit(einstellung.bis)}.${ampel === 'rot' ? ' Die roten Punkte unten bestehen weiter.' : ''}`
+      : `${licht} — der Peak ist geplant von ${peakUhrzeit(einstellung.von)} bis ${peakUhrzeit(einstellung.bis)}. Zum Beginn läuft der Check noch einmal.`,
+    daten: { eingeschaltet: true, ampel, check, von: einstellung.von, bis: einstellung.bis },
+  }
+}
+
+export async function peakPruefen(_p: Record<string, never>, _ctx: AktionsKontext): Promise<AktionsErgebnis> {
+  const { checkAmpel } = await import('../../einstellungen/peak-logik.ts')
+  const { peakCheckMerken, peakLage } = await import('../../einstellungen/peak.ts')
+  const { peakCheckAusfuehren } = await import('../../einstellungen/peak-check.ts')
+  const check = await peakCheckAusfuehren()
+  const lage = await peakLage(sql)
+  if (lage.zustand !== 'aus') await peakCheckMerken(sql, check)
+  const ampel = checkAmpel(check.punkte)
+  const nichtOk = check.punkte.filter((x) => x.status !== 'ok').length
+  return {
+    text:
+      ampel === 'gruen'
+        ? 'Vorab-Check grün: alle Punkte in Ordnung.'
+        : `Vorab-Check ${ampel === 'gelb' ? 'gelb' : 'ROT'}: ${plural(nichtOk, 'Punkt', 'Punkte')} nicht in Ordnung.`,
+    daten: { ampel, check },
+  }
+}
+
+export async function peakBeenden(_p: Record<string, never>, ctx: AktionsKontext): Promise<AktionsErgebnis> {
+  const { peakLage, peakUhrzeit } = await import('../../einstellungen/peak.ts')
+  const lage = await peakLage(sql)
+  if (lage.zustand === 'aus' || !lage.einstellung) return { text: 'Es läuft kein Peak und es ist keiner geplant.' }
+  const jetzt = new Date().toISOString()
+  // Das Fenster wird gekürzt, nicht gelöscht: wann der Peak lief und wer ihn beendet hat, bleibt nachlesbar.
+  await sql`
+    update settings
+    set value = value || ${sql.json({
+      bis: lage.zustand === 'aktiv' ? jetzt : lage.einstellung.von,
+      beendet_von: ctx.actor,
+      beendet_am: jetzt,
+    })}::jsonb, updated_at = now()
+    where key = 'peak'`
+  await einreihen(
+    sql,
+    'ueberverkauf',
+    `peak-ende:${jetzt}`,
+    lage.zustand === 'aktiv'
+      ? `⚪️ <b>Peak-Modus beendet</b> von ${ctx.actor} — Nebenarbeiten laufen wieder an.`
+      : `⚪️ Geplanter Peak (${peakUhrzeit(lage.einstellung.von)}) verworfen von ${ctx.actor}.`,
+  )
+  return {
+    text:
+      lage.zustand === 'aktiv'
+        ? 'Peak-Modus beendet — Nebenarbeiten laufen mit dem nächsten Minutentakt wieder an.'
+        : 'Der geplante Peak ist verworfen.',
+  }
+}
+

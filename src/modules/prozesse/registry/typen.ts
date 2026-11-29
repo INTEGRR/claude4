@@ -51,6 +51,12 @@ export interface RegistrierteAktion<S extends AktionsSchema = AktionsSchema> {
   /** Verwaltungsaktion: nur Administratoren (statt canWrite auf den Bereich). */
   nurAdmin?: true
   /**
+   * Im Peak-Modus gesperrt (Entscheidungslog 2026-11-29): schwere Handgriffe
+   * wie Importe und Übernahmen, die dem Shop-Weg Datenbank
+   * und Shop-Abrufe streitig machen. Der Torwächter weist sie im Fenster ab.
+   */
+  imPeak?: 'gesperrt'
+  /**
    * Der KI-Agent darf diese Aktion VORSCHLAGEN (ausgeführt wird weiterhin
    * erst nach Bestätigung im Chat, über den Torwächter). IDs schlägt der
    * Agent vorher per sql_abfrage nach.

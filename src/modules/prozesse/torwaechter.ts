@@ -161,6 +161,14 @@ export async function aktionAusfuehrenGeprueft(
   const { AUSFUEHRUNG } = await import('./ausfuehren.ts')
   const { sql } = await import('@/db/client')
 
+  // Peak-Modus (2026-11-29): als gesperrt markierte Aktionen laufen im
+  // Fenster nicht — eine Abfrage nur für diese wenigen Aktionen.
+  if (aktion.imPeak === 'gesperrt') {
+    const { peakSperrHinweis } = await import('../einstellungen/peak.ts')
+    const hinweis = await peakSperrHinweis(aktion.label, sql)
+    if (hinweis) throw new AktionsFehler(hinweis)
+  }
+
   // Modellprüfung (0072): Gehört die Beleg-ID wirklich zum Modell der Aktion?
   // Vorher genügte die UUID-Form — eine Fremdaktion mit der falschen ID lief
   // bis in die Fachfunktion und scheiterte dort unverständlich („Verkaufs-

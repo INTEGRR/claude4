@@ -6,6 +6,7 @@ import { dateTime, label, plural, qty } from '@/modules/shared/format'
 import { type BestandZeile, type Einordnung, bestandsliste } from '@/modules/integrationen/bestandsliste'
 import { madeToOrderEinstellung } from '@/modules/integrationen/made-to-order'
 import { shopifyModus } from '@/modules/integrationen/shopify'
+import { PeakSeitenSperre, peakSeitenSperre } from '@/components/peak-sperre'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,10 +50,15 @@ function passt(z: BestandZeile, zeige: string, q: string): boolean {
 export default async function BestandsabgleichPage({
   searchParams,
 }: {
-  searchParams: Promise<{ zeige?: string; q?: string }>
+  searchParams: Promise<{ zeige?: string; q?: string; trotzdem?: string }>
 }) {
   await requireArea('integrationen')
   const sp = await searchParams
+  // Peak-Modus (2026-11-29): die Liste rechnet jedes Angebot neu — im Peak nur mit bewusstem Klick.
+  const peakBis = await peakSeitenSperre(sp.trotzdem)
+  if (peakBis) {
+    return <PeakSeitenSperre titel="Bestandsabgleich — alle Shop-Varianten" bis={peakBis} trotzdemHref="/integrationen/bestandsabgleich?trotzdem=1" />
+  }
   const zeige = FILTER.some((f) => f.wert === sp.zeige) ? sp.zeige! : 'alle'
   const q = (sp.q ?? '').trim()
   const [{ zeilen, gelesen }, mto, modus] = await Promise.all([bestandsliste(), madeToOrderEinstellung(), shopifyModus(sql)])
@@ -75,6 +81,7 @@ export default async function BestandsabgleichPage({
     const p = new URLSearchParams()
     if (wert !== 'alle') p.set('zeige', wert)
     if (q) p.set('q', q)
+    if (sp.trotzdem === '1') p.set('trotzdem', '1')
     const s = p.toString()
     return `/integrationen/bestandsabgleich${s ? `?${s}` : ''}`
   }
@@ -115,6 +122,7 @@ export default async function BestandsabgleichPage({
       <Card>
         <form method="get" className="row" style={{ alignItems: 'flex-end', marginBottom: 12 }}>
           {zeige !== 'alle' && <input type="hidden" name="zeige" value={zeige} />}
+          {sp.trotzdem === '1' && <input type="hidden" name="trotzdem" value="1" />}
           <label className="field" style={{ flex: 2 }}>
             <span>Suchen</span>
             <input id="bestandsabgleich-q" name="q" defaultValue={q} placeholder="Produkt, Variante, Artikelnummer, Engpass …" />

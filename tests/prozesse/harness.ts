@@ -120,6 +120,23 @@ export async function harnessStart(datenbank: string): Promise<Harness> {
     connect_timeout: 30,
     types: NUMERIC_ALS_ZAHL,
   })
+
+  // Peak-Probe (Entscheidungslog 2026-11-29): mit PEAK_IM_TEST=1 läuft jede
+  // Prozess-Testdatei in einem AKTIVEN Peak-Fenster. Damit ist belegt, dass
+  // der Peak-Modus am Tagesgeschäft nichts abstellt — dieselben Tests, die
+  // Bestellimport, Reservierung, Sperre, Versand und Fertigung absichern,
+  // müssen im Peak genauso grün sein (`npm run test:peak`).
+  if (process.env.PEAK_IM_TEST === '1' && !stagingUrl) {
+    const jetzt = Date.now()
+    await sql`
+      insert into settings (key, value) values ('peak', ${sql.json({
+        von: new Date(jetzt - 60_000).toISOString(),
+        bis: new Date(jetzt + 6 * 3_600_000).toISOString(),
+        gesetzt_von: 'peak-probe',
+        gesetzt_am: new Date(jetzt).toISOString(),
+      })})
+      on conflict (key) do update set value = excluded.value`
+  }
   return { sql, staging: Boolean(stagingUrl) }
 }
 

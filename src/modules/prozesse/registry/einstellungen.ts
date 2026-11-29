@@ -586,6 +586,7 @@ export const EINSTELLUNGEN = {
   },
 
   'einstellungen.demodaten_einspielen': {
+    imPeak: 'gesperrt',
     label: 'Beispieldaten einspielen',
     bereich: 'einstellungen',
     nurAdmin: true,
@@ -621,6 +622,7 @@ export const EINSTELLUNGEN = {
   // --- Gefahrenzone: zwei Stufen ------------------------------------------
 
   'einstellungen.betriebsdaten_loeschen': {
+    imPeak: 'gesperrt',
     label: 'Betriebsdaten löschen',
     bereich: 'einstellungen',
     nurAdmin: true,
@@ -642,6 +644,7 @@ export const EINSTELLUNGEN = {
   },
 
   'einstellungen.werkszustand': {
+    imPeak: 'gesperrt',
     label: 'Werkszustand herstellen',
     bereich: 'einstellungen',
     nurAdmin: true,
@@ -1187,6 +1190,56 @@ export const EINSTELLUNGEN = {
     bindung: 'frei',
     schema: z.object({}),
     revalidate: ['/integrationen', '/einstellungen/produktivgang'],
+  },
+
+  'einstellungen.peak_starten': {
+    label: 'Peak-Modus einschalten',
+    bereich: 'einstellungen',
+    nurAdmin: true,
+    prozessfrei: true,
+    beschreibung:
+      'Peak-Modus (Entscheidungslog 2026-11-29) für ein Zeitfenster einschalten oder planen — für ' +
+      'Produktstarts und Aktionen. Zuerst läuft der Vorab-Check (Datenbank, Shopify-Verbindung und ' +
+      'Schreibmodus, Webhooks, Eingang, Warteschlange, Zeitplaner, Sperre, Abweichungen Shop/KRNL, ' +
+      'DHL, Druck, Telegram). Bei grünem oder gelbem Licht wird der Peak aktiv bzw. geplant; bei ' +
+      'Rot nur mit „trotzdem". Im Fenster hat der Shop-Weg Vorrang: Nebenarbeiten (Postfach, ' +
+      'KI-Spur, Sendungsverfolgung, Importe im Hintergrund) ruhen und werden danach nachgeholt, ' +
+      'schwere Handgriffe (Importe, Übernahmen, Abgleiche von Hand, KI-Chat) sind gesperrt. Das ' +
+      'Fenster endet von selbst, höchstens 12 Stunden.',
+    bindung: 'frei',
+    schema: z.object({
+      von: z.string().optional().describe('Beginn als ISO-Zeitpunkt; leer oder vergangen = ab sofort'),
+      bis: z.string().describe('Ende als ISO-Zeitpunkt, höchstens 12 Stunden nach dem Beginn'),
+      trotzdem: z.boolean().optional().describe('true = auch bei rotem Vorab-Check einschalten'),
+    }),
+    zusammenfassung: (p) => `Peak-Modus ${p.von ? `ab ${p.von}` : 'ab sofort'} bis ${p.bis}${p.trotzdem ? ' (trotz rotem Check)' : ''}`,
+    revalidate: ['/'],
+  },
+
+  'einstellungen.peak_pruefen': {
+    label: 'Peak-Modus: Vorab-Check wiederholen',
+    bereich: 'einstellungen',
+    nurAdmin: true,
+    prozessfrei: true,
+    beschreibung:
+      'Lässt den Vorab-Check des Peak-Modus noch einmal laufen, ohne am Fenster etwas zu ändern. ' +
+      'Läuft oder ist ein Peak geplant, wird das Ergebnis daran gemerkt.',
+    bindung: 'frei',
+    schema: z.object({}),
+    revalidate: ['/'],
+  },
+
+  'einstellungen.peak_beenden': {
+    label: 'Peak-Modus beenden',
+    bereich: 'einstellungen',
+    nurAdmin: true,
+    prozessfrei: true,
+    beschreibung:
+      'Beendet den laufenden Peak sofort bzw. verwirft den geplanten. Ruhende Nebenarbeiten laufen ' +
+      'mit dem nächsten Minutentakt wieder an und holen nach, was liegen blieb.',
+    bindung: 'frei',
+    schema: z.object({}),
+    revalidate: ['/'],
   },
 
   'einstellungen.telegram_chats': {

@@ -325,6 +325,17 @@ a:hover { text-decoration: underline; }
 
 /* Arbeitsplatz dieses PCs (0087): Leuchte plus Auswahl, ohne Wahl in Warnfarbe. */
 .arbeitsplatz-waehler { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* Peak-Modus in der Kopfzeile (2026-11-29): Zustand am Knopf, Check-Liste im Panel. */
+.peak-knopf { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.peak-knopf.aktiv { border-color: var(--accent); font-weight: 650; }
+.peak-knopf.geplant { border-color: var(--warn); }
+.peak-anzeige { padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; }
+.peak-panel { width: min(96vw, 460px); overflow-y: auto; }
+.peak-check { margin-top: 12px; }
+.peak-punkte { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; }
+.peak-punkte li { display: grid; grid-template-columns: 10px 1fr; gap: 8px; align-items: start; line-height: 1.35; }
+.peak-punkte .led { margin-top: 5px; }
 .arbeitsplatz-waehler .auswahl { max-width: 200px; }
 .arbeitsplatz-waehler .auswahl-knopf { padding: 4px 8px; font-size: 13px; }
 .arbeitsplatz-waehler.offen .auswahl-knopf { border-color: var(--warn); }
