@@ -4,7 +4,7 @@ import { varianteAufloesen } from './aufloesen.ts'
 import { fertigungsNachfrageAbhaken } from '@/modules/verkauf/extern-versand'
 import type { AktionsErgebnis, AktionsKontext } from './typen.ts'
 import { plural, schreibschutzPruefen } from '@/modules/shared/format'
-import { fertigungHinfaellig } from '@/modules/fertigung/bestellaenderung'
+import { angehalteneFertigung, fertigungHalt, fertigungHinfaellig, haltSatz } from '@/modules/fertigung/bestellaenderung'
 
 /** Ausführung der Fertigungs-Aktionen — Fachlogik unverändert aus fertigung/actions.ts. */
 
@@ -32,8 +32,23 @@ export async function bestaetigen(_p: object, ctx: AktionsKontext): Promise<Akti
 }
 
 export async function beginnen(_p: object, ctx: AktionsKontext): Promise<AktionsErgebnis> {
+  // Im Shop angehalten (2026-11-29): nicht starten, bis der Shop freigibt.
+  const halt = await fertigungHalt(ctx.recordId!)
+  if (halt) throw new Error(haltSatz(halt))
   await sql`select mo_start(${ctx.recordId!}, ${ctx.actor})`
   return { recordId: ctx.recordId }
+}
+
+/** Angehaltene aus einer Auswahl nehmen — Rückgabe: was bleibt, und der Satz über das Ausgelassene. */
+async function ohneAngehaltene(ids: readonly string[], tat: string): Promise<{ ids: string[]; hinweis: string }> {
+  const angehalten = await angehalteneFertigung(ids)
+  if (angehalten.size === 0) return { ids: [...ids], hinweis: '' }
+  const namen = [...angehalten.values()].map((h) => h.number).join(', ')
+  const frei = ids.filter((id) => !angehalten.has(id))
+  if (frei.length === 0) {
+    throw new Error(`Nichts ${tat}: ${namen} ${angehalten.size === 1 ? 'ist' : 'sind'} in Shopify angehalten — erst dort freigeben.`)
+  }
+  return { ids: frei, hinweis: ` Nicht ${tat} (in Shopify angehalten): ${namen}.` }
 }
 
 /**
@@ -46,9 +61,11 @@ export async function zettelDrucken(
   p: { ids: string[] },
   ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
+  // Angehaltenes wird nicht gedruckt (2026-11-29) — der Zettel käme sonst in die Werkstatt.
+  const { ids, hinweis } = await ohneAngehaltene(p.ids, 'gedruckt')
   const ziel = await zielDrucker(ctx.arbeitsplatzId, 'fertigungszettel')
   let meldung: string | null = null
-  for (const moId of p.ids) {
+  for (const moId of ids) {
     const druck = await drucken(
       'fertigungszettel',
       { art: 'zettel', moId },
@@ -57,13 +74,13 @@ export async function zettelDrucken(
     )
     if (!druck.gedruckt) {
       return {
-        text: 'Kein Drucker für Fertigungszettel — Sammeldruck im Browser geöffnet (einrichten: Einstellungen → Arbeitsplätze).',
-        link: `/fertigung/druck?ids=${p.ids.join(',')}`,
+        text: `Kein Drucker für Fertigungszettel — Sammeldruck im Browser geöffnet (einrichten: Einstellungen → Arbeitsplätze).${hinweis}`,
+        link: `/fertigung/druck?ids=${ids.join(',')}`,
       }
     }
     meldung = druck.meldung
   }
-  return { text: `${p.ids.length} Zettel: ${meldung ?? 'nichts zu drucken.'}` }
+  return { text: `${ids.length} Zettel: ${meldung ?? 'nichts zu drucken.'}${hinweis}` }
 }
 
 /**
@@ -79,14 +96,16 @@ export async function etikettDrucken(
   const gewuenscht = [...new Set(p.ids)]
   const vorhanden = await sql<{ id: string }[]>`
     select id from manufacturing_orders where id = any(${gewuenscht}::uuid[])`
-  const ids = gewuenscht.filter((id) => vorhanden.some((v) => v.id === id))
-  if (ids.length === 0) throw new Error('Keiner der Fertigungsaufträge wurde gefunden.')
+  const gefunden = gewuenscht.filter((id) => vorhanden.some((v) => v.id === id))
+  if (gefunden.length === 0) throw new Error('Keiner der Fertigungsaufträge wurde gefunden.')
+  // Angehaltenes wird nicht gedruckt (2026-11-29) — das Etikett käme sonst in die Werkstatt.
+  const { ids, hinweis } = await ohneAngehaltene(gefunden, 'gedruckt')
   const stueck = `${ids.length} Fertigungsetikett${ids.length === 1 ? '' : 'en'}`
 
   const ziel = await zielDrucker(ctx.arbeitsplatzId, 'fertigungsetikett')
   if (!ziel) {
     return {
-      text: `${stueck} — kein Etikettendrucker für Fertigungsetiketten, PDF im Browser geöffnet (einrichten: Einstellungen → Arbeitsplätze & Drucker).`,
+      text: `${stueck} — kein Etikettendrucker für Fertigungsetiketten, PDF im Browser geöffnet (einrichten: Einstellungen → Arbeitsplätze & Drucker).${hinweis}`,
       link: `/api/etikett/fertigung?ids=${ids.join(',')}`,
     }
   }
@@ -105,7 +124,7 @@ export async function etikettDrucken(
     }
   }
   const doppelt = wartete > 0 ? ` ${wartete} davon lag${wartete === 1 ? '' : 'en'} schon in der Warteschlange.` : ''
-  return { text: `${stueck}: ${meldung}${doppelt}` }
+  return { text: `${stueck}: ${meldung}${doppelt}${hinweis}` }
 }
 
 /**
@@ -128,7 +147,13 @@ export async function massenstart(
 
   const gestartet: string[] = []
   const uebersprungen: string[] = []
+  // Im Shop angehalten (2026-11-29): nicht starten, bis der Shop freigibt.
+  const angehalten = await angehalteneFertigung(kandidaten.map((k) => k.id))
   for (const mo of kandidaten) {
+    if (angehalten.has(mo.id)) {
+      uebersprungen.push(`${mo.number} (in Shopify angehalten)`)
+      continue
+    }
     if (mo.state !== 'confirmed') {
       uebersprungen.push(`${mo.number} (Status ${mo.state})`)
       continue

@@ -1,7 +1,7 @@
 import { requireArea } from '@/modules/auth'
 import { canAccess } from '@/modules/auth/permissions'
 import { BereichsLink } from '@/components/bereichs-link'
-import { fertigungHinfaellig, hinfaelligText } from '@/modules/fertigung/bestellaenderung'
+import { fertigungHalt, fertigungHinfaellig, haltSatz, hinfaelligText } from '@/modules/fertigung/bestellaenderung'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { sql } from '@/db/client'
@@ -38,6 +38,8 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
   const { id } = await params
   // Bestellung nach dem Druck geändert oder storniert (2026-11-29).
   const hinfaellig = await fertigungHinfaellig(id)
+  // Im Shop angehalten (2026-11-29): nicht bauen, bis der Shop freigibt.
+  const halt = hinfaellig ? null : await fertigungHalt(id)
 
   const [mo] = await sql<
     {
@@ -284,6 +286,11 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
               ))}
             </>
           )}
+        </div>
+      )}
+      {halt && mo.state !== 'done' && mo.state !== 'cancel' && (
+        <div className="notice danger" role="alert">
+          <strong>{haltSatz(halt)}</strong>
         </div>
       )}
       <Statusleiste prozessCode="fertigung" art="mo" zustand={mo.state} />

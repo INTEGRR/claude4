@@ -1,7 +1,7 @@
 import { sql } from '@/db/client'
 import { scanVarianten } from '@/modules/shared/scan'
 import { type PacktischDoc, packtischBelegLaden } from '@/modules/versand/packtisch-beleg'
-import { fertigungHinfaellig, hinfaelligText } from '@/modules/fertigung/bestellaenderung'
+import { fertigungHalt, fertigungHinfaellig, haltSatz, hinfaelligText } from '@/modules/fertigung/bestellaenderung'
 
 /**
  * Das EINE Scanfeld (Entscheidungslog 2026-10-01): löst einen gescannten
@@ -138,6 +138,11 @@ export async function scanBelegLaden(code: string, rechte: ScanRechte): Promise<
     }
     if (mo.state === 'done') {
       return { ok: false, status: 409, error: `${mo.number} ist bereits abgeschlossen` }
+    }
+    // Im Shop angehalten (2026-11-29): nicht bauen, bis der Shop freigibt.
+    const halt = await fertigungHalt(mo.id)
+    if (halt) {
+      return { ok: false, status: 409, error: haltSatz(halt) }
     }
     if (mo.state === 'draft') {
       return { ok: false, status: 409, error: `${mo.number} ist noch ein Entwurf — bitte zuerst bestätigen` }

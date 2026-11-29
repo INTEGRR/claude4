@@ -115,3 +115,45 @@ export function hinfaelligText(h: Hinfaellig): string {
     ? `Bestellung ${h.auftrag} wurde storniert — ${h.number} (${h.produkt}) NICHT bauen.`
     : `Bestellung ${h.auftrag} wurde geändert — ${h.number} (${h.produkt}) ist hinfällig, NICHT bauen.${statt(h)}`
 }
+
+// --- Halt aus dem Shop (Entscheidungslog 2026-11-29) ------------------------
+
+/**
+ * Die Bestellung eines Fertigungsauftrags ist im Shop angehalten (0134,
+ * z. B. eine offene Supportanfrage): dann wird nicht gebaut, bis der Shop
+ * freigibt. Bisher sperrte der Halt nur den Versand.
+ */
+export interface FertigungsHalt {
+  id: string
+  number: string
+  auftrag: string
+  grund: string | null
+  notiz: string | null
+}
+
+/** Welche dieser Fertigungsaufträge hängen an einer angehaltenen Bestellung? Schlüssel: Auftrags-ID. */
+export async function angehalteneFertigung(moIds: readonly string[], db: Db = sql): Promise<Map<string, FertigungsHalt>> {
+  if (moIds.length === 0) return new Map()
+  const rows = await db<FertigungsHalt[]>`
+    select mo.id, mo.number, coalesce(so.shopify_order_name, so.number) as auftrag,
+           so.shopify_halt_grund as grund, so.shopify_halt_notiz as notiz
+    from manufacturing_orders mo
+    join sales_orders so on so.id = mo.sales_order_id
+    where mo.id = any(${moIds as string[]}::uuid[]) and so.shopify_halt and so.state <> 'cancel'`
+  return new Map(rows.map((r) => [r.id, r]))
+}
+
+export async function fertigungHalt(moId: string, db: Db = sql): Promise<FertigungsHalt | null> {
+  return (await angehalteneFertigung([moId], db)).get(moId) ?? null
+}
+
+/** „Kundenwunsch: Farbe klären" — Grund und Notiz des Halts, wie am Packtisch. */
+export function haltGrund(h: { grund: string | null; notiz: string | null }): string {
+  return [h.grund, h.notiz].filter(Boolean).join(': ') || 'ohne Angabe'
+}
+
+/** Der Satz für Scanner, Auftragsseite und Meldung. */
+export function haltSatz(h: FertigungsHalt): string {
+  return `Bestellung ${h.auftrag} ist in Shopify angehalten (${haltGrund(h)}) — ${h.number} NICHT bauen, bis der Shop freigibt.`
+}
+

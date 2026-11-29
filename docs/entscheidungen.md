@@ -9,6 +9,29 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-29 — Halt im Shop sperrt auch die Fertigung
+
+Revidiert einen Punkt des Eintrags vom 2026-11-24 („Fulfillment-Halt"):
+dort sperrte der Halt nur den Versand, „Reservierung und Fertigung laufen
+weiter". In der Praxis wird eine Bestellung im Shop angehalten, solange
+eine Supportanfrage offen ist — der Kunde will womöglich etwas anderes.
+Gebaut würde dann das Falsche.
+
+- **Die Fertigung ruht, solange der Shop hält.** Gesetzt und aufgehoben
+  wird weiter nur in Shopify; die Reservierung läuft weiter.
+- **Sofort statt erst beim Scan:** Halt und Freigabe hängen einen Vermerk
+  an jeden offenen Fertigungsauftrag und melden es dem Team.
+- **Gesperrt:** Scan des Fertigungsetiketts (nennt Halt, Grund, Notiz),
+  „Fertigung starten"; Stapel-Start und Druck lassen Angehaltenes aus und
+  sagen es. Liste und Auftrag zeigen den Halt, die Montage-Übersicht zählt
+  Angehaltenes nicht mit und nennt die Stückzahl daneben.
+- **Nicht gesperrt:** die Fertigmeldung am Auftrag selbst — ein Stück, das
+  beim Halt schon gebaut war, lässt sich verbuchen; versendet wird es
+  ohnehin erst nach der Freigabe.
+- Umgesetzt in `src/modules/fertigung/bestellaenderung.ts` (eine Regel für
+  alle Stellen); Doku: [module/integrationen.md](module/integrationen.md)
+  (Fulfillment-Halt); Test: `tests/prozesse/bestellaenderung-fertigung.test.ts`.
+
 ## 2026-11-29 — Fertigungszettel auf DIN A4 sieht aus wie das große Etikett
 
 Der A4-Fertigungszettel trug Kopf, drei Barcodes und die ganze Stückliste

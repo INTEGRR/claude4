@@ -11,18 +11,22 @@
  *  - Storno: „storniert, nicht bauen";
  *  - nummerierte Auflage: eine geänderte Bestellung behält ihre Nummer, auch
  *    wenn gerade eine niedrigere frei ist; die frei gewordene Nummer eines
- *    Stornos geht an den nächsten Käufer.
+ *    Stornos geht an den nächsten Käufer;
+ *  - Halt im Shop (Supportanfrage): die Fertigung erfährt es sofort, Scan,
+ *    Start und Druck sind gesperrt, die Montage-Übersicht zählt es nicht mit;
+ *    nach der Freigabe läuft alles wieder.
  */
 import './spur.ts'
 import test, { after, before, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { type Harness, harnessEnde, harnessStart } from './harness.ts'
 import { aktionAusfuehrenGeprueft } from '../../src/modules/prozesse/torwaechter.ts'
-import { fakeOrderHinterlegen } from '../../src/modules/integrationen/shopify-fake.ts'
+import { fakeHaltSetzen, fakeOrderHinterlegen } from '../../src/modules/integrationen/shopify-fake.ts'
 import { processPendingWebhooks } from '../../src/modules/integrationen/import.ts'
 import { scanBelegLaden } from '../../src/modules/scanner-beleg.ts'
 import { packtischBelegLaden } from '../../src/modules/versand/packtisch-beleg.ts'
-import { fertigungHinfaellig, hinfaelligAus } from '../../src/modules/fertigung/bestellaenderung.ts'
+import { fertigungHalt, fertigungHinfaellig, haltSatz, hinfaelligAus } from '../../src/modules/fertigung/bestellaenderung.ts'
+import { montageStand } from '../../src/modules/fertigung/montage.ts'
 
 const DATENBANK = 'erp_bestellaenderung_fertigung_check'
 const ADMIN = { name: 'aenderungstest', role: 'admin' as const }
@@ -289,3 +293,80 @@ describe('Bestellung nach dem Druck geändert', () => {
     )
   })
 })
+
+describe('Halt im Shop erreicht die Fertigung', () => {
+  const anhalten = async (nr: number, notiz: string | null) => {
+    fakeHaltSetzen(gid(nr), notiz === null ? undefined : [{ reason: 'OTHER', reasonNotes: notiz }])
+    fakeOrderHinterlegen(shopOrder(nr, [{ sku: 'KB-FR4', qty: 1 }], { displayFulfillmentStatus: notiz === null ? 'UNFULFILLED' : 'ON_HOLD' }) as never)
+    await webhook(nr)
+  }
+  const haltMeldung = async (nr: number) =>
+    (await h.sql<{ text: string }[]>`
+      select text from benachrichtigungen where schluessel = ${`fertigung-halt:${await auftragId(nr)}`}`)[0]?.text ?? null
+
+  test('angehalten: Meldung sofort, Scan gesperrt, Start und Druck gesperrt, die Montage-Übersicht zählt es nicht mit', async () => {
+    await bestellen(7010, 'KB-FR4')
+    await bestellen(7011, 'KB-FR4')
+    const [angehalten] = await fertigung(7010)
+    const [frei] = await fertigung(7011)
+    const vorher = await montageStand()
+
+    await anhalten(7010, 'Kunde will andere Switches')
+    assert.match(letzteMeldung, /in Shopify angehalten/)
+
+    const halt = await fertigungHalt(angehalten.id)
+    assert.equal(halt?.auftrag, '#7010')
+    assert.match(haltSatz(halt!), /Bestellung #7010 ist in Shopify angehalten \(Sonstiges: Kunde will andere Switches\)/)
+    assert.equal(await fertigungHalt(frei.id), null)
+
+    // Sofort: Meldung ans Team und Vermerk am Fertigungsauftrag.
+    assert.match((await haltMeldung(7010)) ?? '', /nicht bauen/)
+    assert.match((await haltMeldung(7010)) ?? '', new RegExp(angehalten.number))
+    const [vermerk] = await h.sql<{ message: string }[]>`
+      select message from audit_log where model = 'manufacturing_order' and record_id = ${angehalten.id} and kind = 'note'
+      order by created_at desc limit 1`
+    assert.match(vermerk.message, /in Shopify angehalten.*NICHT bauen/)
+
+    // Scan des Etiketts: gesperrt mit Grund.
+    const scan = await scanBelegLaden(angehalten.number, RECHTE)
+    assert.equal(scan.ok, false)
+    if (!scan.ok) assert.match(scan.error, /in Shopify angehalten.*NICHT bauen, bis der Shop freigibt/)
+    assert.equal((await scanBelegLaden(frei.number, RECHTE)).ok, true)
+
+    // Start: einzeln abgewiesen, im Stapel übersprungen — der freie Auftrag startet.
+    await assert.rejects(aktion('fertigung.beginnen', angehalten.id), /in Shopify angehalten/)
+    const stapel = await aktion('fertigung.massenstart', undefined, { ids: [angehalten.id, frei.id] })
+    assert.match(stapel.text ?? '', /1 Fertigungsauftrag gestartet/)
+    assert.match(stapel.text ?? '', new RegExp(`${angehalten.number} \\(in Shopify angehalten\\)`))
+    const stand = await fertigung(7010)
+    assert.equal(stand[0].state, 'confirmed', 'der angehaltene Auftrag bleibt unangetastet')
+
+    // Druck: Angehaltenes kommt nicht in die Werkstatt.
+    await assert.rejects(aktion('fertigung.etikett_drucken', undefined, { ids: [angehalten.id] }), /Nichts gedruckt: .* in Shopify angehalten/)
+    const druck = await aktion('fertigung.etikett_drucken', undefined, { ids: [angehalten.id, frei.id] })
+    assert.match(druck.text ?? '', /^1 Fertigungsetikett/)
+    assert.match(druck.text ?? '', new RegExp(`Nicht gedruckt \\(in Shopify angehalten\\): ${angehalten.number}`))
+    await assert.rejects(aktion('fertigung.zettel_drucken', undefined, { ids: [angehalten.id] }), /Nichts gedruckt/)
+
+    // Montage-Übersicht: ein Stück weniger zu bauen, dafür „1 angehalten".
+    const nachher = await montageStand()
+    assert.equal(nachher.gesamt, vorher.gesamt - 1)
+    assert.equal(nachher.angehalten, vorher.angehalten + 1)
+  })
+
+  test('freigegeben: Meldung „weiterbauen", Scan und Start gehen wieder, die Übersicht zählt wieder mit', async () => {
+    const [mo] = await fertigung(7010)
+    const vorher = await montageStand()
+    await anhalten(7010, null)
+    assert.match(letzteMeldung, /Halt in Shopify aufgehoben/)
+    assert.equal(await fertigungHalt(mo.id), null)
+    assert.match((await haltMeldung(7010)) ?? '', /weiterbauen/)
+    assert.equal((await scanBelegLaden(mo.number, RECHTE)).ok, true)
+    const nachher = await montageStand()
+    assert.equal(nachher.gesamt, vorher.gesamt + 1)
+    assert.equal(nachher.angehalten, vorher.angehalten - 1)
+    await aktion('fertigung.beginnen', mo.id)
+    assert.equal((await fertigung(7010))[0].state, 'progress')
+  })
+})
+

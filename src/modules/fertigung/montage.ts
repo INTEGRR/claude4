@@ -21,6 +21,11 @@ export interface MontageStand {
   fertigHeute: number
   /** Offene Fertigungsaufträge, die in die Zahl eingehen. */
   auftraege: number
+  /**
+   * Stück in Aufträgen, deren Bestellung im Shop angehalten ist (2026-11-29) —
+   * sie werden nicht gebaut und zählen nicht mit, stehen aber als Zahl dabei.
+   */
+  angehalten: number
   knoten: MontageKnoten[]
   buendel: { schluessel: string; pfad: string[]; offen: number }[]
   einstellung: MontageEinstellung
@@ -53,7 +58,10 @@ export async function montageStand(): Promise<MontageStand> {
         from manufacturing_orders mo
         join product_variants pv on pv.id = mo.variant_id
         join product_templates pt on pt.id = pv.template_id
+        left join sales_orders so on so.id = mo.sales_order_id
         where mo.state in ('confirmed', 'progress')
+          -- Im Shop angehalten: wird nicht gebaut, zählt nicht mit.
+          and not (coalesce(so.shopify_halt, false) and so.state <> 'cancel')
         group by pt.name, pv.id
         having sum(greatest(mo.qty_to_produce - mo.qty_produced, 0)) > 0
       )
@@ -75,9 +83,14 @@ export async function montageStand(): Promise<MontageStand> {
                  and (kv.sku like 'CS-%' or kt.name ~* '\\m(case|gehäuse|gehaeuse)\\M')
                order by m.created_at limit 1) as gehaeuse
       from o`,
-    sql<{ auftraege: number; fertig_heute: number }[]>`
-      select (select count(*)::int from manufacturing_orders
-               where state in ('confirmed', 'progress') and qty_to_produce > qty_produced) as auftraege,
+    sql<{ auftraege: number; fertig_heute: number; angehalten: number }[]>`
+      select (select count(*)::int from manufacturing_orders mo
+               left join sales_orders so on so.id = mo.sales_order_id
+               where mo.state in ('confirmed', 'progress') and mo.qty_to_produce > mo.qty_produced
+                 and not (coalesce(so.shopify_halt, false) and so.state <> 'cancel')) as auftraege,
+             (select coalesce(sum(greatest(mo.qty_to_produce - mo.qty_produced, 0)), 0)::float
+                from manufacturing_orders mo join sales_orders so on so.id = mo.sales_order_id
+               where mo.state in ('confirmed', 'progress') and so.shopify_halt and so.state <> 'cancel') as angehalten,
              (select coalesce(sum(qty_produced), 0)::float from manufacturing_orders
                where state = 'done'
                  and (date_done at time zone 'Europe/Berlin')::date = (now() at time zone 'Europe/Berlin')::date) as fertig_heute`,
@@ -90,6 +103,7 @@ export async function montageStand(): Promise<MontageStand> {
     gesamt,
     fertigHeute: Number(kopf?.fertig_heute ?? 0),
     auftraege: kopf?.auftraege ?? 0,
+    angehalten: Number(kopf?.angehalten ?? 0),
     knoten,
     buendel: montageBuendel(knoten),
     einstellung,

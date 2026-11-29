@@ -58,10 +58,14 @@ export default async function FertigungPage({
       lieferung_number: string | null
       missing: number
       auflage: string | null
+      halt: string | null
     }[]
   >`
     select count(*) over () as gesamt, mo.id, mo.number, variant_display_name(mo.variant_id) as product,
            auflage_nummern_fertigung(mo.id) as auflage,
+           -- Im Shop angehalten (2026-11-29): Grund und Notiz — der Auftrag wird nicht gebaut.
+           case when so.shopify_halt and so.state <> 'cancel'
+                then coalesce(nullif(concat_ws(': ', so.shopify_halt_grund, so.shopify_halt_notiz), ''), 'ohne Angabe') end as halt,
            mo.qty_to_produce, mo.qty_produced, mo.state, mo.scheduled_date,
            so.number as sales_order_number, so.id as sales_order_id,
            pv.template_id, lf.id as lieferung_id, lf.number as lieferung_number,

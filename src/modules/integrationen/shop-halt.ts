@@ -3,6 +3,8 @@ import type { TransactionSql } from 'postgres'
 import { sql, tx } from '@/db/client'
 import { fetchOrder, fetchOrderHalt, shopifyConfigured } from './shopify'
 import { type ShopHalt, haltAenderung, haltAusShop, haltText, zahlungOffen } from './shop-halt-logik'
+import { einreihen } from './benachrichtigungen'
+import { telegramSicher } from './telegram'
 
 /**
  * Fulfillment-Halt aus Shopify (0134, Entscheidungslog 2026-11-24).
@@ -56,6 +58,35 @@ export async function shopHaltLesen(
 }
 
 /**
+ * Die Fertigung erfährt Halt und Freigabe sofort (Entscheidungslog
+ * 2026-11-29): Vermerk an jedem offenen Fertigungsauftrag der Bestellung und
+ * eine Meldung ans Team — das Etikett liegt womöglich schon in der Werkstatt.
+ */
+async function fertigungUeberHaltInformieren(
+  t: TransactionSql,
+  auftragId: string,
+  halt: ShopHalt | null,
+): Promise<void> {
+  const offene = await t<{ id: string; number: string; auftrag: string }[]>`
+    select mo.id, mo.number, coalesce(so.shopify_order_name, so.number) as auftrag
+    from manufacturing_orders mo join sales_orders so on so.id = mo.sales_order_id
+    where mo.sales_order_id = ${auftragId} and mo.state in ('confirmed', 'progress')
+    order by mo.number`
+  if (offene.length === 0) return
+  const nummern = offene.map((m) => m.number).join(', ')
+  const auftrag = offene[0].auftrag
+  const vermerk = halt
+    ? `Bestellung ${auftrag} ist in Shopify angehalten (${haltText(halt)}) — NICHT bauen, bis der Shop freigibt.`
+    : `Halt der Bestellung ${auftrag} in Shopify aufgehoben — es darf weitergebaut werden.`
+  for (const m of offene) {
+    await t`select log_event('manufacturing_order', ${m.id}, 'note', ${vermerk}, 'shopify')`
+  }
+  await einreihen(t, 'ueberverkauf', `fertigung-halt:${auftragId}`, halt
+    ? `⏸ <b>Bestellung angehalten — nicht bauen</b>\n${telegramSicher(`${auftrag}: ${haltText(halt)}`)}\nFertigung: ${telegramSicher(nummern)}. Etikett zur Seite legen.`
+    : `▶️ <b>Halt aufgehoben — weiterbauen</b>\n${telegramSicher(auftrag)} · Fertigung: ${telegramSicher(nummern)}`)
+}
+
+/**
  * Schreibt den Halt an den Auftrag, wenn sich etwas geändert hat, und hält
  * es im Verlauf fest. `undefined` = nicht geprüft, nichts tun. Rückgabe:
  * Meldung für Webhook und Monitor, null wenn alles beim Alten blieb.
@@ -77,7 +108,8 @@ export async function haltNachziehen(
     // Grund und Notiz bleiben stehen — als Packhinweis („Kabel beilegen").
     await t`update sales_orders set shopify_halt = false, shopify_halt_seit = null where id = ${auftragId}`
     await t`select log_event('sales_order', ${auftragId}, 'note',
-      'Halt in Shopify aufgehoben — der Versand ist wieder frei.', 'shopify')`
+      'Halt in Shopify aufgehoben — Fertigung und Versand sind wieder frei.', 'shopify')`
+    await fertigungUeberHaltInformieren(t, auftragId, null)
     return 'Halt in Shopify aufgehoben'
   }
   await t`
@@ -86,7 +118,8 @@ export async function haltNachziehen(
            shopify_halt_seit = coalesce(shopify_halt_seit, now())
      where id = ${auftragId}`
   await t`select log_event('sales_order', ${auftragId}, 'note',
-    ${`In Shopify angehalten (${haltText(halt)}) — Versand gesperrt, bis der Shop freigibt.`}, 'shopify')`
+    ${`In Shopify angehalten (${haltText(halt)}) — Fertigung und Versand gesperrt, bis der Shop freigibt.`}, 'shopify')`
+  if (art === 'gesetzt') await fertigungUeberHaltInformieren(t, auftragId, halt)
   return art === 'gesetzt'
     ? `in Shopify angehalten (${haltText(halt)})`
     : `Halt in Shopify geändert (${haltText(halt)})`

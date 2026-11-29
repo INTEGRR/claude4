@@ -231,6 +231,11 @@ export function MontageBrett({ anfang }: { anfang: MontageStand }) {
             in {sicht.auftraege.toLocaleString('de-DE')} {sicht.auftraege === 1 ? 'Auftrag' : 'Aufträgen'}
             {gefiltertAktiv && <> · von {stand.gesamt.toLocaleString('de-DE')} gesamt</>}
           </span>
+          {(stand.angehalten ?? 0) > 0 && (
+            <span className="montage-kopf-neben montage-angehalten">
+              + {stand.angehalten.toLocaleString('de-DE')} angehalten im Shop — nicht bauen, nicht mitgezählt
+            </span>
+          )}
         </div>
         <div className="montage-gesamt fertig">
           <span className="montage-kopf-titel">Heute fertig</span>

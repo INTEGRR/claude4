@@ -2345,6 +2345,7 @@ label.field > span.auswahl {
 .montage-gesamt.fertig .montage-zahl { color: var(--success); }
 .montage-kopf-titel { font-size: 13px; font-weight: 500; color: var(--display-text); }
 .montage-kopf-neben { font-size: 12.5px; color: var(--display-text); }
+.montage-angehalten { color: var(--warn); font-weight: 600; }
 .montage-live { margin-left: auto; display: flex; align-items: center; gap: 8px; align-self: flex-start; font-size: 12.5px; color: var(--text-muted); }
 .montage-punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--success); animation: montage-atmen 1.8s ease-in-out infinite; }
 .montage-punkt.aus { background: var(--warn); animation: none; }

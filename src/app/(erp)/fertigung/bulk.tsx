@@ -33,6 +33,8 @@ export interface BulkZeile {
   missing: number
   /** Nummerierte Auflage (0144): „Founders Edition Nr. 17" — null ohne Auflage. */
   auflage?: string | null
+  /** Im Shop angehalten (2026-11-29): Grund und Notiz — null, wenn frei. Angehaltenes wird weder gedruckt noch gestartet. */
+  halt?: string | null
 }
 
 type Stufe = 'auswahl' | 'gedruckt' | 'startet'
@@ -51,7 +53,7 @@ export function FertigungBulk({ rows, siehtProdukte = true }: {
   const [meldung, setMeldung] = useState<{ text: string; fehler: boolean; link?: string } | null>(null)
   const geladen = useRef(false)
 
-  const startbar = (r: BulkZeile) => r.state === 'confirmed' && r.missing === 0
+  const startbar = (r: BulkZeile) => r.state === 'confirmed' && r.missing === 0 && !r.halt
   const startbare = rows.filter(startbar)
   const auswahl = [...gewaehlt].filter((id) => rows.some((r) => r.id === id && startbar(r)))
 
@@ -264,6 +266,9 @@ export function FertigungBulk({ rows, siehtProdukte = true }: {
               <td>
                 {siehtProdukte ? <Link href={`/produkte/${r.template_id}`}>{r.product}</Link> : r.product}
                 {r.auflage && <> <span className="badge info">{r.auflage}</span></>}
+                {r.halt && r.state !== 'done' && r.state !== 'cancel' && (
+                  <> <span className="badge danger" title={`In Shopify angehalten: ${r.halt}`}>angehalten · {r.halt}</span></>
+                )}
               </td>
               <td className="num mono">
                 {qty(r.qty_produced)} / {qty(r.qty_to_produce)}

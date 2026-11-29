@@ -94,8 +94,9 @@ Die Rückmeldung, die bei Sendcloud die Integration übernommen hätte, machen w
 
 Im Shop-Admin wird das Fulfillment einer Bestellung ab und zu angehalten —
 etwas muss noch ins Paket („Kabel beilegen"), oder der Kunde möchte warten.
-KRNL **spiegelt** den Halt und sperrt so lange den Versand; gesetzt und
-aufgehoben wird **nur in Shopify** (Entscheidungslog 2026-11-24).
+KRNL **spiegelt** den Halt und sperrt so lange Versand und — seit
+2026-11-29 — auch die Fertigung; gesetzt und aufgehoben wird **nur in
+Shopify** (Entscheidungslog 2026-11-24, 2026-11-29).
 
 **Wie der Halt ankommt** — drei Wege, jeder fängt den Ausfall der anderen:
 
@@ -124,8 +125,23 @@ auf `ON_HOLD` steht — auch ein Teil-Halt sperrt die ganze Lieferung.
 - Packtisch und Label verweigern mit Grund und Notiz.
 - Letzte Sicherung in der Datenbank: ein Trigger an `stock_pickings` lässt
   das Ausbuchen der Lieferung auf keinem Weg zu.
-- Reservierung und Fertigung laufen weiter — die Ware bleibt der
-  Bestellung vorbehalten.
+- Die Reservierung läuft weiter — die Ware bleibt der Bestellung
+  vorbehalten.
+- **Die Fertigung ruht** (seit 2026-11-29; vorher lief sie weiter): eine
+  angehaltene Bestellung ist oft eine offene Supportanfrage, gebaut würde
+  womöglich das Falsche.
+  - Im Moment des Halts: Vermerk an jedem offenen Fertigungsauftrag und
+    Meldung ans Team („Bestellung angehalten — nicht bauen", Telegram);
+    bei der Freigabe „Halt aufgehoben — weiterbauen".
+  - Scan des Fertigungsetiketts: öffnet die Fertigmeldung nicht, sondern
+    nennt Halt, Grund und Notiz.
+  - „Fertigung starten" verweigert; „Produktion starten (Auswahl)",
+    „Etiketten drucken" und „Zettel drucken" lassen Angehaltenes aus und
+    sagen es. In der Auftragsliste trägt die Zeile „angehalten · Grund" und
+    ist nicht wählbar; der Fertigungsauftrag zeigt den Halt rot.
+  - Die Montage-Übersicht zählt Angehaltenes nicht mit und nennt die
+    Stückzahl daneben („+ 3 angehalten im Shop").
+  - Regel und Texte: `fertigung/bestellaenderung.ts` (`fertigungHalt`).
 
 **Nach dem Aufheben** ist die Lieferung wieder versandbereit. Grund und
 Notiz bleiben stehen: Packtisch, Sammelansicht, Lieferung und Auftrag
@@ -145,7 +161,8 @@ mit an; nach dem Update einmal erneut ausführen.
 
 Umsetzung: `integrationen/shop-halt.ts` (+ `shop-halt-logik.ts`),
 `versand/angehalten.ts`, Migration 0134; Tests
-`tests/prozesse/shop-halt.test.ts`, `tests/shop-halt.test.ts`.
+`tests/prozesse/shop-halt.test.ts`, `tests/shop-halt.test.ts`,
+`tests/prozesse/bestellaenderung-fertigung.test.ts` (Halt in der Fertigung).
 
 ## 17TRACK — Zulauf-Sendungsverfolgung (seit 2026-10-15)
 
