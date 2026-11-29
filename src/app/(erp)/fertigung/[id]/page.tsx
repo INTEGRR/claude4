@@ -1,4 +1,6 @@
 import { requireArea } from '@/modules/auth'
+import { canAccess } from '@/modules/auth/permissions'
+import { BereichsLink } from '@/components/bereichs-link'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { sql } from '@/db/client'
@@ -26,7 +28,12 @@ import { Auswahl } from '@/components/auswahl'
 export const dynamic = 'force-dynamic'
 
 export default async function MoPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireArea('fertigung')
+  const user = await requireArea('fertigung')
+  // Werker-Sicht (2026-11-29): Fertigungsmitarbeiter sehen den Auftrag, aber
+  // weder Produkt- und Stücklistenseiten noch Kosten.
+  const siehtProdukte = canAccess(user.rollen, 'produkte', user.befugnisse)
+  const siehtStuecklisten = canAccess(user.rollen, 'stuecklisten', user.befugnisse)
+  const siehtKosten = canAccess(user.rollen, 'kosten', user.befugnisse)
   const { id } = await params
 
   const [mo] = await sql<
@@ -179,9 +186,9 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
         title={<span className="mono">{mo.number}</span>}
         subtitle={
           <>
-            <Link href={`/produkte/${mo.template_id}`}>{mo.product}</Link> · {qty(mo.qty_to_produce)}{' '}
+            <BereichsLink darf={siehtProdukte} href={`/produkte/${mo.template_id}`}>{mo.product}</BereichsLink> · {qty(mo.qty_to_produce)}{' '}
             {mo.uom} · Termin <span className="mono">{date(mo.scheduled_date)}</span>
-            {mo.bom_id && (
+            {mo.bom_id && siehtStuecklisten && (
               <>
                 {' '}· <Link href={`/fertigung/stuecklisten/${mo.bom_id}`}>Stückliste</Link>
               </>
@@ -365,7 +372,7 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
                 const short = Number(c.reserved_qty) < Number(c.qty) && c.state !== 'done'
                 return (
                   <tr key={c.id}>
-                    <td><Link href={`/produkte/${c.template_id}`}>{c.product}</Link></td>
+                    <td><BereichsLink darf={siehtProdukte} href={`/produkte/${c.template_id}`}>{c.product}</BereichsLink></td>
                     <td className="small muted">{c.phantom_path ?? '—'}</td>
                     <td className="num">{qty(c.qty)}</td>
                     <td>{c.uom}</td>
@@ -404,8 +411,14 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
       >
         {operations.length === 0 ? (
           <Empty>
-            Keine Arbeitsgänge hinterlegt — der Auftrag trägt nur Materialkosten. Arbeitsgänge werden
-            an der <Link href="/fertigung/stuecklisten">Stückliste</Link> gepflegt.
+            {siehtStuecklisten ? (
+              <>
+                Keine Arbeitsgänge hinterlegt — der Auftrag trägt nur Materialkosten. Arbeitsgänge werden
+                an der <Link href="/fertigung/stuecklisten">Stückliste</Link> gepflegt.
+              </>
+            ) : (
+              'Keine Arbeitsgänge hinterlegt.'
+            )}
           </Empty>
         ) : (
           <TableWrap>
@@ -417,7 +430,7 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
                   <th>Arbeitsplatz</th>
                   <th className="num">Vorgabe</th>
                   <th className="num">Erfasst</th>
-                  <th className="num">Lohnkosten</th>
+                  {siehtKosten && <th className="num">Lohnkosten</th>}
                   <th>Zustand</th>
                   <th />
                 </tr>
@@ -443,7 +456,7 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
                       </td>
                       <td>
                         <span className="mono small">{o.code}</span> {o.work_center}
-                        <div className="small muted">{money(o.cost_per_hour)} / Std.</div>
+                        {siehtKosten && <div className="small muted">{money(o.cost_per_hour)} / Std.</div>}
                       </td>
                       <td className="num mono muted">{qty(o.duration_expected)} Min.</td>
                       <td className="num mono">
@@ -459,14 +472,16 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
                           <div className="small muted nowrap">seit {dateTime(o.date_start)}</div>
                         )}
                       </td>
-                      <td className="num mono">
-                        {money(o.labor_cost)}
-                        {Number(o.booked_minutes) > 0 && (
-                          <div className="small muted nowrap">
-                            {qty(o.booked_minutes)} Min. zum Personalsatz
-                          </div>
-                        )}
-                      </td>
+                      {siehtKosten && (
+                        <td className="num mono">
+                          {money(o.labor_cost)}
+                          {Number(o.booked_minutes) > 0 && (
+                            <div className="small muted nowrap">
+                              {qty(o.booked_minutes)} Min. zum Personalsatz
+                            </div>
+                          )}
+                        </td>
+                      )}
                       <td className="nowrap">
                         <span className={`led ${led}`} /> <span className="small muted">{label}</span>
                       </td>
@@ -522,7 +537,7 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
         )}
       </Card>
 
-      {mo.state === 'done' && Number(mo.unit_cost ?? 0) > 0 && (
+      {siehtKosten && mo.state === 'done' && Number(mo.unit_cost ?? 0) > 0 && (
         <Card title="Herstellkosten" tight>
           <div className="grid-3" style={{ padding: 12 }}>
             <Stat label="Material" value={money(mo.material_cost)} hint="Wert der verbrauchten Komponenten" />

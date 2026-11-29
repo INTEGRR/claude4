@@ -48,12 +48,22 @@ describe('notiz.anlegen: der eine Schreibweg für Kommentare', () => {
     assert.equal(eintrag.actor, 'notiz-test')
   })
 
-  test('Lese-Rollen dürfen kommentieren, wo sie lesen dürfen — sonst nicht', async () => {
-    // Die Fertigung sieht Produkte (lesend) → Kommentar erlaubt.
+  test('kommentiert wird, wo die Rolle den Datensatz sieht — sonst nicht', async () => {
+    // Das Büro sieht Produkte → Kommentar erlaubt.
     await aktionAusfuehrenGeprueft(
       'notiz.anlegen',
-      { recordId: templateId, parameter: { model: 'product_template', text: 'Aus der Fertigung' } },
-      { name: 'werker', role: 'fertigung' },
+      { recordId: templateId, parameter: { model: 'product_template', text: 'Aus dem Büro' } },
+      { name: 'buero', role: 'mitarbeiter' },
+    )
+
+    // Die Fertigung sieht Produkte seit der Werker-Sicht (2026-11-29) nicht mehr.
+    await assert.rejects(
+      aktionAusfuehrenGeprueft(
+        'notiz.anlegen',
+        { recordId: templateId, parameter: { model: 'product_template', text: 'Aus der Fertigung' } },
+        { name: 'werker', role: 'fertigung' },
+      ),
+      /fehlt Ihrer Rolle die Berechtigung/,
     )
 
     // Kontakte sieht die Fertigung nicht — der Modell-Bereich entscheidet,

@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
  * erfassten Zeiten der Arbeitsgänge.
  */
 export default async function WorkCentersPage() {
-  await requireArea('fertigung')
+  await requireArea('stuecklisten')
 
   const centers = await sql<
     {

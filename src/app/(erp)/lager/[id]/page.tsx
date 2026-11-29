@@ -1,5 +1,6 @@
 import { requireArea } from '@/modules/auth'
-import { canWrite } from '@/modules/auth/permissions'
+import { BereichsLink } from '@/components/bereichs-link'
+import { canWrite, canAccess } from '@/modules/auth/permissions'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { sql } from '@/db/client'
@@ -40,6 +41,10 @@ interface EtikettZeile {
 
 export default async function PickingPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireArea('lager')
+  // Werker-Sicht (2026-11-29): Links und Beträge nur, wo die Rolle das Ziel sehen darf.
+  const siehtKontakte = canAccess(user.rollen, 'kontakte', user.befugnisse)
+  const siehtKosten = canAccess(user.rollen, 'kosten', user.befugnisse)
+  const siehtProdukte = canAccess(user.rollen, 'produkte', user.befugnisse)
   const { id } = await params
 
   const [picking] = await sql<
@@ -206,7 +211,7 @@ export default async function PickingPage({ params }: { params: Promise<{ id: st
               <>
                 {' '}·{' '}
                 {picking.partner_id ? (
-                  <Link href={`/kontakte/${picking.partner_id}`}>{picking.partner}</Link>
+                  <BereichsLink darf={siehtKontakte} href={`/kontakte/${picking.partner_id}`}>{picking.partner}</BereichsLink>
                 ) : (
                   picking.partner
                 )}
@@ -395,7 +400,7 @@ export default async function PickingPage({ params }: { params: Promise<{ id: st
                   {moves.map((m) => (
                     <tr key={m.id}>
                       <td>
-                        <Link href={`/produkte/variante/${m.variant_id}`}>{m.product}</Link>
+                        <BereichsLink darf={siehtProdukte} href={`/produkte/variante/${m.variant_id}`}>{m.product}</BereichsLink>
                         {m.sku && <span className="muted small mono"> · {m.sku}</span>}
                       </td>
                       <td className="small muted nowrap mono">{m.src} → {m.dest}</td>
@@ -468,7 +473,7 @@ export default async function PickingPage({ params }: { params: Promise<{ id: st
               <tbody>
                 {moves.map((m) => (
                   <tr key={m.id}>
-                    <td><Link href={`/produkte/variante/${m.variant_id}`}>{m.product}</Link></td>
+                    <td><BereichsLink darf={siehtProdukte} href={`/produkte/variante/${m.variant_id}`}>{m.product}</BereichsLink></td>
                     <td className="small muted nowrap mono">{m.src} → {m.dest}</td>
                     <td className="num">{qty(m.qty)}</td>
                     <td className="num">{qty(m.qty_done)}</td>
@@ -517,7 +522,7 @@ export default async function PickingPage({ params }: { params: Promise<{ id: st
                   {etikettZeilen.map((z) => (
                     <tr key={z.variant_id}>
                       <td>
-                        <Link href={`/produkte/variante/${z.variant_id}`}>{z.product}</Link>
+                        <BereichsLink darf={siehtProdukte} href={`/produkte/variante/${z.variant_id}`}>{z.product}</BereichsLink>
                         {z.sku && <span className="muted small mono"> · {z.sku}</span>}
                       </td>
                       <td className="num">
@@ -559,7 +564,7 @@ export default async function PickingPage({ params }: { params: Promise<{ id: st
       )}
 
       {/* Nebenkosten nur beim Wareneingang: dort entsteht der Einstand. */}
-      {picking.kind === 'receipt' && picking.state === 'done' && (
+      {siehtKosten && picking.kind === 'receipt' && picking.state === 'done' && (
         <LandedCosts pickingId={id} />
       )}
 

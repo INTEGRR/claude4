@@ -1,4 +1,6 @@
 import { requireArea } from '@/modules/auth'
+import { canAccess } from '@/modules/auth/permissions'
+import { BereichsLink } from '@/components/bereichs-link'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { sql } from '@/db/client'
@@ -38,6 +40,11 @@ export default async function RepairPage({
   searchParams: Promise<{ schritt?: string }>
 }) {
   const user = await requireArea('reparatur')
+  // Werker-Sicht (2026-11-29): Links und Beträge nur, wo die Rolle das Ziel sehen darf.
+  const siehtAnfragen = canAccess(user.rollen, 'vorgaenge', user.befugnisse)
+  const siehtBestand = canAccess(user.rollen, 'bestand', user.befugnisse)
+  const siehtKontakte = canAccess(user.rollen, 'kontakte', user.befugnisse)
+  const siehtProdukte = canAccess(user.rollen, 'produkte', user.befugnisse)
   const { id } = await params
   // Vom Scan-Resolver gesetzt (Wareneingang): das Formular dieses Schritts
   // steht sofort offen — Sendungsnummer scannen, Enter, fertig.
@@ -156,19 +163,19 @@ export default async function RepairPage({
         title={<span className="mono">{repair.number}</span>}
         subtitle={
           <>
-            <Link href={`/kontakte/${repair.partner_id}`}>{repair.customer}</Link> ·{' '}
-            <Link href={`/produkte/variante/${repair.variant_id}`}>{repair.product}</Link> ({qty(repair.qty)})
+            <BereichsLink darf={siehtKontakte} href={`/kontakte/${repair.partner_id}`}>{repair.customer}</BereichsLink> ·{' '}
+            <BereichsLink darf={siehtProdukte} href={`/produkte/variante/${repair.variant_id}`}>{repair.product}</BereichsLink> ({qty(repair.qty)})
             {repair.lot_id && (
               <>
                 {' '}· SN/Los{' '}
-                <Link className="mono" href={`/lager/lose/${repair.lot_id}`}>{repair.lot_name}</Link>
+                <BereichsLink darf={siehtBestand} className="mono" href={`/lager/lose/${repair.lot_id}`}>{repair.lot_name}</BereichsLink>
               </>
             )}{' '}
             · <span className="mono">{date(repair.scheduled_date)}</span>
             {repair.origin_model === 'vorgang' && repair.origin_id && (
               <>
                 {' '}· aus Anfrage{' '}
-                <Link className="mono" href={`/vorgaenge/${repair.origin_id}`}>{repair.origin_label}</Link>
+                <BereichsLink darf={siehtAnfragen} className="mono" href={`/vorgaenge/${repair.origin_id}`}>{repair.origin_label}</BereichsLink>
               </>
             )}
             {repair.received_at && (
@@ -350,7 +357,7 @@ export default async function RepairPage({
                           <span className="badge neutral">{PART_TYPES[p.part_type].label}</span>
                         </td>
                         <td>
-                          <Link href={`/produkte/variante/${p.variant_id}`}>{p.product}</Link>
+                          <BereichsLink darf={siehtProdukte} href={`/produkte/variante/${p.variant_id}`}>{p.product}</BereichsLink>
                         </td>
                         <td className="num">{qty(p.qty)}</td>
                         {/* Deckt der Bestand den geplanten Bedarf? Das war bisher nicht ablesbar. */}
@@ -404,7 +411,7 @@ export default async function RepairPage({
                       <span className="badge neutral">{PART_TYPES[p.part_type].label}</span>
                     </td>
                     <td>
-                      <Link href={`/produkte/variante/${p.variant_id}`}>{p.product}</Link>
+                      <BereichsLink darf={siehtProdukte} href={`/produkte/variante/${p.variant_id}`}>{p.product}</BereichsLink>
                     </td>
                     <td className="num">{qty(p.qty)}</td>
                     <td className="num">{p.move_state === 'done' ? qty(p.qty_done) : '—'}</td>

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { sql } from '@/db/client'
 import { requireUser } from '@/modules/auth'
-import { type Area, canAccess } from '@/modules/auth/permissions'
+import { AREA_LABELS, type Area, canAccess, siehtVorgaenge } from '@/modules/auth/permissions'
 import { befehlsKatalog } from '@/modules/befehle'
 import { Befehlsfeld } from '@/components/befehlsfeld'
 import { money } from '@/modules/shared/format'
@@ -130,7 +130,7 @@ export default async function Dashboard({
     await sql<{ code: string; name: string; bereich: string }[]>`
       select code, name, bereich from prozesse where aktiv and modell = 'vorgang' order by name`
   )
-    .filter((p) => (offen.get(p.code) ?? 0) > 0 && sees(p.bereich as Area))
+    .filter((p) => (offen.get(p.code) ?? 0) > 0 && siehtVorgaenge(user.rollen, p.bereich as Area, user.befugnisse))
     .map((p) => ({
       label: `${p.name}: offen`,
       wert: offen.get(p.code) ?? 0,
@@ -203,7 +203,7 @@ export default async function Dashboard({
     ...(sees('versand') && prozessAktiv('versand') && s.versandbereit > 0
       ? [{ label: 'Versandbereit', wert: s.versandbereit, href: '/versand' }]
       : []),
-    ...(sees('lager') && (prozessAktiv('einkauf') || prozessAktiv('fertigung')) && s.beschaffung > 0
+    ...(sees('bestand') && (prozessAktiv('einkauf') || prozessAktiv('fertigung')) && s.beschaffung > 0
       ? [{ label: 'Beschaffungsvorschläge', wert: s.beschaffung, href: '/lager/beschaffung' }]
       : []),
     ...(sees('personal') && s.abwesenheiten > 0
@@ -229,7 +229,7 @@ export default async function Dashboard({
           wichtig: true,
         }]
       : []),
-    ...(sees('fehler') && s.tickets > 0
+    ...(sees('tickets') && s.tickets > 0
       ? [{ label: 'Offene Tickets', wert: s.tickets, href: '/tickets' }]
       : []),
   ]
@@ -264,7 +264,7 @@ export default async function Dashboard({
     <>
       {verweigert && (
         <div className="notice danger">
-          Für den Bereich „{verweigert}" fehlt Ihrer Rolle die Berechtigung.
+          Für den Bereich „{AREA_LABELS[verweigert as Area] ?? verweigert}" fehlt Ihrer Rolle die Berechtigung.
         </div>
       )}
 

@@ -18,6 +18,11 @@ export async function GET(request: Request) {
   const code = new URL(request.url).searchParams.get('code')?.trim()
   if (!code) return NextResponse.json({ error: 'Kein Code' }, { status: 400 })
 
+  // Werker-Sicht (2026-11-29): wer Produkte bzw. Anfragen nicht sieht, bekommt
+  // sie auch per Scan nicht als Ziel — sonst endete der Scan auf „verweigert".
+  const siehtProdukte = canAccess(user.rollen, 'produkte', user.befugnisse)
+  const siehtAnfragen = canAccess(user.rollen, 'vorgaenge', user.befugnisse)
+
   let url: string | null = null
   for (const kandidat of scanVarianten(code)) {
     const lookups: { url: string | null }[] = await sql`
@@ -57,10 +62,11 @@ export async function GET(request: Request) {
         union all
         -- Vorgangsnummer (z. B. aus der Bestätigungsmail einer Reparaturanfrage,
         -- die der Kunde auf den Karton schreibt) → der Vorgang selbst.
-        select '/vorgaenge/' || id, 5 from vorgaenge where number in (${kandidat}, upper(${kandidat}))
+        select '/vorgaenge/' || id, 5 from vorgaenge
+          where number in (${kandidat}, upper(${kandidat})) and ${siehtAnfragen}
         union all
         select '/produkte/variante/' || id, 6 from product_variants
-          where (lower(barcode) = lower(${kandidat}) or lower(sku) = lower(${kandidat})) and active
+          where (lower(barcode) = lower(${kandidat}) or lower(sku) = lower(${kandidat})) and active and ${siehtProdukte}
         union all
         select '/versand?sendung=' || shipment_number, 7 from shipments where shipment_number = ${kandidat}
       ) hits order by rank limit 1`
@@ -71,14 +77,14 @@ export async function GET(request: Request) {
   // Kein Beleg, kein Code: das Feld heißt „scannen oder suchen" — also Artikel
   // suchen (Name, Artikelnummer, Barcode; jedes Wort, Schreibweise egal). Ein
   // Treffer öffnet den Artikel, mehrere die Bestandsliste mit dieser Suche.
-  if (!url) {
+  if (!url && siehtProdukte) {
     const artikel = await sql<{ id: string }[]>`
       select pv.id from product_variants pv join product_templates pt on pt.id = pv.template_id
       where pv.active and pt.active and ${artikelPasst(code)}
       limit 2`
     if (artikel.length === 1) url = `/produkte/variante/${artikel[0].id}`
     else if (artikel.length > 1) {
-      url = canAccess(user.rollen, 'lager', user.befugnisse)
+      url = canAccess(user.rollen, 'bestand', user.befugnisse)
         ? `/lager/bestand?q=${encodeURIComponent(code)}`
         : `/produkte?q=${encodeURIComponent(code)}`
     }

@@ -9,6 +9,40 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-29 — Werker-Sicht: Lager- und Fertigungsmitarbeiter sehen nur ihre Arbeitslisten
+
+Lager- und Fertigungsmitarbeiter sahen bisher ihren ganzen Bereich samt
+Stammdaten: Stücklisten, Arbeitsplätze, Bestand, Bewertung, Beschaffung,
+Lose, Inventur, dazu Produkte (lesend), die Ticketliste und die
+Reparaturanfragen — und auf Belegen Kosten. Gewollt ist: sie arbeiten
+Belege ab und sehen keine Stammdaten, keine Kennzahlen, keine Kosten,
+keine Umsätze.
+
+- **Feine Bereiche in der Rollenmatrix** statt Sonderregeln je Seite:
+  `stuecklisten`, `bestand`, `tickets`, `vorgaenge`, `kosten` — nur
+  Administrator und Büro haben sie. Die Produkte sehen Lager und Fertigung
+  nicht mehr. Eine Matrix speist Seiten-Schranke, Menü, Befehlsfeld,
+  Übersicht, Suche und Scan-Feld.
+- **Es bleibt:** Fertigungsaufträge, Montage-Übersicht, Scannen, Versand,
+  Kommissionieren, Retouren, Reparaturen, Transfers, Zulauf, Aufgaben,
+  Zeiterfassung, „Fehler melden" (ohne Ticketliste).
+- **Aktionen folgen der Sicht:** wer eine Seite nicht sieht, führt deren
+  Aktionen nicht aus. Der Name einer Aktion bleibt an ihrem Bereich
+  (Namensschema, Prozessbezug) — die Registry bekommt dafür das Feld
+  `verlangt` (zusätzlicher feiner Bereich), der Torwächter prüft beides.
+  Geschlossene Liste im Wächter-Test.
+- **Kosten ausgeblendet** auf den Seiten, die bleiben (Lohn- und
+  Herstellkosten, Nebenkosten des Wareneingangs, Shop-Betrag der Retoure,
+  Versicherungswert); Namen von Artikeln, Kontakten, Losen und Anfragen
+  bleiben lesbar, sind aber kein Link mehr auf gesperrte Seiten.
+- **Folge:** Reparaturanfragen nimmt das Büro an — das revidiert den Stand
+  aus „Reparatur end-to-end", nach dem auch Lager und Fertigung annehmen
+  durften; eine Anfragenummer auf einem Karton öffnet für Lager und
+  Fertigung nichts mehr. „Ausschuss
+  buchen" bleibt bewusst beim Lager (kein Blick auf Bestände nötig).
+- Doku: [prozesse.md](prozesse.md) (Abschnitt „Werker-Sicht"); Wächter:
+  `tests/werker-sicht.test.ts`, `tests/prozesse/werker-sicht.test.ts`.
+
 ## 2026-11-29 — Artikelbild auch auf Produkt- und Variantenseite, im ERP immer klein
 
 Ergänzung zum Eintrag „Artikelbilder" vom selben Tag: das Bild soll auch am

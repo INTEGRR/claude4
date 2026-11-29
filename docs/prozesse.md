@@ -666,6 +666,55 @@ Teilprozess-Kanten sind harte Abhängigkeiten. Zwei Wächter in
 Der statische Vollständigkeitstest prüft dieselbe Invariante am
 Auslieferungszustand; die Wächter halten sie unter Laufzeit-Schaltungen.
 
+## Werker-Sicht: was Lager- und Fertigungsmitarbeiter sehen (umgesetzt, ohne Migration)
+
+Lager- und Fertigungsmitarbeiter arbeiten Belege ab; Stammdaten,
+Bestandsübersichten und alles mit Geld gehören dem Büro (Entscheidungslog
+2026-11-29). Geregelt ist das in der Rollenmatrix
+(`src/modules/auth/permissions.ts`) über **feine Bereiche**, die nur
+Administrator und Büro haben:
+
+| Feiner Bereich | Was dahinter liegt |
+|---|---|
+| `stuecklisten` | Stücklisten, Arbeitsplätze |
+| `bestand` | Bestand, Bewertung, Beschaffung, Lose & Serien, Inventur |
+| `tickets` | Ticketliste und Ticket (melden darf weiter jeder: `fehler`) |
+| `vorgaenge` | Anfragen/Vorgänge, z. B. die Reparaturanfrage |
+| `kosten` | Preise, Kosten, Umsätze auf Belegseiten |
+
+Dazu sehen beide Rollen die **Produkte** nicht mehr (früher lesend).
+
+**Was bleibt:** Übersicht (ohne Umsatz), Scannen, Aufgaben, Zeiterfassung,
+„Fehler melden"; Lager: Transfers, Zulauf, Versand, Kommissionieren,
+Retouren, Reparaturen; Fertigung: Fertigungsaufträge, Montage-Übersicht,
+Reparaturen.
+
+**Wo es greift — überall dieselbe Matrix:**
+
+- **Seiten:** `requireArea(<feiner Bereich>)` — auch die direkte Adresse
+  führt zurück auf die Übersicht („dafür fehlt die Berechtigung").
+- **Menü, Befehlsfeld, Übersicht, Suche, Scan-Feld:** zeigen nur, was die
+  Rolle sehen darf; ein gescannter Artikel-Barcode oder eine
+  Anfragenummer öffnet für Werker nichts.
+- **Aktionen:** die Aktionen der gesperrten Seiten tragen in der Registry
+  `verlangt: <feiner Bereich>` — der Torwächter weist sie auf jedem
+  Transportweg ab (geschlossene Liste in `tests/werker-sicht.test.ts`:
+  Stücklisten- und Arbeitsplatzpflege, Zählung/Inventur, Meldebestände,
+  Beschaffen, Eröffnungsbewertung, Ticketstatus, Anfrage annehmen).
+- **Beträge auf den verbleibenden Seiten** (`kosten`): Lohn- und
+  Herstellkosten am Fertigungsauftrag, Nebenkosten am Wareneingang,
+  Shop-Betrag an der Retoure, Versicherungswert am Versand.
+- **Links:** Artikel-, Kontakt-, Los- und Anfragenamen bleiben als Text
+  stehen, sind aber nur für die Rollen ein Link, die das Ziel sehen
+  (`BereichsLink`).
+
+Folge im Ablauf: eine **Reparaturanfrage nimmt das Büro an**; Lager und
+Fertigung sehen erst den Reparaturauftrag (RMA-Nummer, Retourenlabel).
+
+Wächter: `tests/werker-sicht.test.ts` (Matrix, Schranke jeder gesperrten
+Seite, Aktionsliste, „die Arbeit am Beleg bleibt erlaubt") und
+`tests/prozesse/werker-sicht.test.ts` (Befehlsfeld).
+
 ## Befugnisse + Bestellfreigabe (Migration 0056, umgesetzt)
 
 Rechte auf Prozessschritte, personengebunden — die Bereichsmatrix bleibt

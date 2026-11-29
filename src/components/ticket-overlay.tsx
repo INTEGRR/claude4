@@ -18,7 +18,10 @@ import { Auswahl } from '@/components/auswahl'
  * Das Popover schaltet der Browser selbst — der erste Klick sitzt, auch
  * bevor irgendein JavaScript geladen ist.
  */
-export function TicketOverlay() {
+export function TicketOverlay({ ticketsSichtbar = true }: {
+  /** Ohne Zugriff auf die Ticketliste (Werker-Sicht) bleibt es bei der Nummer — kein Link ins Leere. */
+  ticketsSichtbar?: boolean
+}) {
   const pathname = usePathname()
   const [pending, startTransition] = useTransition()
   const titelRef = useRef<HTMLInputElement>(null)
@@ -116,7 +119,7 @@ export function TicketOverlay() {
             className={`notice ${ergebnis.ok ? 'success' : 'danger'}`}
             style={{ marginTop: 10, marginBottom: 0 }}
           >
-            {ergebnis.text} {ergebnis.link && <a href={ergebnis.link}>Ticket öffnen</a>}
+            {ergebnis.text} {ergebnis.link && ticketsSichtbar && <a href={ergebnis.link}>Ticket öffnen</a>}
           </div>
         )}
       </div>

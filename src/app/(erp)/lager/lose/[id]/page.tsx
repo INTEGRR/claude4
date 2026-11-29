@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 
 /** Rückverfolgung eines Loses: alle Bewegungen, Bestand je Ort. */
 export default async function LosPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireArea('lager')
+  await requireArea('bestand')
   const { id } = await params
 
   const [los] = await sql<

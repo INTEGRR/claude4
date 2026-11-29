@@ -14,7 +14,7 @@ export default async function TicketsPage({
 }: {
   searchParams: Promise<{ status?: string; seite?: string }>
 }) {
-  await requireArea('fehler')
+  await requireArea('tickets')
   const params = await searchParams
   const seite = seitenParameter(params)
   const filter = params.status ?? 'alle'

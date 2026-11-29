@@ -1,4 +1,5 @@
 import { requireArea } from '@/modules/auth'
+import { canAccess } from '@/modules/auth/permissions'
 import Link from 'next/link'
 import { sql } from '@/db/client'
 import { Badge, Card, Empty, PageHeader, TableWrap, Ueberfaellig } from '@/components/ui'
@@ -21,7 +22,9 @@ export default async function LagerPage({
 }: {
   searchParams: Promise<{ art?: string; offen?: string; auftrag?: string; ueberfaellig?: string; seite?: string }>
 }) {
-  await requireArea('lager')
+  const user = await requireArea('lager')
+  // Werker-Sicht (2026-11-29): Bestand und Inventur nur fürs Büro.
+  const siehtBestand = canAccess(user.rollen, 'bestand', user.befugnisse)
   const params = await searchParams
   const { art, offen, auftrag: auftragRoh } = params
   const seite = seitenParameter(params)
@@ -89,10 +92,12 @@ export default async function LagerPage({
         title="Transfers"
         subtitle="Wareneingänge, Warenausgänge und interne Umlagerungen"
         actions={
-          <>
-            <Link className="btn" href="/lager/bestand">Bestand</Link>
-            <Link className="btn" href="/lager/inventur">Inventur</Link>
-          </>
+          siehtBestand ? (
+            <>
+              <Link className="btn" href="/lager/bestand">Bestand</Link>
+              <Link className="btn" href="/lager/inventur">Inventur</Link>
+            </>
+          ) : undefined
         }
       />
 

@@ -17,7 +17,7 @@ export default async function BestandPage({
 }: {
   searchParams: Promise<{ q?: string; filter?: string; seite?: string; pro?: string }>
 }) {
-  await requireArea('lager')
+  await requireArea('bestand')
   const params = await searchParams
   const { q, filter } = params
   const seite = seitenParameter(params)

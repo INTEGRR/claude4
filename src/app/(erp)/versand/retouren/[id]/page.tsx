@@ -1,4 +1,6 @@
 import { requireArea } from '@/modules/auth'
+import { canAccess } from '@/modules/auth/permissions'
+import { BereichsLink } from '@/components/bereichs-link'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { sql } from '@/db/client'
@@ -27,6 +29,10 @@ export default async function RetourePage({
   searchParams: Promise<{ schritt?: string }>
 }) {
   const user = await requireArea('versand')
+  // Werker-Sicht (2026-11-29): Links und Beträge nur, wo die Rolle das Ziel sehen darf.
+  const siehtKontakte = canAccess(user.rollen, 'kontakte', user.befugnisse)
+  const siehtKosten = canAccess(user.rollen, 'kosten', user.befugnisse)
+  const siehtProdukte = canAccess(user.rollen, 'produkte', user.befugnisse)
   const { id } = await params
   const { schritt: sofortOffen } = await searchParams
 
@@ -104,7 +110,7 @@ export default async function RetourePage({
         title={<span className="mono">{r.nummer}</span>}
         subtitle={
           <>
-            <Link href={`/kontakte/${r.partner_id}`}>{r.kunde}</Link>
+            <BereichsLink darf={siehtKontakte} href={`/kontakte/${r.partner_id}`}>{r.kunde}</BereichsLink>
             {' '}· Auftrag <Link className="mono" href={`/verkauf/${r.sales_order_id}`}>{r.bestellung ?? r.auftrag}</Link>
             {r.picking_id && <> · Rück-Transfer <Link className="mono" href={`/lager/${r.picking_id}`}>{r.transfer}</Link></>}
             {' '}· {r.quelle === 'shop' ? 'aus dem Portal im Shop' : 'intern angelegt'}
@@ -128,11 +134,15 @@ export default async function RetourePage({
                 <dd>{r.ablehnungsgrund}</dd>
               </>
             )}
-            <dt>Shop-Betrag</dt>
-            <dd>
-              {r.shop_brutto_vorher != null ? money(r.shop_brutto_vorher) : '—'} bei Anfrage
-              {r.shop_brutto_jetzt != null && r.shop_brutto_jetzt !== r.shop_brutto_vorher && <> · jetzt {money(r.shop_brutto_jetzt)}</>}
-            </dd>
+            {siehtKosten && (
+              <>
+                <dt>Shop-Betrag</dt>
+                <dd>
+                  {r.shop_brutto_vorher != null ? money(r.shop_brutto_vorher) : '—'} bei Anfrage
+                  {r.shop_brutto_jetzt != null && r.shop_brutto_jetzt !== r.shop_brutto_vorher && <> · jetzt {money(r.shop_brutto_jetzt)}</>}
+                </dd>
+              </>
+            )}
             {r.fertigung_info && (
               <>
                 <dt>Fertigung</dt>
@@ -175,7 +185,7 @@ export default async function RetourePage({
                 <tbody>
                   {positionen.map((p) => (
                     <tr key={p.id}>
-                      <td><Link href={`/produkte/variante/${p.variant_id}`}>{p.bezeichnung}</Link></td>
+                      <td><BereichsLink darf={siehtProdukte} href={`/produkte/variante/${p.variant_id}`}>{p.bezeichnung}</BereichsLink></td>
                       <td className="num">{qty(p.menge)}</td>
                       <td className="muted">{p.grund ?? '—'}</td>
                       <td>
@@ -216,7 +226,7 @@ export default async function RetourePage({
               <tbody>
                 {positionen.map((p) => (
                   <tr key={p.id}>
-                    <td><Link href={`/produkte/variante/${p.variant_id}`}>{p.bezeichnung}</Link></td>
+                    <td><BereichsLink darf={siehtProdukte} href={`/produkte/variante/${p.variant_id}`}>{p.bezeichnung}</BereichsLink></td>
                     <td className="num">{qty(p.menge)}</td>
                     <td className="muted">{p.grund ?? '—'}</td>
                     <td>

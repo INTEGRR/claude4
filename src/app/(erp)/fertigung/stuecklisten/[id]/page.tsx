@@ -97,7 +97,7 @@ export default async function BomPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ variante?: string }>
 }) {
-  const user = await requireArea('fertigung')
+  const user = await requireArea('stuecklisten')
   const { id } = await params
   const { variante } = await searchParams
 

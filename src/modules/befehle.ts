@@ -1,5 +1,5 @@
 import type { Area, Rollen } from './auth/permissions'
-import { canAccess } from './auth/permissions'
+import { canAccess, siehtVorgaenge } from './auth/permissions'
 import { REGISTRY } from './prozesse/registry'
 import { aktionErlaubt } from './prozesse/torwaechter'
 
@@ -39,8 +39,8 @@ const SEITEN: { href: string; label: string; area: Area; prozess?: string[] }[] 
   { href: '/versand/retouren', label: 'Retouren (Rücksendungen prüfen, Retourenlabel)', area: 'versand', prozess: ['versand'] },
   { href: '/fertigung', label: 'Fertigungsaufträge', area: 'fertigung', prozess: ['fertigung'] },
   { href: '/fertigung/montage', label: 'Montage-Übersicht (live: was noch zu bauen ist, gruppiert)', area: 'fertigung', prozess: ['fertigung'] },
-  { href: '/fertigung/stuecklisten', label: 'Stücklisten', area: 'fertigung', prozess: ['fertigung'] },
-  { href: '/fertigung/arbeitsplaetze', label: 'Arbeitsplätze', area: 'fertigung', prozess: ['fertigung'] },
+  { href: '/fertigung/stuecklisten', label: 'Stücklisten', area: 'stuecklisten', prozess: ['fertigung'] },
+  { href: '/fertigung/arbeitsplaetze', label: 'Arbeitsplätze', area: 'stuecklisten', prozess: ['fertigung'] },
   { href: '/einkauf/cockpit', label: 'Einkaufs-Cockpit (was heute ansteht, je Einkäufer)', area: 'einkauf', prozess: ['einkauf'] },
   { href: '/einkauf', label: 'Bestellungen', area: 'einkauf', prozess: ['einkauf'] },
   { href: '/einkauf/projekte', label: 'Einkaufsprojekte (Anfragen, Angebotsvergleich)', area: 'einkauf', prozess: ['einkauf'] },
@@ -58,11 +58,11 @@ const SEITEN: { href: string; label: string; area: Area; prozess?: string[] }[] 
   { href: '/einkauf/einstand', label: 'Einstand: Frachtsätze und Zollsätze', area: 'einkauf', prozess: ['einkauf'] },
   { href: '/lager', label: 'Transfers', area: 'lager' },
   { href: '/lager/zulauf', label: 'Zulauf (Wareneingangskalender)', area: 'lager' },
-  { href: '/lager/bestand', label: 'Bestand', area: 'lager' },
-  { href: '/lager/bewertung', label: 'Bewertung', area: 'lager' },
-  { href: '/lager/beschaffung', label: 'Beschaffung', area: 'lager', prozess: ['einkauf', 'fertigung'] },
-  { href: '/lager/lose', label: 'Lose & Serien', area: 'lager' },
-  { href: '/lager/inventur', label: 'Inventur', area: 'lager' },
+  { href: '/lager/bestand', label: 'Bestand', area: 'bestand' },
+  { href: '/lager/bewertung', label: 'Bewertung', area: 'bestand' },
+  { href: '/lager/beschaffung', label: 'Beschaffung', area: 'bestand', prozess: ['einkauf', 'fertigung'] },
+  { href: '/lager/lose', label: 'Lose & Serien', area: 'bestand' },
+  { href: '/lager/inventur', label: 'Inventur', area: 'bestand' },
   { href: '/reparatur', label: 'Reparaturen', area: 'reparatur', prozess: ['reparatur'] },
   { href: '/zeiterfassung', label: 'Zeiterfassung', area: 'zeiterfassung' },
   { href: '/personal', label: 'Mitarbeiter', area: 'personal' },
@@ -105,7 +105,7 @@ const SEITEN: { href: string; label: string; area: Area; prozess?: string[] }[] 
   { href: '/einstellungen/registrierungen', label: 'Einstellungen · Registrierungen (Startseite)', area: 'einstellungen' },
   { href: '/einstellungen/produktivgang', label: 'Einstellungen · Produktivgang (Go-live-Checkliste)', area: 'einstellungen' },
   { href: '/einstellungen/gefahrenzone', label: 'Einstellungen · Gefahrenzone', area: 'einstellungen' },
-  { href: '/tickets', label: 'Tickets', area: 'fehler' },
+  { href: '/tickets', label: 'Tickets', area: 'tickets' },
   // Jede Rolle: 'fehler' ist der eine Bereich, den alle erreichen (Seite prüft nur requireUser).
   { href: '/konto', label: 'Konto & Sicherheit (zweiter Faktor)', area: 'fehler' },
 ]
@@ -132,7 +132,7 @@ export function befehlsKatalog(
   ).map(({ href, label }) => ({ href, label }))
 
   for (const lp of laufzeitProzesse) {
-    if (canAccess(role, lp.bereich as Area, befugnisse)) {
+    if (siehtVorgaenge(role, lp.bereich as Area, befugnisse)) {
       seiten.push({ href: `/vorgaenge/prozess/${lp.code}`, label: lp.name })
     }
   }

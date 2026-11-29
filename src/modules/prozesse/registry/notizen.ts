@@ -20,7 +20,8 @@ export const KOMMENTAR_MODELLE = {
   purchase_order: { tabelle: 'purchase_orders', bereich: 'einkauf' },
   vendor_bill: { tabelle: 'vendor_bills', bereich: 'einkauf' },
   manufacturing_order: { tabelle: 'manufacturing_orders', bereich: 'fertigung' },
-  bom: { tabelle: 'boms', bereich: 'fertigung' },
+  // Werker-Sicht (2026-11-29): kommentiert wird, wo die Seite sichtbar ist.
+  bom: { tabelle: 'boms', bereich: 'stuecklisten' },
   unbuild_order: { tabelle: 'unbuild_orders', bereich: 'fertigung' },
   stock_picking: { tabelle: 'stock_pickings', bereich: 'lager' },
   repair_order: { tabelle: 'repair_orders', bereich: 'reparatur' },
@@ -32,7 +33,7 @@ export const KOMMENTAR_MODELLE = {
   vertrag: { tabelle: 'vertraege', bereich: 'finanzen' },
   darlehen: { tabelle: 'darlehen', bereich: 'finanzen' },
   employee: { tabelle: 'employees', bereich: 'personal' },
-  bug_report: { tabelle: 'bug_reports', bereich: 'fehler' },
+  bug_report: { tabelle: 'bug_reports', bereich: 'tickets' },
   mail_thread: { tabelle: 'mail_threads', bereich: 'einkauf' },
   mail_entwurf: { tabelle: 'mail_entwuerfe', bereich: 'einkauf' },
   einkaufsprojekt: { tabelle: 'einkaufsprojekte', bereich: 'einkauf' },

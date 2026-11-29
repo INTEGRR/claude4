@@ -139,16 +139,22 @@ describe('Reparaturanfrage: Felder und Prozess', () => {
 })
 
 describe('Reparaturanfrage: die Bearbeitung läuft über die Registry', () => {
-  test('reparatur.anfrage_annehmen arbeitet am Vorgang, nur für den Bereich Reparatur', () => {
+  test('reparatur.anfrage_annehmen arbeitet am Vorgang — annehmen darf das Büro', () => {
     const a = REGISTRY['reparatur.anfrage_annehmen']
     assert.ok(a, 'Aktion fehlt in der Registry')
     assert.equal(a.bindung, 'beleg')
     assert.equal(a.modell, 'vorgang')
     assert.equal(a.bereich, 'reparatur')
     assert.deepEqual(a.uebergang, { von: ['neu', 'rueckfrage'], nach: ['angenommen'] })
-    // Bereich reparatur: Büro, Lager und Fertigung dürfen annehmen (permissions.ts).
-    for (const rolle of ['admin', 'mitarbeiter', 'lager', 'fertigung'] as const) {
+    // Bereich reparatur UND feiner Bereich 'vorgaenge' (Werker-Sicht,
+    // Entscheidungslog 2026-11-29): Anfragen nimmt das Büro an — Lager und
+    // Fertigung sehen erst den Reparaturauftrag.
+    assert.equal(a.verlangt, 'vorgaenge')
+    for (const rolle of ['admin', 'mitarbeiter'] as const) {
       assert.equal(aktionErlaubt(a, rolle, []), true, rolle)
+    }
+    for (const rolle of ['lager', 'fertigung'] as const) {
+      assert.equal(aktionErlaubt(a, rolle, []), false, rolle)
     }
     assert.equal(a.schema.safeParse({ state: 'angenommen', variant_id: 'v' }).success, true)
     assert.equal(a.schema.safeParse({ state: 'angenommen' }).success, false, 'Produkt ist Pflicht')

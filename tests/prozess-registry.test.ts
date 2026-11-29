@@ -59,7 +59,10 @@ describe('Aktions-Registry: Katalog', () => {
     for (const [name, a] of alleAktionen()) {
       assert.equal(aktionErlaubt(a, 'admin'), true, `${name}: Admin muss dürfen`)
       for (const rolle of ALL_ROLES) {
-        const erwartet = a.nurAdmin ? rolle === 'admin' : canWrite(rolle, a.bereich)
+        // Bereich UND — wo gesetzt — der feine Bereich (Werker-Sicht, 2026-11-29).
+        const erwartet = a.nurAdmin
+          ? rolle === 'admin'
+          : canWrite(rolle, a.bereich) && (!a.verlangt || canWrite(rolle, a.verlangt))
         assert.equal(aktionErlaubt(a, rolle), erwartet, `${name} / ${rolle}`)
       }
     }

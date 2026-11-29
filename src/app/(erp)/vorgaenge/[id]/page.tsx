@@ -64,6 +64,8 @@ export default async function VorgangDetail({
   // Rechte am Bereich des Prozesses — ein Personalablauf gehört hinter die
   // Personalschranke, nicht pauschal hinter den Verkauf (wie die Liste).
   const user = await requireArea(v.bereich as Area)
+  // …und Vorgänge sind Büroarbeit (Werker-Sicht, 2026-11-29).
+  await requireArea('vorgaenge')
 
   // Der Zustand in Kundensprache: der Schritt, der ihn gesetzt hat.
   const [zustandsSchritt] = await sql<{ name: string }[]>`

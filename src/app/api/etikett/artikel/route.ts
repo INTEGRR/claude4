@@ -16,8 +16,12 @@ import { artikeletiketten } from '@/modules/druck/etiketten'
 export async function GET(request: Request) {
   const user = await currentUser()
   if (!user) return NextResponse.json({ error: 'Nicht angemeldet' }, { status: 401 })
-  if (!canAccess(user.rollen, 'produkte', user.befugnisse)) {
-    return NextResponse.json({ error: 'Kein Zugriff auf die Produkte' }, { status: 403 })
+  // Produkte ODER Lager: die Aktion „Artikel-Etiketten drucken" (Bereich Lager)
+  // verweist ohne Drucker auf dieses PDF — seit der Werker-Sicht (2026-11-29)
+  // sehen Lagermitarbeiter die Produktseiten nicht mehr, Etiketten am
+  // Wareneingang drucken sie weiter.
+  if (!canAccess(user.rollen, 'produkte', user.befugnisse) && !canAccess(user.rollen, 'lager', user.befugnisse)) {
+    return NextResponse.json({ error: 'Kein Zugriff auf Artikel-Etiketten' }, { status: 403 })
   }
 
   const positionen = positionenAusParameter(new URL(request.url).searchParams.get('pos'))

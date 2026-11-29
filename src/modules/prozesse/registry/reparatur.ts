@@ -140,6 +140,7 @@ export const REPARATUR = {
   'reparatur.anfrage_annehmen': {
     label: 'Annehmen → Reparaturauftrag',
     bereich: 'reparatur',
+    verlangt: 'vorgaenge',
     beschreibung:
       'Nimmt eine Reparaturanfrage (Vorgang) an: Kunde per E-Mail wiederverwenden oder anlegen, ' +
       'Reparaturauftrag mit RMA-Nummer und Herkunft anlegen und — wenn gewünscht und DHL ' +

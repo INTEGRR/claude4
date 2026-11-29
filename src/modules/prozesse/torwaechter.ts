@@ -77,7 +77,9 @@ export function aktionErlaubt(
   befugnisse: readonly string[] = [],
 ): boolean {
   if (aktion.nurAdmin) return hatRolle(rollen, 'admin')
-  return canWrite(rollen, aktion.bereich, befugnisse)
+  if (!canWrite(rollen, aktion.bereich, befugnisse)) return false
+  // Feiner Bereich (Werker-Sicht): die Aktion einer Seite, die die Rolle nicht sieht.
+  return !aktion.verlangt || canWrite(rollen, aktion.verlangt, befugnisse)
 }
 
 /**

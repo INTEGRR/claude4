@@ -232,6 +232,7 @@ export const FERTIGUNG = {
   'fertigung.stueckliste_anlegen': {
     label: 'Stückliste anlegen',
     bereich: 'fertigung',
+    verlangt: 'stuecklisten',
     beschreibung: 'Legt eine Stückliste für ein Produkt an.',
     bindung: 'frei',
     prozessfrei: true,
@@ -249,6 +250,7 @@ export const FERTIGUNG = {
   'fertigung.stueckliste_erfassen': {
     label: 'Stückliste mit Positionen anlegen',
     bereich: 'fertigung',
+    verlangt: 'stuecklisten',
     ki: true,
     beschreibung:
       'Legt für ein Produkt eine komplette Stückliste in EINEM Schritt an: Referenzmenge und alle Positionen. ' +
@@ -308,6 +310,7 @@ export const FERTIGUNG = {
   'fertigung.stueckliste_kopieren': {
     label: 'Stückliste kopieren',
     bereich: 'fertigung',
+    verlangt: 'stuecklisten',
     ki: true,
     beschreibung:
       'record_id = ID der Quell-Stückliste (boms.id), template_id = Zielprodukt (product_templates.id). ' +
@@ -329,6 +332,7 @@ export const FERTIGUNG = {
   'fertigung.stueckliste_position_hinzufuegen': {
     label: 'Komponente hinzufügen',
     bereich: 'fertigung',
+    verlangt: 'stuecklisten',
     ki: true,
     beschreibung:
       'Nimmt eine Komponente in eine bestehende Stückliste auf (record_id = boms.id), wahlweise nur für ' +
@@ -355,6 +359,7 @@ export const FERTIGUNG = {
   'fertigung.stueckliste_position_aendern': {
     label: 'Komponente ändern',
     bereich: 'fertigung',
+    verlangt: 'stuecklisten',
     ki: true,
     beschreibung:
       'record_id = boms.id, line_id = bom_lines.id. ' +
@@ -381,6 +386,7 @@ export const FERTIGUNG = {
   'fertigung.stueckliste_position_entfernen': {
     label: 'Komponente entfernen',
     bereich: 'fertigung',
+    verlangt: 'stuecklisten',
     ki: true,
     beschreibung: 'Entfernt eine Komponente aus der Stückliste (record_id = boms.id, line_id = bom_lines.id).',
     bindung: 'beleg',
@@ -393,6 +399,7 @@ export const FERTIGUNG = {
   'fertigung.stueckliste_verbrauch': {
     label: 'Verbrauchsregel setzen',
     bereich: 'fertigung',
+    verlangt: 'stuecklisten',
     beschreibung: 'Wie streng werden Abweichungen vom Sollverbrauch behandelt (frei/warnen/sperren).',
     bindung: 'beleg',
     prozessfrei: true,
@@ -404,6 +411,7 @@ export const FERTIGUNG = {
   'fertigung.stueckliste_verbrauchsart': {
     label: 'Verbrauchsart umstellen',
     bereich: 'fertigung',
+    verlangt: 'stuecklisten',
     beschreibung: 'Backflush ⇄ manuelle Erfassung je Stücklistenposition.',
     bindung: 'beleg',
     prozessfrei: true,
@@ -437,6 +445,7 @@ export const FERTIGUNG = {
   'fertigung.arbeitsplatz_anlegen': {
     label: 'Arbeitsplatz anlegen',
     bereich: 'fertigung',
+    verlangt: 'stuecklisten',
     ki: true,
     beschreibung:
       'Legt einen Arbeitsplatz an — Montagetisch, Packtisch, Lagerplatz … (Art) mit ' +
@@ -469,6 +478,7 @@ export const FERTIGUNG = {
   'fertigung.arbeitsplatz_aendern': {
     label: 'Arbeitsplatz ändern',
     bereich: 'fertigung',
+    verlangt: 'stuecklisten',
     beschreibung:
       'Ändert Name, Art, Kostensatz, Kapazität, Effizienz und Aktiv-Status eines Arbeitsplatzes.',
     bindung: 'beleg',

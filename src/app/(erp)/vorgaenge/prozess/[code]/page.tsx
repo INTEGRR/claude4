@@ -52,6 +52,8 @@ export default async function ProzessListe({
   // Rechte am Bereich des Prozesses, nicht pauschal am Verkauf: ein
   // Personalablauf gehört hinter die Personalschranke.
   await requireArea(prozess.bereich as Area)
+  // …und Vorgänge sind Büroarbeit (Werker-Sicht, 2026-11-29).
+  await requireArea('vorgaenge')
 
   // Zustände in Prozessreihenfolge — das ist die Filterleiste.
   const zustaende = await sql<{ zustand: string }[]>`

@@ -14,7 +14,7 @@ export default async function LosePage({
 }: {
   searchParams: Promise<{ q?: string; seite?: string; pro?: string }>
 }) {
-  await requireArea('lager')
+  await requireArea('bestand')
   const params = await searchParams
   const { q } = params
   const seite = seitenParameter(params)

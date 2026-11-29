@@ -40,7 +40,11 @@ type Stufe = 'auswahl' | 'gedruckt' | 'startet'
 /** Sitzungsablage-Schlüssel für Auswahl + Druckstufe (überlebt den Sammeldruck-Umweg). */
 const ABLAGE = 'fertigung-bulk'
 
-export function FertigungBulk({ rows }: { rows: BulkZeile[] }) {
+export function FertigungBulk({ rows, siehtProdukte = true }: {
+  rows: BulkZeile[]
+  /** Werker-Sicht (2026-11-29): ohne Zugriff auf Produkte bleibt der Name Text. */
+  siehtProdukte?: boolean
+}) {
   const router = useRouter()
   const [gewaehlt, setGewaehlt] = useState<Set<string>>(new Set())
   const [stufe, setStufe] = useState<Stufe>('auswahl')
@@ -258,7 +262,7 @@ export function FertigungBulk({ rows }: { rows: BulkZeile[] }) {
               )}
               <td className="mono"><Link href={`/fertigung/${r.id}`}>{r.number}</Link></td>
               <td>
-                <Link href={`/produkte/${r.template_id}`}>{r.product}</Link>
+                {siehtProdukte ? <Link href={`/produkte/${r.template_id}`}>{r.product}</Link> : r.product}
                 {r.auflage && <> <span className="badge info">{r.auflage}</span></>}
               </td>
               <td className="num mono">

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { currentUser, logout } from '@/modules/auth'
 import { ShopifyProbeBox } from '@/components/shopify-probe-box'
-import { type Area, ROLE_LABELS, canAccess } from '@/modules/auth/permissions'
+import { type Area, ROLE_LABELS, canAccess, siehtVorgaenge } from '@/modules/auth/permissions'
 import { sql } from '@/db/client'
 import { AppShell } from '@/components/app-shell'
 import { type NavGroup, SidebarNav } from '@/components/sidebar-nav'
@@ -251,8 +251,13 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
         ? [
             { href: '/fertigung', label: 'Fertigungsaufträge', count: counts.offene_mos },
             { href: '/fertigung/montage', label: 'Montage-Übersicht' },
-            { href: '/fertigung/stuecklisten', label: 'Stücklisten' },
-            { href: '/fertigung/arbeitsplaetze', label: 'Arbeitsplätze' },
+            // Werker-Sicht (2026-11-29): Stammdaten der Fertigung nur fürs Büro.
+            ...(sees('stuecklisten')
+              ? [
+                  { href: '/fertigung/stuecklisten', label: 'Stücklisten' },
+                  { href: '/fertigung/arbeitsplaetze', label: 'Arbeitsplätze' },
+                ]
+              : []),
           ]
         : [],
     },
@@ -283,16 +288,22 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
         ? [
             { href: '/lager', label: 'Transfers', count: counts.offene_eingaenge },
             { href: '/lager/zulauf', label: 'Zulauf' },
-            { href: '/lager/bestand', label: 'Bestand' },
-            { href: '/lager/bewertung', label: 'Bewertung' },
-            // Beschaffungsvorschläge münden in Bestellungen oder Fertigungs-
-            // aufträge — ohne aktiven Einkaufs- oder Fertigungsprozess wäre
-            // der Zähler ein Signal ins Leere (Meldebestände bleiben Daten).
-            ...(prozessAktiv('einkauf') || prozessAktiv('fertigung')
-              ? [{ href: '/lager/beschaffung', label: 'Beschaffung', count: counts.beschaffung }]
+            // Werker-Sicht (2026-11-29): Bestandsübersichten nur fürs Büro —
+            // Lager- und Fertigungsmitarbeiter arbeiten Belege ab.
+            ...(sees('bestand')
+              ? [
+                  { href: '/lager/bestand', label: 'Bestand' },
+                  { href: '/lager/bewertung', label: 'Bewertung' },
+                  // Beschaffungsvorschläge münden in Bestellungen oder Fertigungs-
+                  // aufträge — ohne aktiven Einkaufs- oder Fertigungsprozess wäre
+                  // der Zähler ein Signal ins Leere (Meldebestände bleiben Daten).
+                  ...(prozessAktiv('einkauf') || prozessAktiv('fertigung')
+                    ? [{ href: '/lager/beschaffung', label: 'Beschaffung', count: counts.beschaffung }]
+                    : []),
+                  { href: '/lager/lose', label: 'Lose & Serien' },
+                  { href: '/lager/inventur', label: 'Inventur' },
+                ]
               : []),
-            { href: '/lager/lose', label: 'Lose & Serien' },
-            { href: '/lager/inventur', label: 'Inventur' },
           ]
         : [],
     },
@@ -361,7 +372,8 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
           : []),
         ...(sees('einstellungen') ? [{ href: '/prozesse', label: 'Prozesse' }] : []),
         ...(sees('einstellungen') ? [{ href: '/einstellungen', label: 'Einstellungen' }] : []),
-        ...(sees('fehler')
+        // Die Ticketliste ist Büroarbeit ('tickets'); melden darf jeder ('fehler').
+        ...(sees('tickets')
           ? [{ href: '/tickets', label: 'Tickets', count: counts.offene_bugs }]
           : []),
       ],
@@ -390,7 +402,8 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
   }
   for (const lp of laufzeitProzesse) {
     const bereich = lp.bereich as Area
-    if (!sees(bereich)) continue
+    // Vorgänge (Anfragen) sind Büroarbeit — Werker sehen sie nicht (2026-11-29).
+    if (!siehtVorgaenge(user.rollen, bereich, user.befugnisse)) continue
     const punkt = { href: `/vorgaenge/prozess/${lp.code}`, label: lp.name, count: offen.get(lp.code) ?? 0 }
     const ziel = GRUPPE_JE_BEREICH[bereich]
     const gruppe = ziel ? rohGruppen.find((g) => g.label === ziel) : undefined
@@ -470,7 +483,7 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
             <ScanBox />
             {/* Fehler melden und KI-Chat als Knöpfe in der Kopfleiste (2026-10-18,
                 UX-Audit M18) statt als Reiter, die rechts Inhalt verdeckten. */}
-            {sees('fehler') && <TicketOverlay />}
+            {sees('fehler') && <TicketOverlay ticketsSichtbar={sees('tickets')} />}
             {/* Im Peak ruht der KI-Chat (Peak-Modus, 2026-11-29). */}
             {sees('ki') && kiConfigured() && peak.zustand !== 'aktiv' && <KiOverlay sprechen={sprechenKonfiguriert()} />}
             <ThemeToggle />

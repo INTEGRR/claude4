@@ -1,4 +1,5 @@
 import { requireArea } from '@/modules/auth'
+import { canAccess } from '@/modules/auth/permissions'
 import Link from 'next/link'
 import { sql } from '@/db/client'
 import { ActionForm } from '@/components/action-button'
@@ -177,8 +178,10 @@ export default async function FertigungPage({
               </ActionForm>
               {products.length === 0 && (
                 <div className="notice warn" style={{ marginBottom: 0 }}>
-                  Es gibt noch kein Produkt mit Stückliste. Lege zuerst eine unter{' '}
-                  <Link href="/fertigung/stuecklisten">Stücklisten</Link> an.
+                  Es gibt noch kein Produkt mit Stückliste.
+                  {canAccess(user.rollen, 'stuecklisten', user.befugnisse) && (
+                    <> Lege zuerst eine unter <Link href="/fertigung/stuecklisten">Stücklisten</Link> an.</>
+                  )}
                 </div>
               )}
   
@@ -327,7 +330,7 @@ export default async function FertigungPage({
           </Empty>
         ) : (
           <TableWrap>
-            <FertigungBulk rows={gefiltert} />
+            <FertigungBulk rows={gefiltert} siehtProdukte={canAccess(user.rollen, 'produkte', user.befugnisse)} />
           </TableWrap>
         )}
         <Seiten pfad="/fertigung" params={params} seite={seite} gesamt={gesamt} />

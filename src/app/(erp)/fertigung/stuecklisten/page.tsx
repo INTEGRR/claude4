@@ -23,7 +23,7 @@ export default async function BomListPage({
 }: {
   searchParams: Promise<{ inaktiv?: string; seite?: string; pro?: string }>
 }) {
-  await requireArea('fertigung')
+  await requireArea('stuecklisten')
   const params = await searchParams
   const alle = params.inaktiv === '1'
   // Seitenaufteilung (F3, 2026-10-18: 10/25/100 wählbar).

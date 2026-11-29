@@ -13,7 +13,7 @@ import { statusSetzen } from '../actions'
 export const dynamic = 'force-dynamic'
 
 export default async function TicketDetail({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireArea('fehler')
+  const user = await requireArea('tickets')
   const { id } = await params
 
   const [m] = await sql<

@@ -51,6 +51,14 @@ export interface RegistrierteAktion<S extends AktionsSchema = AktionsSchema> {
   /** Verwaltungsaktion: nur Administratoren (statt canWrite auf den Bereich). */
   nurAdmin?: true
   /**
+   * Feiner Bereich, den die Aktion ZUSÄTZLICH zum Bereich verlangt
+   * (Werker-Sicht, Entscheidungslog 2026-11-29): wer eine Seite nicht sieht
+   * — Stücklisten, Bestand und Inventur, Ticketliste, Anfragen —, führt auch
+   * deren Aktionen nicht aus, weder über das Befehlsfeld noch direkt.
+   * Geschlossene Liste in tests/werker-sicht.test.ts.
+   */
+  verlangt?: Area
+  /**
    * Im Peak-Modus gesperrt (Entscheidungslog 2026-11-29): schwere Handgriffe
    * wie Importe und Übernahmen, die dem Shop-Weg Datenbank
    * und Shop-Abrufe streitig machen. Der Torwächter weist sie im Fenster ab.

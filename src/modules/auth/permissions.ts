@@ -4,9 +4,17 @@
  * nutzen können.
  *
  * Zuschnitt: Lager- und Fertigungsmitarbeiter sehen nur ihre eigenen
- * Bereiche plus Scanner und Zeiterfassung; Produkte nur lesend (keine
- * Einkaufspreise, keine Anlage). 'mitarbeiter' ist die Büro-Rolle: alles
- * außer Verwaltung.
+ * Arbeitslisten plus Scanner und Zeiterfassung. 'mitarbeiter' ist die
+ * Büro-Rolle: alles außer Verwaltung.
+ *
+ * Werker-Sicht (Entscheidungslog 2026-11-29): Lager und Fertigung arbeiten
+ * Belege ab — Fertigungsaufträge, Montage, Versand, Kommissionieren,
+ * Retouren, Reparaturen, Transfers. Stammdaten, Bestandsübersichten und
+ * alles mit Geld sind eigene, feine Bereiche, die nur Büro und Admin haben:
+ * 'stuecklisten' (Stücklisten, Arbeitsplätze), 'bestand' (Bestand,
+ * Bewertung, Beschaffung, Lose & Serien, Inventur), 'tickets' (Ticketliste
+ * — melden darf jeder über 'fehler'), 'vorgaenge' (Anfragen wie die
+ * Reparaturanfrage) und 'kosten' (Preise, Kosten, Umsätze sehen).
  *
  * 'personal' und 'zeiterfassung' sind bewusst getrennt: an der Stempeluhr
  * darf jeder stehen, an den Personalstammdaten (Kostensätze, Urlaubstage,
@@ -61,12 +69,18 @@ export type Area =
   | 'einstellungen'
   | 'fehler'
   | 'aufgaben'
+  // Feine Bereiche der Werker-Sicht (2026-11-29) — siehe Kopfkommentar.
+  | 'stuecklisten'
+  | 'bestand'
+  | 'tickets'
+  | 'vorgaenge'
+  | 'kosten'
 
 const ALL_AREAS: Area[] = [
   'verkauf', 'einkauf', 'fertigung', 'lager', 'versand', 'reparatur',
   'produkte', 'kontakte', 'auswertungen', 'finanzen', 'ki', 'scanner',
   'personal', 'zeiterfassung', 'integrationen', 'einstellungen', 'fehler',
-  'aufgaben',
+  'aufgaben', 'stuecklisten', 'bestand', 'tickets', 'vorgaenge', 'kosten',
 ]
 
 /** Bereiche, in denen die Rolle arbeiten (schreiben) darf. */
@@ -83,12 +97,15 @@ const WRITE_AREAS: Record<Role, Area[]> = {
   fertigung: ['fertigung', 'reparatur', 'scanner', 'zeiterfassung', 'fehler', 'aufgaben'],
 }
 
-/** Bereiche, die die Rolle zusätzlich nur lesend sieht. */
+/**
+ * Bereiche, die die Rolle zusätzlich nur lesend sieht. Lager und Fertigung
+ * sahen hier bis 2026-11-29 die Produkte — seit der Werker-Sicht nicht mehr.
+ */
 const READ_AREAS: Record<Role, Area[]> = {
   admin: [],
   mitarbeiter: [],
-  lager: ['produkte'],
-  fertigung: ['produkte'],
+  lager: [],
+  fertigung: [],
 }
 
 /**
@@ -110,6 +127,42 @@ export function canWrite(rollen: Rollen, area: Area, befugnisse: readonly string
   const noetig = BEFUGNIS_AREAS[area]
   if (noetig) return hatRolle(rollen, 'admin') || befugnisse.includes(noetig)
   return rollenListe(rollen).some((r) => WRITE_AREAS[r].includes(area))
+}
+
+/**
+ * Ein Laufzeit-Prozess (Vorgang, z. B. die Reparaturanfrage) ist Büroarbeit:
+ * sichtbar nur mit Zugriff auf seinen Bereich UND auf 'vorgaenge'. Eine
+ * Stelle für Menü, Befehlsfeld, Übersicht und die Seiten selbst.
+ */
+export function siehtVorgaenge(rollen: Rollen, bereich: Area, befugnisse: readonly string[] = []): boolean {
+  return canAccess(rollen, bereich, befugnisse) && canAccess(rollen, 'vorgaenge', befugnisse)
+}
+
+/** Klartext je Bereich — für die Meldung „dafür fehlt die Berechtigung". */
+export const AREA_LABELS: Record<Area, string> = {
+  verkauf: 'Verkauf',
+  einkauf: 'Einkauf',
+  fertigung: 'Fertigung',
+  lager: 'Lager',
+  versand: 'Versand',
+  reparatur: 'Reparaturen',
+  produkte: 'Produkte',
+  kontakte: 'Kontakte',
+  auswertungen: 'Auswertungen',
+  finanzen: 'Finanzen',
+  ki: 'KI',
+  scanner: 'Scannen',
+  personal: 'Personal',
+  zeiterfassung: 'Zeiterfassung',
+  integrationen: 'Integrationen',
+  einstellungen: 'Einstellungen',
+  fehler: 'Fehler melden',
+  aufgaben: 'Aufgaben',
+  stuecklisten: 'Stücklisten und Arbeitsplätze',
+  bestand: 'Bestand, Bewertung, Beschaffung, Lose und Inventur',
+  tickets: 'Tickets',
+  vorgaenge: 'Anfragen und Vorgänge',
+  kosten: 'Preise, Kosten und Umsätze',
 }
 
 export const ROLE_LABELS: Record<Role, string> = {

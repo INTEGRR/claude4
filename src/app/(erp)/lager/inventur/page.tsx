@@ -14,7 +14,7 @@ export default async function InventurPage({
 }: {
   searchParams: Promise<{ alle?: string }>
 }) {
-  await requireArea('lager')
+  await requireArea('bestand')
   // Standard: nur Lagerware. Varianten, die erst auf Bestellung gebaut werden
   // (Tastaturen), haben selten Bestand und verstopfen die Suche — auf Wunsch dazu.
   const alle = (await searchParams).alle === '1'

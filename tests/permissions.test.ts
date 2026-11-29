@@ -20,12 +20,12 @@ describe('Rollen: Bereichsmatrix', () => {
     assert.equal(canAccess('mitarbeiter', 'einstellungen'), false)
   })
 
-  test('lager sieht nur eigene Bereiche, Produkte nur lesend', () => {
+  test('lager sieht nur eigene Bereiche, keine Produkte (Werker-Sicht)', () => {
     assert.equal(canWrite('lager', 'lager'), true)
     assert.equal(canWrite('lager', 'versand'), true)
     assert.equal(canWrite('lager', 'reparatur'), true)
     assert.equal(canWrite('lager', 'scanner'), true)
-    assert.equal(canAccess('lager', 'produkte'), true)
+    assert.equal(canAccess('lager', 'produkte'), false)
     assert.equal(canWrite('lager', 'produkte'), false)
     assert.equal(canAccess('lager', 'einkauf'), false)
     assert.equal(canAccess('lager', 'verkauf'), false)
@@ -56,13 +56,13 @@ describe('Rollen: Bereichsmatrix', () => {
 })
 
 describe('Mehrere Rollen je Benutzer (0096)', () => {
-  test('Lager + Fertigung: beide Bereiche, keine fremden, Produkte weiter nur lesend', () => {
+  test('Lager + Fertigung: beide Bereiche, keine fremden, keine Produkte', () => {
     const beide = ['lager', 'fertigung'] as const
     assert.equal(canWrite(beide, 'lager'), true)
     assert.equal(canWrite(beide, 'versand'), true)
     assert.equal(canWrite(beide, 'fertigung'), true)
     assert.equal(canAccess(beide, 'verkauf'), false)
-    assert.equal(canAccess(beide, 'produkte'), true)
+    assert.equal(canAccess(beide, 'produkte'), false)
     assert.equal(canWrite(beide, 'produkte'), false)
     // Eine einzelne Rolle bleibt gültig — alte Aufrufer ändern nichts.
     assert.equal(canWrite('lager', 'fertigung'), false)

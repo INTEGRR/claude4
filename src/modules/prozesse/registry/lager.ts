@@ -150,6 +150,7 @@ export const LAGER = {
   'lager.zaehlung_erfassen': {
     label: 'Zählung erfassen',
     bereich: 'lager',
+    verlangt: 'bestand',
     beschreibung: 'Erfasst eine Inventurzählung (Buchbestand wird festgehalten).',
     bindung: 'frei',
     // Für KI-Chat und Sprachmodus sichtbar — der Zähldialog im Lager ist
@@ -170,6 +171,7 @@ export const LAGER = {
   'lager.zaehlung_buchen': {
     label: 'Differenz buchen',
     bereich: 'lager',
+    verlangt: 'bestand',
     beschreibung: 'Wendet eine Zählung an: bucht die Differenz gegen den Inventur-Ort.',
     bindung: 'beleg',
     modell: 'inventory_count',
@@ -181,6 +183,7 @@ export const LAGER = {
   'lager.zaehlung_loeschen': {
     label: 'Zählung löschen',
     bereich: 'lager',
+    verlangt: 'bestand',
     beschreibung: 'Löscht eine noch nicht angewandte Zählung.',
     bindung: 'beleg',
     modell: 'inventory_count',
@@ -269,6 +272,7 @@ export const LAGER = {
   'lager.meldebestand_anlegen': {
     label: 'Meldebestand anlegen',
     bereich: 'lager',
+    verlangt: 'bestand',
     ki: true,
     beschreibung: 'Legt eine Nachbestellregel an (min/max, Losgröße, Route).',
     bindung: 'frei',
@@ -303,6 +307,7 @@ export const LAGER = {
   'lager.meldebestand_loeschen': {
     label: 'Meldebestand löschen',
     bereich: 'lager',
+    verlangt: 'bestand',
     beschreibung: 'Entfernt eine Nachbestellregel.',
     bindung: 'beleg',
     modell: 'stock_orderpoint',
@@ -314,6 +319,7 @@ export const LAGER = {
   'lager.meldebestand_schlummern': {
     label: 'Schlummern',
     bereich: 'lager',
+    verlangt: 'bestand',
     beschreibung: 'Schaltet einen Beschaffungsvorschlag für einige Tage stumm.',
     bindung: 'beleg',
     modell: 'stock_orderpoint',
@@ -325,6 +331,7 @@ export const LAGER = {
   'lager.meldebestand_wecken': {
     label: 'Schlummern beenden',
     bereich: 'lager',
+    verlangt: 'bestand',
     beschreibung: 'Beendet das Schlummern einer Nachbestellregel.',
     bindung: 'beleg',
     modell: 'stock_orderpoint',
@@ -336,6 +343,7 @@ export const LAGER = {
   'lager.beschaffung_ausfuehren': {
     label: 'Beschaffen',
     bereich: 'lager',
+    verlangt: 'bestand',
     beschreibung:
       'Führt einen Beschaffungsvorschlag aus: Position in eine Entwurfs-Bestellung ' +
       'aufnehmen oder einen Fertigungsauftrag anlegen und bestätigen. Ohne menge gilt ' +
@@ -357,6 +365,7 @@ export const LAGER = {
   'lager.eroeffnungsbewertung': {
     label: 'Eröffnungsbewertung',
     bereich: 'lager',
+    verlangt: 'bestand',
     beschreibung:
       'Bewertet Altbestand aus der Zeit vor der Wertschicht zum hinterlegten Einstandspreis.',
     bindung: 'frei',

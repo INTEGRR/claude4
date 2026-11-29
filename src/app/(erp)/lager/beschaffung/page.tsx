@@ -29,7 +29,7 @@ export default async function BeschaffungPage({
 }: {
   searchParams: Promise<{ seite?: string; pro?: string }>
 }) {
-  await requireArea('lager')
+  await requireArea('bestand')
   const params = await searchParams
   // Seitenaufteilung (F3, 2026-10-18: 10/25/100 wählbar) — die Vorschläge;
   // die Regelliste darunter bleibt ganz (Schlummer-Hinweis zählt über alle).

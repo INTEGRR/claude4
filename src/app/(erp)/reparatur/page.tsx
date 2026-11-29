@@ -1,4 +1,6 @@
 import { requireArea } from '@/modules/auth'
+import { canAccess } from '@/modules/auth/permissions'
+import { BereichsLink } from '@/components/bereichs-link'
 import Link from 'next/link'
 import { sql } from '@/db/client'
 import { ActionForm } from '@/components/action-button'
@@ -21,6 +23,10 @@ export default async function ReparaturPage({
   searchParams: Promise<{ zustand?: string; seite?: string }>
 }) {
   const user = await requireArea('reparatur')
+  // Werker-Sicht (2026-11-29): Links und Beträge nur, wo die Rolle das Ziel sehen darf.
+  const siehtAnfragen = canAccess(user.rollen, 'vorgaenge', user.befugnisse)
+  const siehtKontakte = canAccess(user.rollen, 'kontakte', user.befugnisse)
+  const siehtProdukte = canAccess(user.rollen, 'produkte', user.befugnisse)
   const params = await searchParams
   const { zustand } = params
   const seite = seitenParameter(params)
@@ -82,7 +88,7 @@ export default async function ReparaturPage({
         title="Reparaturen"
         subtitle="Reparaturaufträge mit Teileverbrauch — Ersatzteile verlassen das Lager, ausgebaute Teile werden entsorgt oder wiederverwendet"
         actions={<>
-            <Link className="btn" href="/vorgaenge/prozess/reparatur_anfrage">Reparaturanfragen</Link>
+            {siehtAnfragen && <Link className="btn" href="/vorgaenge/prozess/reparatur_anfrage">Reparaturanfragen</Link>}
             <Link className="btn" href="/lager/zulauf">Zulauf</Link>
             <Schublade id="neu-reparatur" knopf="+ Neuer Reparaturauftrag" titel="Neuer Reparaturauftrag">
               <ActionForm action={createRepair}>
@@ -173,7 +179,7 @@ export default async function ReparaturPage({
                           {' · '}
                           {r.origin_model === 'vorgang' && r.origin_id ? (
                             // Herkunft: die Reparaturanfrage (Vorgang), aus der der Auftrag entstand.
-                            <Link className="muted" href={`/vorgaenge/${r.origin_id}`}>{r.origin_label}</Link>
+                            <BereichsLink darf={siehtAnfragen} className="muted" href={`/vorgaenge/${r.origin_id}`}>{r.origin_label}</BereichsLink>
                           ) : (
                             r.origin_label
                           )}
@@ -181,10 +187,10 @@ export default async function ReparaturPage({
                       )}
                     </td>
                     <td>
-                      <Link href={`/kontakte/${r.partner_id}`}>{r.customer}</Link>
+                      <BereichsLink darf={siehtKontakte} href={`/kontakte/${r.partner_id}`}>{r.customer}</BereichsLink>
                     </td>
                     <td>
-                      <Link href={`/produkte/variante/${r.variant_id}`}>{r.product}</Link>
+                      <BereichsLink darf={siehtProdukte} href={`/produkte/variante/${r.variant_id}`}>{r.product}</BereichsLink>
                     </td>
                     <td className="num">{r.parts}</td>
                     <td><Badge state={r.state} kind="repair" href={`/reparatur/${r.id}`} /></td>

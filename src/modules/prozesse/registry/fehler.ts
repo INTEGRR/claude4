@@ -35,6 +35,7 @@ export const FEHLER = {
   'fehler.ticket_status': {
     label: 'Ticketstatus setzen',
     bereich: 'fehler',
+    verlangt: 'tickets',
     beschreibung:
       'Setzt den Status eines Tickets (behoben/verworfen/offen); beim Schließen ' +
       'mit Vermerk und Commit, der die Behebung belegt.',

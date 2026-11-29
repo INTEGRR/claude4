@@ -30,7 +30,7 @@ export default async function BewertungPage({
 }: {
   searchParams: Promise<{ variante?: string; seite?: string; pro?: string }>
 }) {
-  await requireArea('lager')
+  await requireArea('bestand')
   const params = await searchParams
   const { variante } = params
   // Seitenaufteilung (2026-10-18) in TS: Summe, Wertanteile und Abweichungen

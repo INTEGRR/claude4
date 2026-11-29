@@ -1,4 +1,6 @@
 import { requireArea } from '@/modules/auth'
+import { canAccess } from '@/modules/auth/permissions'
+import { BereichsLink } from '@/components/bereichs-link'
 import Link from 'next/link'
 import { sql } from '@/db/client'
 import { ActionButton, ActionForm } from '@/components/action-button'
@@ -12,7 +14,9 @@ import { Seiten } from '@/components/seiten'
 export const dynamic = 'force-dynamic'
 
 export default async function DemontagePage({ searchParams }: { searchParams: Promise<{ seite?: string; pro?: string }> }) {
-  await requireArea('fertigung')
+  const user = await requireArea('fertigung')
+  // Werker-Sicht (2026-11-29): Links und Beträge nur, wo die Rolle das Ziel sehen darf.
+  const siehtProdukte = canAccess(user.rollen, 'produkte', user.befugnisse)
   const params = await searchParams
   // Seitenaufteilung (F3, 2026-10-18: 10/25/100 wählbar).
   const seite = seitenParameter(params)
@@ -109,7 +113,7 @@ export default async function DemontagePage({ searchParams }: { searchParams: Pr
                           </div>
                         )}
                       </td>
-                      <td><Link href={`/produkte/variante/${o.variant_id}`}>{o.product}</Link></td>
+                      <td><BereichsLink darf={siehtProdukte} href={`/produkte/variante/${o.variant_id}`}>{o.product}</BereichsLink></td>
                       <td className="num">{qty(o.qty)}</td>
                       {/* Deckung als LED plus Wort — die Zahl bleibt ausgerichtet. */}
                       <td className="num">

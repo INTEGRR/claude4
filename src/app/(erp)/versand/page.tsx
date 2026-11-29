@@ -1,4 +1,6 @@
 import { requireArea } from '@/modules/auth'
+import { canAccess } from '@/modules/auth/permissions'
+import { BereichsLink } from '@/components/bereichs-link'
 import Link from 'next/link'
 import { sql } from '@/db/client'
 import { ActionButton, ActionForm } from '@/components/action-button'
@@ -38,7 +40,11 @@ export default async function VersandPage({
 }: {
   searchParams: Promise<{ einzel?: string; sku?: string; land?: string; produkt?: string; seite?: string; pro?: string }>
 }) {
-  await requireArea('versand')
+  const user = await requireArea('versand')
+  // Werker-Sicht (2026-11-29): Links und Beträge nur, wo die Rolle das Ziel sehen darf.
+  const siehtKontakte = canAccess(user.rollen, 'kontakte', user.befugnisse)
+  const siehtKosten = canAccess(user.rollen, 'kosten', user.befugnisse)
+  const siehtProdukte = canAccess(user.rollen, 'produkte', user.befugnisse)
   const params = await searchParams
   const filter = {
     nurEinzelposition: params.einzel === 'on',
@@ -217,7 +223,7 @@ export default async function VersandPage({
               <tbody>
                 {ohneGewicht.map((a) => (
                   <tr key={a.variant_id}>
-                    <td><Link href={`/produkte/variante/${a.variant_id}`}>{a.artikel}</Link></td>
+                    <td><BereichsLink darf={siehtProdukte} href={`/produkte/variante/${a.variant_id}`}>{a.artikel}</BereichsLink></td>
                     <td className="mono small">{a.sku ?? '—'}</td>
                     <td className="num">{a.lieferungen}</td>
                     <td>
@@ -274,7 +280,7 @@ export default async function VersandPage({
                       <Link href={`/verkauf/${a.sales_order_id}`} className="mono">{a.auftrag}</Link>
                       {a.shopify ? <span className="muted small"> {a.shopify}</span> : null}
                     </td>
-                    <td>{a.partner_id ? <Link href={`/kontakte/${a.partner_id}`}>{a.kunde ?? '—'}</Link> : '—'}</td>
+                    <td>{a.partner_id ? <BereichsLink darf={siehtKontakte} href={`/kontakte/${a.partner_id}`}>{a.kunde ?? '—'}</BereichsLink> : '—'}</td>
                     <td>{[a.grund, a.notiz].filter(Boolean).join(': ') || 'ohne Angabe'}</td>
                     <td className="nowrap">{a.seit ? dateTime(a.seit) : '—'}</td>
                   </tr>
@@ -517,8 +523,11 @@ export default async function VersandPage({
                               {[
                                 vorschlag.productRegel && `Regel: ${vorschlag.productRegel}`,
                                 vorschlag.kartonage && `Kartonage: ${vorschlag.kartonage.name}`,
+                                // Der Warenwert ist ein Betrag — Werker sehen nur, DASS versichert wird.
                                 vorschlag.insuredValue &&
-                                  `Versicherung ${money(vorschlag.insuredValue)} (${vorschlag.insuranceRegel})`,
+                                  (siehtKosten
+                                    ? `Versicherung ${money(vorschlag.insuredValue)} (${vorschlag.insuranceRegel})`
+                                    : `Versicherung (${vorschlag.insuranceRegel})`),
                               ]
                                 .filter(Boolean)
                                 .join(' · ')}
@@ -601,7 +610,7 @@ export default async function VersandPage({
                     </td>
                     <td>
                       {s.customer && s.customer_id ? (
-                        <Link href={`/kontakte/${s.customer_id}`}>{s.customer}</Link>
+                        <BereichsLink darf={siehtKontakte} href={`/kontakte/${s.customer_id}`}>{s.customer}</BereichsLink>
                       ) : (
                         (s.customer ?? '—')
                       )}
