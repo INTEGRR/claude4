@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { requireArea } from '@/modules/auth'
 import { canWrite } from '@/modules/auth/permissions'
 import { ActionForm } from '@/components/action-button'
@@ -30,6 +31,7 @@ export default async function MontagePage() {
       <PageHeader
         title="Montage-Übersicht"
         subtitle="Was noch zu bauen ist — live aus den offenen Fertigungsaufträgen, gruppiert zum Vorbereiten am Stück"
+        actions={<Link className="btn" href="/fertigung/montage/zaehlliste">Zählliste drucken</Link>}
       />
       <MontageBrett anfang={stand} />
       {darf && (

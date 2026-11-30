@@ -212,6 +212,41 @@ Max" — Switches in die Plate).
 - Rein und getestet: `fertigung/montage-logik.ts` (`tests/montage.test.ts`),
   Abfrage `fertigung/montage.ts` (`tests/prozesse/montage.test.ts`).
 
+### Zählliste zum Ausdrucken (seit 2026-11-30)
+
+Knopf **„Zählliste drucken"** in der Montage-Übersicht
+(`/fertigung/montage/zaehlliste`): die Strichliste für die Werkbank, DIN A4
+quer. Sie zählt dieselben offenen Fertigungsaufträge wie das Brett
+(bestätigt oder in Arbeit, Soll − gebaut, im Shop Angehaltenes nicht) —
+immer alle, ohne die Filter des Bretts. Nur lesend.
+
+- **Liste 1 · Plates mit Switches:** je Plate eine Tabelle, darin je Switch
+  eine Zeile mit dem Soll („davon N mit Split Space" steht klein dabei).
+- **Liste 2 · Units:** eine Unit ist PCB + Plate + Switches; je PCB und
+  Plate eine Tabelle, darin je Switch eine Zeile **ohne** und eine **mit
+  Split Space**. Beginnt auf einer neuen Seite.
+- **Spalten:** Name, **Soll**, dahinter die **Strichfelder** — je Feld zehn
+  Striche (feine Mitte für fünf und fünf), so viele Felder wie das Soll
+  braucht; die kleine Zahl im Feld ist der Stand am Feldende (10, 20, …,
+  zuletzt das Soll). Je Reihe fünf bis acht Felder, je nach größtem Soll;
+  mehr bricht in die nächste Reihe um. Jede Tabelle bleibt auf einer Seite
+  zusammen, solange sie darauf passt.
+- **Gezählt werden die Teile, nicht die Shop-Optionen:** Plate, PCB und
+  Switches kommen aus dem Komponentenverbrauch des Auftrags. Die Rolle
+  bestimmt die Artikelnummer (`MP-…` Plate, `SW-…` Switch, `PCB-…` Platine
+  — das „Daughter Board" ausgenommen), ohne Nummer der Name (Dämmung,
+  Pads und Werkzeug zählen nicht). So steht derselbe Switch in einer Zeile,
+  auch wenn er im Shop je Produkt anders heißt, und die PC-Plate der 1800
+  getrennt von der der NATIVE 75. **Split Space** kommt aus dem Merkmal der
+  Variante (ein Wert, der „Split Space" enthält).
+- Aufträge ohne Plate, PCB und Switches (keine Tastatur-Unit) stehen in
+  keiner Liste; ihre Stückzahl nennt der Kopf. Fehlt nur ein Teil, steht
+  dort „ohne Plate", „ohne PCB" oder „ohne Switches" — diese Gruppen
+  stehen hinter den vollständigen.
+- Rein und getestet: `fertigung/zaehlliste-logik.ts`
+  (`tests/zaehlliste.test.ts`), Abfrage `fertigung/zaehlliste.ts`
+  (`tests/prozesse/zaehlliste.test.ts`).
+
 ## Abnahmekriterien
 
 1. BoM „Tastatur" mit 20 Positionen, davon Gehäuse-Zeilen je Farbe gefiltert: MO für „Weiß" enthält genau die weiße Gehäuse-Zeile + alle ungefilterten Zeilen; MO für „Schwarz" entsprechend.

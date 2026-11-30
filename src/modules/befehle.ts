@@ -39,6 +39,7 @@ const SEITEN: { href: string; label: string; area: Area; prozess?: string[] }[] 
   { href: '/versand/retouren', label: 'Retouren (Rücksendungen prüfen, Retourenlabel)', area: 'versand', prozess: ['versand'] },
   { href: '/fertigung', label: 'Fertigungsaufträge', area: 'fertigung', prozess: ['fertigung'] },
   { href: '/fertigung/montage', label: 'Montage-Übersicht (live: was noch zu bauen ist, gruppiert)', area: 'fertigung', prozess: ['fertigung'] },
+  { href: '/fertigung/montage/zaehlliste', label: 'Montage-Zählliste drucken (Plates mit Switches, Units — Strichliste)', area: 'fertigung', prozess: ['fertigung'] },
   { href: '/fertigung/stuecklisten', label: 'Stücklisten', area: 'stuecklisten', prozess: ['fertigung'] },
   { href: '/fertigung/arbeitsplaetze', label: 'Arbeitsplätze', area: 'stuecklisten', prozess: ['fertigung'] },
   { href: '/einkauf/cockpit', label: 'Einkaufs-Cockpit (was heute ansteht, je Einkäufer)', area: 'einkauf', prozess: ['einkauf'] },

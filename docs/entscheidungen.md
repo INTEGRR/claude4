@@ -9,6 +9,33 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-30 — Montage-Zählliste: Strichliste zum Ausdrucken, gezählt nach Teilen
+
+Die Montage baut Units vor und zählt auf Papier mit. Die Montage-Übersicht
+zeigt die Mengen nur am Bildschirm; gebraucht wird eine Liste mit Soll und
+Platz für Striche.
+
+- **Zwei Listen auf einem Ausdruck** (`/fertigung/montage/zaehlliste`,
+  Knopf in der Montage-Übersicht, DIN A4 quer): erst je Plate die Switches,
+  dann die Units — PCB + Plate + Switches, getrennt nach mit und ohne Split
+  Space. Jede Zeile: Name, Soll, dahinter Felder für je zehn Striche.
+- **Gezählt werden die Teile aus dem Komponentenverbrauch der Aufträge**,
+  nicht die Shop-Optionen. Die Optionen heißen je Produkt anders („Silent
+  Red" / „Cherry MX2A - Silent Red" sind derselbe Switch), und „PC" ist bei
+  der 1800 ein anderes Teil als bei der NATIVE 75 — nach Optionen gezählt
+  stünde Gleiches getrennt und Verschiedenes zusammen. Die Rolle eines Teils
+  kommt aus der Artikelnummer (`MP-`, `SW-`, `PCB-`), ersatzweise aus dem
+  Namen; dieselbe Art Regel wie die Case-Farbe (2026-11-29). Split Space
+  steht nur im Merkmal der Variante und kommt von dort.
+- **Dieselbe Grundmenge wie das Brett** (bestätigt oder in Arbeit, Soll −
+  gebaut, im Shop Angehaltenes nicht), aber ohne dessen Filter: der Ausdruck
+  ist die ganze offene Menge, ein Zwischenstand zum Zeitpunkt des Drucks.
+- **Nur lesend, keine Aktion, keine Migration.** Die Striche bleiben auf dem
+  Papier; Wahrheit ist weiter die Fertigmeldung am Auftrag.
+- Doku: [module/fertigung.md](module/fertigung.md) (Zählliste zum
+  Ausdrucken); Tests: `tests/zaehlliste.test.ts`,
+  `tests/prozesse/zaehlliste.test.ts`.
+
 ## 2026-11-30 — Umsatzplan je Produkt: Stück mal Preis statt einer Monatssumme
 
 Der Umsatzplan war eine Summe je Monat und Szenario, vorgeschlagen aus dem
