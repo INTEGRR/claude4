@@ -75,6 +75,7 @@ const SEITEN: { href: string; label: string; area: Area; prozess?: string[] }[] 
   { href: '/finanzen/vertraege', label: 'Verträge (Fixkosten)', area: 'finanzen', prozess: ['finanzen'] },
   { href: '/finanzen/darlehen', label: 'Darlehen', area: 'finanzen', prozess: ['finanzen'] },
   { href: '/finanzen/steuern', label: 'Steuern', area: 'finanzen', prozess: ['finanzen'] },
+  { href: '/finanzen/import', label: 'Finanz-Import (Grunddaten übernehmen)', area: 'finanzen', prozess: ['finanzen'] },
   { href: '/ki', label: 'KI-Analyse', area: 'ki' },
   { href: '/sprechen', label: 'Sprechen (Sprachmodus)', area: 'ki' },
   { href: '/produkte', label: 'Produkte', area: 'produkte' },

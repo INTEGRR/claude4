@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { IMPORT_ZEILE } from '../../finanzen/import-format.ts'
 import type { RegistrierteAktion } from './typen.ts'
 
 /**
@@ -437,6 +438,30 @@ export const FINANZEN = {
     prozessfrei: true,
     schema: z.object({}),
     revalidate: ['/finanzen/plan', '/finanzen'],
+  },
+
+  // --- Finanz-Import (Entscheidungslog 2026-11-30) --------------------------
+
+  'finanzen.import_zeile_uebernehmen': {
+    label: 'Import-Zeile übernehmen',
+    bereich: 'finanzen',
+    beschreibung:
+      'Übernimmt EINE geprüfte Zeile aus einer Finanz-Importdatei: Konto mit Kontostand, Vertrag, ' +
+      'Darlehen, Steuertermin, Planumsatz oder Stellschraube. Angelegt wird wie auf den Einzelseiten; ' +
+      'was es schon gibt, wird abgewiesen statt verdoppelt. Bedient wird sie unter Finanzen → Import.',
+    bindung: 'frei',
+    prozessfrei: true,
+    nurAdmin: true,
+    schema: z.object({ zeile: IMPORT_ZEILE }),
+    zusammenfassung: (p) => `Import-Zeile übernehmen (${p.zeile.art})`,
+    revalidate: [
+      '/finanzen/import',
+      '/finanzen',
+      '/finanzen/plan',
+      '/finanzen/vertraege',
+      '/finanzen/darlehen',
+      '/finanzen/steuern',
+    ],
   },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 } satisfies Record<string, RegistrierteAktion<any>>

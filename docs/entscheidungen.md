@@ -9,6 +9,52 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-30 — Finanz-Import: Grunddaten kommen Zeile für Zeile, nie im Stapel
+
+Der Finanzbereich war leer: keine Konten, Verträge, Darlehen — die Prognose
+rechnete mit Standardquoten. Die Zahlen lagen in einer Planungstabelle des
+Betreibers, teils belegt, teils geschätzt, teils offen. Rund vierzig
+Einträge von Hand anzulegen ist mühsam; sie ungesehen einzuspielen wäre
+falsch, weil Schätzungen und Angaben nebeneinanderstehen.
+
+- **Import mit Prüfung je Zeile** (Finanzen → Import): eine Importdatei
+  hochladen, jede Zeile einzeln ansehen, ändern, übernehmen oder auslassen.
+  Es gibt bewusst keinen Knopf „alles übernehmen".
+- **Jede Zeile trägt ihre Herkunft** (Angabe, gerechnet, Schätzung, offen)
+  mit Quelle und Hinweis. Eine offene Zeile ist die Frage an den Menschen:
+  der Kontostand von heute wird in der Prüfliste eingetragen, nicht in der
+  Datei.
+- **Ein zweiter Eingang, keine zweite Logik:** die Aktion
+  `finanzen.import_zeile_uebernehmen` legt über dieselben Funktionen an wie
+  die Einzelseiten und läuft durch den Torwächter. Nur Administratoren —
+  Darlehen und Stellschrauben sind es auf den Einzelseiten auch.
+- **Doppelt geht nicht:** Verträge und Darlehen gibt es je Name einmal,
+  Steuertermine je Art und Zeitraum; Konto, Planumsatz und Stellschraube
+  überschreiben sich selbst. Die Sperre sitzt in der Aktion, nicht im
+  Browser. Deshalb darf der Prüfstand im Browser liegen (kein Importbeleg,
+  keine Migration): geht er verloren, zeigt die Liste trotzdem, was schon in
+  KRNL steht, und bietet „Abhaken" an.
+- **Laufendes Darlehen ohne Registereinträge:** Auszahlung und bisherige
+  Raten eines Darlehens, das es schon gibt, liegen vor der Übernahme. Als
+  Zahlungen gebucht, zählten sie ohne späteren Kontostands-Anker in den
+  Kassenstand. Die alten Raten gelten deshalb nur als bezahlt; im Verlauf
+  des Darlehens steht, warum das Register dazu schweigt.
+- **„70.000" ist siebzigtausend:** Punkte in Dreiergruppen ohne Komma liest
+  die Prüfmaske als Tausendertrenner. Die Rechenprobe unter den Feldern
+  (Rate, Monatsbetrag, Brutto) macht einen Tippfehler sichtbar, bevor er
+  übernommen wird.
+- **Verworfen:** die Zahlen direkt in die Datenbank schreiben (am
+  Torwächter vorbei, ohne Prüfung durch den Betreiber); die Excel-Tabelle
+  selbst einlesen (frei gestaltete Blätter, jede Umstellung bräche den
+  Import); ein Importbeleg mit eigener Tabelle (der Stand im Browser plus
+  die Sperre in der Aktion leisten dasselbe ohne Schema).
+- Umgesetzt in `src/modules/finanzen/import-format.ts` (Format, strenge
+  Zeile), `import-abgleich.ts` (Vergleich mit dem Bestand, Rechenprobe),
+  `src/modules/prozesse/registry/finanzen-import-ausfuehren.ts`; Doku:
+  [prozesse.md](prozesse.md) (Finanz-Import), Beispiel
+  `docs/vorlagen/finanzimport-beispiel.json`; Tests:
+  `tests/finanz-import.test.ts`, `tests/prozesse/finanz-import.test.ts`.
+
 ## 2026-11-29 — Halt im Shop sperrt auch die Fertigung
 
 Revidiert einen Punkt des Eintrags vom 2026-11-24 („Fulfillment-Halt"):

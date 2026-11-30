@@ -1,6 +1,15 @@
+import type { Sql, TransactionSql } from 'postgres'
 import { sql } from '@/db/client'
 import type { AktionsErgebnis, AktionsKontext } from './typen.ts'
 import { money } from '@/modules/shared/format'
+
+/**
+ * Die Anlage-Funktionen nehmen wahlweise eine Transaktion entgegen: der
+ * Finanz-Import (finanzen-import-ausfuehren.ts) übernimmt eine Zeile in
+ * EINEM Zug und ruft dafür genau diese Funktionen — eine zweite Schreibweise
+ * derselben Anlage gäbe es sonst.
+ */
+type Db = Sql | TransactionSql
 
 /**
  * Ausführung der Finanz-Aktionen — dünne Wrapper um die SQL-Funktionen aus
@@ -12,8 +21,9 @@ import { money } from '@/modules/shared/format'
 export async function bankkontoAnlegen(
   p: { name: string; iban?: string; waehrung: string },
   _ctx: AktionsKontext,
+  db: Db = sql,
 ): Promise<AktionsErgebnis> {
-  const [row] = await sql<{ id: string }[]>`
+  const [row] = await db<{ id: string }[]>`
     insert into bankkonten (name, iban, waehrung)
     values (${p.name}, ${p.iban ?? null}, ${p.waehrung})
     returning id`
@@ -23,8 +33,9 @@ export async function bankkontoAnlegen(
 export async function kontostandErfassen(
   p: { bankkonto_id: string; stichtag: string; saldo: number; notiz?: string },
   ctx: AktionsKontext,
+  db: Db = sql,
 ): Promise<AktionsErgebnis> {
-  await sql`
+  await db`
     insert into kontostaende (bankkonto_id, stichtag, saldo, notiz, erfasst_von)
     values (${p.bankkonto_id}, ${p.stichtag}, ${p.saldo}, ${p.notiz ?? null}, ${ctx.actor})
     on conflict (bankkonto_id, stichtag)
@@ -217,8 +228,9 @@ interface VertragsFelder {
 export async function vertragAnlegen(
   p: VertragsFelder,
   ctx: AktionsKontext,
+  db: Db = sql,
 ): Promise<AktionsErgebnis> {
-  const [row] = await sql<{ id: string; nummer: string }[]>`
+  const [row] = await db<{ id: string; nummer: string }[]>`
     insert into vertraege (nummer, name, kategorie, partner_id, betrag, waehrung,
                            intervall, zahltag, beginn, ende, laufzeit_monate,
                            kuendigungsfrist_monate, notiz)
@@ -227,7 +239,7 @@ export async function vertragAnlegen(
             ${p.ende ?? null}, ${p.laufzeit_monate ?? null},
             ${p.kuendigungsfrist_monate}, ${p.notiz ?? null})
     returning id, nummer`
-  await sql`select log_event('vertrag', ${row.id}, 'state', 'Vertrag angelegt', ${ctx.actor})`
+  await db`select log_event('vertrag', ${row.id}, 'state', 'Vertrag angelegt', ${ctx.actor})`
   return {
     recordId: row.id,
     text: `Vertrag ${row.nummer} angelegt.`,
@@ -276,8 +288,9 @@ export async function darlehenAnlegen(
     notiz?: string
   },
   ctx: AktionsKontext,
+  db: Db = sql,
 ): Promise<AktionsErgebnis> {
-  const [row] = await sql<{ id: string; nummer: string }[]>`
+  const [row] = await db<{ id: string; nummer: string }[]>`
     insert into darlehen (nummer, name, partner_id, betrag, zinssatz_pct, art,
                           auszahlung_am, laufzeit_monate, tilgungsfrei_monate,
                           zahltag, bankkonto_id, notiz)
@@ -285,7 +298,7 @@ export async function darlehenAnlegen(
             ${p.zinssatz_pct}, ${p.art}, ${p.auszahlung_am}, ${p.laufzeit_monate},
             ${p.tilgungsfrei_monate}, ${p.zahltag}, ${p.bankkonto_id ?? null}, ${p.notiz ?? null})
     returning id, nummer`
-  await sql`select darlehen_raten_generieren(${row.id}, ${ctx.actor})`
+  await db`select darlehen_raten_generieren(${row.id}, ${ctx.actor})`
   return {
     recordId: row.id,
     text: `Darlehen ${row.nummer} angelegt, Tilgungsplan erzeugt.`,
@@ -323,8 +336,9 @@ export async function steuerErfassen(
     notiz?: string
   },
   _ctx: AktionsKontext,
+  db: Db = sql,
 ): Promise<AktionsErgebnis> {
-  const [row] = await sql<{ id: string }[]>`
+  const [row] = await db<{ id: string }[]>`
     insert into steuerzahlungen (art, zeitraum_von, zeitraum_bis, bezeichnung,
                                  betrag, faellig_am, notiz)
     values (${p.art}, ${p.zeitraum_von}, ${p.zeitraum_bis}, ${p.bezeichnung},
@@ -370,8 +384,9 @@ export async function vertragZahlen(
 export async function planSetzen(
   p: { monat: string; szenario: 'best' | 'base' | 'worst'; umsatz_netto: number },
   ctx: AktionsKontext,
+  db: Db = sql,
 ): Promise<AktionsErgebnis> {
-  await sql`select plan_setzen(${p.monat}, ${p.szenario}, ${p.umsatz_netto}, ${ctx.actor})`
+  await db`select plan_setzen(${p.monat}, ${p.szenario}, ${p.umsatz_netto}, ${ctx.actor})`
   return {
     text: `Planumsatz ${p.monat.slice(0, 7)} (${p.szenario}) gesetzt.`,
     link: '/finanzen/plan',

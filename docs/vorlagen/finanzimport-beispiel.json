@@ -1,0 +1,81 @@
+{
+  "format": "krnl-finanzimport",
+  "version": 1,
+  "titel": "Beispiel: Finanz-Grunddaten",
+  "stand": "2026-11-30",
+  "zeilen": [
+    {
+      "schluessel": "konto-bank",
+      "art": "konto",
+      "herkunft": "offen",
+      "hinweis": "Kontostand vom Kontoauszug eintragen — ohne ihn beginnt die Prognose bei null.",
+      "daten": { "name": "Geschäftskonto", "saldo": null, "stichtag": "2026-11-30" }
+    },
+    {
+      "schluessel": "vertrag-miete",
+      "art": "vertrag",
+      "herkunft": "angabe",
+      "quelle": "Mietvertrag",
+      "daten": {
+        "name": "Miete Halle",
+        "kategorie": "miete",
+        "betrag": 1380,
+        "intervall": "monatlich",
+        "zahltag": 1,
+        "beginn": "2026-12-01",
+        "kuendigungsfrist_monate": 3
+      }
+    },
+    {
+      "schluessel": "vertrag-newsletter",
+      "art": "vertrag",
+      "herkunft": "offen",
+      "hinweis": "Preis richtet sich nach der Kontaktzahl — Betrag aus der letzten Rechnung eintragen.",
+      "daten": { "name": "Newsletter-Dienst", "kategorie": "lizenzen", "betrag": null, "beginn": "2026-12-01" }
+    },
+    {
+      "schluessel": "darlehen-waren",
+      "art": "darlehen",
+      "herkunft": "schaetzung",
+      "hinweis": "Zins und Laufzeit laut Darlehensvertrag prüfen — die Rate unter den Feldern muss zur Bank passen.",
+      "daten": {
+        "name": "Warendarlehen",
+        "stand": "laufend",
+        "betrag": 70000,
+        "zinssatz_pct": 6,
+        "laufzeit_monate": 28,
+        "tilgung": "annuitaet",
+        "auszahlung_am": "2026-09-15",
+        "zahltag": 1,
+        "raten_bezahlt_bis": "2026-11-30"
+      }
+    },
+    {
+      "schluessel": "steuer-gewst",
+      "art": "steuer",
+      "herkunft": "angabe",
+      "daten": {
+        "steuerart": "gewst",
+        "bezeichnung": "Gewerbesteuer Nachzahlung 2025",
+        "betrag": 11000,
+        "faellig_am": "2027-05-15",
+        "zeitraum_von": "2025-01-01",
+        "zeitraum_bis": "2025-12-31"
+      }
+    },
+    {
+      "schluessel": "plan-basis",
+      "art": "plan",
+      "herkunft": "angabe",
+      "quelle": "Absatzplan",
+      "daten": { "szenario": "base", "von": "2026-12", "bis": "2027-11", "umsatz_netto": 25210.08 }
+    },
+    {
+      "schluessel": "parameter-wareneinsatz",
+      "art": "parameter",
+      "herkunft": "rechnung",
+      "hinweis": "Einstand geteilt durch Nettopreis, gewichtet nach Planumsatz.",
+      "daten": { "name": "wareneinsatz_pct", "wert": 56 }
+    }
+  ]
+}

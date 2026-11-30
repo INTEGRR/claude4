@@ -353,6 +353,7 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
               { href: '/finanzen/vertraege', label: 'Verträge', count: counts.kuendigungen },
               { href: '/finanzen/darlehen', label: 'Darlehen' },
               { href: '/finanzen/steuern', label: 'Steuern' },
+              { href: '/finanzen/import', label: 'Import' },
             ]
           : []),
       ],

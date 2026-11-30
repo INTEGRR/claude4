@@ -15,6 +15,7 @@ import * as einstellungen from './registry/einstellungen-ausfuehren.ts'
 import * as fehler from './registry/fehler-ausfuehren.ts'
 import * as fertigung from './registry/fertigung-ausfuehren.ts'
 import * as finanzen from './registry/finanzen-ausfuehren.ts'
+import { importZeileUebernehmen } from './registry/finanzen-import-ausfuehren.ts'
 import * as integrationen from './registry/integrationen-ausfuehren.ts'
 import * as kontakte from './registry/kontakte-ausfuehren.ts'
 import * as lager from './registry/lager-ausfuehren.ts'
@@ -257,6 +258,7 @@ export const AUSFUEHRUNG = {
   'finanzen.ust_vorschlag_uebernehmen': finanzen.ustVorschlagUebernehmen,
   'finanzen.plan_setzen': finanzen.planSetzen,
   'finanzen.plan_vorschlag_uebernehmen': finanzen.planVorschlagUebernehmen,
+  'finanzen.import_zeile_uebernehmen': importZeileUebernehmen,
   'kontakte.partner_anlegen': kontakte.partnerAnlegen,
   'kontakte.partner_aendern': kontakte.partnerAendern,
   'kontakte.unterkontakt_anlegen': kontakte.unterkontaktAnlegen,

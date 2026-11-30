@@ -2508,3 +2508,24 @@ label.field > span.auswahl {
 .bedingung-werte .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 400; margin: 0; }
 .bedingung-neu { margin-top: 8px; }
 .bedingung-neu > summary { cursor: pointer; color: var(--text-muted); margin-bottom: 8px; }
+
+/* Finanz-Import (2026-11-30): Prüfliste — eine Karte je Zeile, übernommen wird einzeln. */
+.import { display: grid; gap: 20px; }
+.import-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.import-kopf-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.import-schalter { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.import-gruppe { display: grid; gap: 10px; }
+.import-gruppe > h2 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 15px; }
+.import-zeile { display: grid; gap: 10px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.import-zeile > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.import-titel { flex: 1; min-width: 200px; font-size: 15px; }
+.import-zeile.uebernommen { border-color: var(--success); }
+.import-zeile.ausgelassen { opacity: 0.6; }
+.import-hinweis, .import-probe { margin: 0; max-width: 100ch; }
+.import-felder { display: grid; gap: 10px 12px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.import-felder label.field { margin-bottom: 0; }
+.import-feld.breit { grid-column: span 2; }
+.import-feld.leer input { border-color: var(--danger); }
+.import-knoepfe { display: flex; gap: 8px; }
+.import-erledigt { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+@media (max-width: 520px) { .import-feld.breit { grid-column: auto; } }

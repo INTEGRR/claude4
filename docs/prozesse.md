@@ -896,6 +896,56 @@ Art, die Funktion bleibt unverändert). Im Register führt die Quelle zum
 Beleg der Zahlung (Lieferantenrechnung, Bestellung des Zahlplans, Vertrag,
 Darlehen, Steuern).
 
+## Finanz-Import: Grunddaten Zeile für Zeile (umgesetzt, ohne Migration)
+
+Wie die Finanz-Grunddaten einer Firma in KRNL kommen, ohne vierzig Masken
+von Hand auszufüllen und ohne etwas ungesehen einzuspielen
+(Entscheidungslog 2026-11-30). Seite: **Finanzen → Import**
+(`/finanzen/import`).
+
+**Ablauf.** Importdatei wählen — gelesen wird sie im Browser, gespeichert
+wird dabei nichts. Danach steht jede Zeile einzeln zur Prüfung: Herkunft,
+Quelle und Hinweis oben, die Felder zum Ändern darunter, darunter die
+Rechenprobe (Rate eines Darlehens, Monatsbetrag eines Jahresvertrags,
+Brutto des Planumsatzes) und der Vergleich mit dem Bestand („bisher 30",
+„schon in KRNL: VT/00006"). Je Zeile **Übernehmen** oder **Auslassen**; ein
+Sammelknopf fehlt mit Absicht. Der Prüfstand liegt im Browser
+(`localStorage`), ein Neuladen wirft die Arbeit nicht weg.
+
+**Zeilenarten** (`src/modules/finanzen/import-format.ts`):
+
+| Art | Entsteht | Doppelt? |
+|---|---|---|
+| `konto` | Bankkonto, mit Betrag auch der Kontostands-Anker (Stichtag leer = heute) | Konto je Name einmal; ein neuer Stand überschreibt |
+| `vertrag` | Fixkosten-Vertrag wie „Vertrag anlegen" | je Name einmal (beendete zählen nicht) |
+| `darlehen` | Darlehen mit Tilgungsplan; `stand: geplant` oder `laufend` | je Name einmal |
+| `steuer` | Steuertermin | je Art und Zeitraum einmal |
+| `plan` | Planumsatz netto für jeden Monat `von`–`bis` eines Szenarios (höchstens 36) | überschreibt, gilt danach als Handeingabe |
+| `parameter` | eine Stellschraube der Prognose | überschreibt nur diese eine |
+
+**Laufendes Darlehen.** `stand: laufend` übernimmt ein Darlehen, das es
+schon gibt: Raten bis `raten_bezahlt_bis` gelten als bezahlt, **ohne**
+Eintrag im Zahlungsregister — Auszahlung und alte Raten lägen sonst als
+Zahlungen vor dem Kontostands-Anker und verfälschten den Kassenstand. Ist
+die Restlaufzeit unbekannt, trägt man die Restschuld von heute als Betrag
+und die restlichen Monate als Laufzeit ein. `stand: geplant` ist der
+Normalfall der Einzelseite: die Auszahlung zählt als Zufluss der Prognose.
+
+**Datei.** JSON, Format `krnl-finanzimport`, Version 1; Beispiel mit jeder
+Zeilenart: `docs/vorlagen/finanzimport-beispiel.json` (ein Wächter-Test
+hält es lesbar). Jede Zeile hat `schluessel` (stabil, daran hängt der
+Prüfstand), `art`, `herkunft` (`angabe` | `rechnung` | `schaetzung` |
+`offen`), optional `quelle` und `hinweis`, und `daten` mit den Feldern der
+Art. Werte dürfen fehlen (`null`) — eine offene Zeile wird in der Prüfliste
+ausgefüllt. Streng ist erst die Zeile, die übernommen wird: dieselben
+Regeln wie die Einzelaktionen, geprüft im Browser und noch einmal im
+Torwächter.
+
+**Aktion.** `finanzen.import_zeile_uebernehmen` (frei, prozessfrei, nur
+Administratoren): eine Zeile, eine Transaktion, ein Eintrag im
+Aktionsverlauf. Angelegt wird über die Funktionen der Einzelaktionen
+(`finanzen-ausfuehren.ts` nimmt dafür wahlweise eine Transaktion entgegen).
+
 ## Sprachmodus /sprechen: Echtzeit-Gespräch mit Sammel-Transaktion (0062, umgesetzt)
 
 Freisprech-Dialog wie mit einem Gaming-Assistenten — „Ich zähle 788 Switches

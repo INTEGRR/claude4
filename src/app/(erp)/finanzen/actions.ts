@@ -73,3 +73,8 @@ export async function planZeileSetzen(formData: FormData): Promise<ActionResult>
 export async function planVorschlaegeAktualisieren(): Promise<ActionResult> {
   return serverAktion('finanzen.plan_vorschlag_uebernehmen', { parameter: {} })
 }
+
+/** Finanz-Import: eine geprüfte Zeile — die Prüfung der Felder macht der Torwächter. */
+export async function importZeileUebernehmen(zeile: unknown): Promise<ActionResult> {
+  return serverAktion('finanzen.import_zeile_uebernehmen', { parameter: { zeile } })
+}
