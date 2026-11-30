@@ -1,5 +1,15 @@
 import { sql } from '@/db/client'
-import { type Fenster, type TeilRoh, type TeilZeile, abverkaufRang, anteile } from './abverkauf-logik.ts'
+import {
+  type Fenster,
+  type Rechnung,
+  type TeilRoh,
+  type TeilZeile,
+  LIVE,
+  abverkaufRang,
+  anteile,
+  fensterSpanne,
+  istRueckblick,
+} from './abverkauf-logik.ts'
 
 /**
  * Abverkauf (0144): der Live-Stand für das Command Center. Nur lesend.
@@ -7,6 +17,12 @@ import { type Fenster, type TeilRoh, type TeilZeile, abverkaufRang, anteile } fr
  * Bestellungen (und Lieferungen von Lagerartikeln) — also genau das, was
  * die Stücklisten je bestellter Variante wirklich ziehen. Bestand ist
  * shop_frei(): dieselbe Zahl, mit der die Shop-Verfügbarkeit rechnet.
+ *
+ * Rückblick (Entscheidungslog 2026-11-30): Fenster ab 7 Tagen rechnen Tempo
+ * und Reichweite aus dem Schnitt des Fensters statt aus den letzten Minuten.
+ * Gezählt wird weiter nach Bestelldatum — also auch, was bestellt, aber noch
+ * nicht gebaut ist. Alt-Artikel (Nummer vorn im Namen, nicht mehr in einer
+ * Stückliste) zählen bei dem Teil mit, das ihre Artikelnummer trägt.
  */
 export interface AbverkaufStand {
   stand: string
@@ -17,10 +33,19 @@ export interface AbverkaufStand {
   bestellungen: number
   /** Verkaufte Tastaturen im Zeitfenster. */
   stueck: number
-  /** Tastaturen je Stunde (letzte 15 Minuten, hochgerechnet). */
+  /** Live: Tastaturen je Stunde (letzte 15 Minuten, hochgerechnet). Rückblick: Tastaturen je Woche im Schnitt. */
   tempo: number
-  /** Verkaufte Tastaturen je 5 Minuten, die letzten 60 Minuten (ältester zuerst). */
+  /**
+   * Verkaufte Tastaturen je Zeitscheibe, ältester zuerst. Live: je 5 Minuten,
+   * die letzten 60 Minuten. Rückblick: je Tag (7 Tage) bzw. je Woche.
+   */
   verlauf: number[]
+  verlaufEinheit: '5min' | 'tag' | 'woche'
+  /**
+   * Nur im Rückblick: über so viele Tage läuft der Schnitt — und seit wann
+   * KRNL Bestellungen hat, wenn das Fenster weiter zurückreicht als die Daten.
+   */
+  rueckblick: { tage: number; seit: string | null } | null
   teile: TeilZeile[]
   artikel: { id: string; name: string; menge: number; m15: number; anteil: number }[]
   optionen: { option: string; wert: string; menge: number; anteil: number }[]
@@ -41,20 +66,25 @@ export interface AbverkaufStand {
 const n = (x: unknown) => Number(x ?? 0)
 
 export async function abverkaufStand(fenster: Fenster, projekt: string | null): Promise<AbverkaufStand> {
-  const start = sql`case ${fenster}::text
-      when 'heute' then date_trunc('day', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin'
-      else now() - make_interval(mins => ${fenster === 'heute' ? 0 : Number(fenster)}) end`
+  const spanne = fensterSpanne(fenster)
+  const start = spanne === null
+    ? sql`(date_trunc('day', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin')`
+    : sql`(now() - make_interval(months => ${spanne.monate}, days => ${spanne.tage}, mins => ${spanne.minuten}))`
+  const lang = istRueckblick(fenster)
+  // Verlauf: live zwölf Fünf-Minuten-Scheiben; im Rückblick Tage (7 Tage) oder Wochen über das ganze Fenster.
+  const scheibe = lang ? (fenster === '7t' ? 86400 : 7 * 86400) : 300
+  const verlaufAb = lang ? start : sql`(now() - interval '60 minutes')`
   // Verkaufbare, gefertigte Produkte — der Kreis, um den es am Release-Tag geht.
   const tastaturen = sql`
     select pt.id from product_templates pt
     where pt.active and pt.can_be_sold and pt.route_manufacture
       and (${projekt}::text is null or pt.projekt = ${projekt})`
 
-  const [teile, artikel, optionen, [kopf], verlauf, auflagen, projekte, [modus]] = await Promise.all([
+  const [teile, artikel, optionen, [kopf], verlauf, auflagen, projekte, [modus], [zeit]] = await Promise.all([
     sql<
       {
         id: string; name: string; sku: string | null; je: number; artikel: number; frei: number; nutzbar: number
-        gesperrt: boolean; fehlt: number; fenster: number; m15: number; m60: number
+        gesperrt: boolean; fehlt: number; fenster: number; m15: number; m60: number; alt: number
       }[]
     >`
       with teile as (
@@ -91,6 +121,19 @@ export async function abverkaufStand(fenster: Fenster, projekt: string | null): 
                coalesce(sum(qty) filter (where order_date >= now() - interval '60 minutes'), 0)::float as m60
         from bewegt group by 1
       ),
+      -- Alt-Artikel: steht in keiner Stückliste mehr, trägt aber die Artikelnummer eines Teils
+      -- (im Feld oder vorn im Namen: „[SW-CH-LSR-001] …") — seine Nachfrage zählt bei diesem Teil.
+      altartikel as (
+        select t.vid, sum(nf.fenster)::float as fenster
+        from teile t
+        join product_variants tv on tv.id = t.vid and nullif(tv.sku, '') is not null
+        join nachfrage nf on nf.vid not in (select vid from teile)
+        join product_variants av on av.id = nf.vid
+        join product_templates avt on avt.id = av.template_id
+        where coalesce(nullif(av.sku, ''),
+                       substring(coalesce(nullif(av.display_name, ''), avt.name) from '^\\s*\\[([^\\]]+)\\]')) = tv.sku
+        group by 1
+      ),
       offen as (
         select m.variant_id as vid, sum(m.qty - m.reserved_qty)::float as fehlt
         from stock_moves m
@@ -110,11 +153,14 @@ export async function abverkaufStand(fenster: Fenster, projekt: string | null): 
              free_to_use(pv.id)::float as frei, shop_frei(pv.id)::float as nutzbar,
              pv.shop_zurueckhalten as gesperrt,
              coalesce(o.fehlt, 0) as fehlt,
-             coalesce(nf.fenster, 0) as fenster, coalesce(nf.m15, 0) as m15, coalesce(nf.m60, 0) as m60
+             coalesce(nf.fenster, 0) + coalesce(aa.fenster, 0) as fenster,
+             coalesce(nf.m15, 0) as m15, coalesce(nf.m60, 0) as m60,
+             coalesce(aa.fenster, 0) as alt
       from teile t
       join product_variants pv on pv.id = t.vid and pv.active
       join product_templates pt on pt.id = pv.template_id
       left join nachfrage nf on nf.vid = t.vid
+      left join altartikel aa on aa.vid = t.vid
       left join offen o on o.vid = t.vid`,
     sql<{ id: string; name: string; menge: number; m15: number }[]>`
       select pt.id, pt.name,
@@ -154,11 +200,11 @@ export async function abverkaufStand(fenster: Fenster, projekt: string | null): 
       where pv.template_id in (${tastaturen})
         and so.order_date >= least(${start}, now() - interval '15 minutes')`,
     sql<{ stufe: number; menge: number }[]>`
-      select floor(extract(epoch from (now() - so.order_date)) / 300)::int as stufe, sum(sol.qty)::float as menge
+      select floor(extract(epoch from (now() - so.order_date)) / ${scheibe})::int as stufe, sum(sol.qty)::float as menge
       from sales_order_lines sol
       join sales_orders so on so.id = sol.order_id and so.state = 'sale' and not so.historisch
       join product_variants pv on pv.id = sol.variant_id
-      where pv.template_id in (${tastaturen}) and so.order_date >= now() - interval '60 minutes'
+      where pv.template_id in (${tastaturen}) and so.order_date >= ${verlaufAb}
       group by 1`,
     sql<
       {
@@ -184,14 +230,25 @@ export async function abverkaufStand(fenster: Fenster, projekt: string | null): 
       where pt.active and pt.can_be_sold and pt.route_manufacture and pt.projekt is not null
       order by 1`,
     sql<{ modus: string | null }[]>`select value->>'modus' as modus from settings where key = 'shopify'`,
+    // Länge des Fensters und der Tage mit Daten: der Schnitt rechnet nie über Tage, an denen KRNL noch keine Bestellung hatte.
+    sql<{ fenster_tage: number; daten_tage: number; seit: Date | null }[]>`
+      select extract(epoch from (now() - ${start}))::float / 86400 as fenster_tage,
+             extract(epoch from (now() - greatest(${start}, e.erste)))::float / 86400 as daten_tage,
+             case when e.erste > ${start} then e.erste end as seit
+      from (select min(order_date) as erste from sales_orders where state = 'sale' and not historisch) e`,
   ])
 
   const roh: TeilRoh[] = teile.map((t) => ({
     id: t.id, name: t.name, sku: t.sku, je: n(t.je), artikel: t.artikel, frei: n(t.frei), nutzbar: n(t.nutzbar),
-    gesperrt: t.gesperrt, fehlt: n(t.fehlt), fenster: n(t.fenster), m15: n(t.m15), m60: n(t.m60),
+    gesperrt: t.gesperrt, fehlt: n(t.fehlt), fenster: n(t.fenster), m15: n(t.m15), m60: n(t.m60), alt: n(t.alt),
   }))
-  const balken = new Array<number>(12).fill(0)
-  for (const v of verlauf) if (v.stufe >= 0 && v.stufe < 12) balken[11 - v.stufe] = n(v.menge)
+  const tage = Math.max(1, n(zeit?.daten_tage))
+  const rechnung: Rechnung = lang ? { art: 'rueckblick', tage } : LIVE
+  // Live zwölf Scheiben; im Rückblick so viele Tage bzw. Wochen, wie das Fenster lang ist.
+  const scheiben = lang ? Math.min(27, Math.max(1, Math.ceil((n(zeit?.fenster_tage) * 86400) / scheibe - 1e-9))) : 12
+  const balken = new Array<number>(scheiben).fill(0)
+  for (const v of verlauf) if (v.stufe >= 0 && v.stufe < scheiben) balken[scheiben - 1 - v.stufe] = n(v.menge)
+  const stueck = n(kopf?.stueck)
 
   return {
     stand: new Date().toISOString(),
@@ -199,10 +256,12 @@ export async function abverkaufStand(fenster: Fenster, projekt: string | null): 
     projekt,
     projekte: projekte.map((p) => p.projekt),
     bestellungen: kopf?.bestellungen ?? 0,
-    stueck: n(kopf?.stueck),
-    tempo: n(kopf?.m15) * 4,
+    stueck,
+    tempo: lang ? Math.round((stueck / tage) * 7 * 10) / 10 : n(kopf?.m15) * 4,
     verlauf: balken,
-    teile: abverkaufRang(roh),
+    verlaufEinheit: lang ? (fenster === '7t' ? 'tag' : 'woche') : '5min',
+    rueckblick: lang ? { tage: Math.round(tage * 10) / 10, seit: zeit?.seit ? new Date(zeit.seit).toISOString() : null } : null,
+    teile: abverkaufRang(roh, rechnung),
     artikel: anteile(artikel.map((a) => ({ id: a.id, name: a.name, menge: n(a.menge), m15: n(a.m15) }))),
     optionen: anteile(optionen.map((o) => ({ option: o.option, wert: o.wert, menge: n(o.menge) }))),
     auflagen: auflagen.map((a) => ({

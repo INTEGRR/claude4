@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type ActionResult, isActionError } from '@/modules/shared/action'
 import type { AbverkaufStand } from '@/modules/verkauf/abverkauf'
-import { FENSTER, type Fenster, type TeilZeile, dauerText } from '@/modules/verkauf/abverkauf-logik'
+import { FENSTER, type Fenster, type TeilZeile, dauerText, istRueckblick, reichweiteText } from '@/modules/verkauf/abverkauf-logik'
 import { Zahl, useAenderungen } from './montage-brett'
 
 /**
@@ -12,29 +12,37 @@ import { Zahl, useAenderungen } from './montage-brett'
  * der Teile — ganz oben steht, was als Nächstes ausgeht. Jede Zeile hat den
  * Knopf „Ausverkauft setzen": das Teil zählt dann für den Shop als 0, und
  * damit alles, was es in der Stückliste hat.
+ *
+ * Rückblick (Entscheidungslog 2026-11-30): mit einem Fenster ab 7 Tagen
+ * zeigt dasselbe Brett den Schnitt je Woche und die Reichweite in Tagen,
+ * Wochen, Monaten — und fragt nur noch alle 30 Sekunden nach.
  */
 
 const TAKT_MS = 4000
+const TAKT_RUECKBLICK_MS = 30000
 /** So viele Plätze zeigt das Ranking, bevor „alle zeigen" nötig wird. */
 const PLAETZE = 10
 
-function prognose(t: TeilZeile): string {
+function prognose(t: TeilZeile, lang: boolean): string {
   if (t.zustand === 'gesperrt') return 'von Hand ausverkauft gesetzt'
   if (t.zustand === 'ueberverkauft') return `überverkauft um ${t.fehlt.toLocaleString('de-DE')}`
   if (t.zustand === 'leer') return 'ausverkauft'
-  if (t.minuten === null) return 'kein Abverkauf'
-  return `leer in ${dauerText(t.minuten)}`
+  if (t.minuten === null) return lang ? 'kein Verbrauch im Zeitraum' : 'kein Abverkauf'
+  return lang ? `reicht ${reichweiteText(t.minuten)}` : `leer in ${dauerText(t.minuten)}`
 }
 
 function Zeile({
   t,
   puls,
   darf,
+  lang,
   schalten,
 }: {
   t: TeilZeile
   puls?: 'mehr' | 'weniger'
   darf: boolean
+  /** Rückblick: Schnitt je Woche und Reichweite statt Tempo je Stunde. */
+  lang: boolean
   schalten: (t: TeilZeile, sperren: boolean) => Promise<string | null>
 }) {
   const [frage, setFrage] = useState(false)
@@ -55,6 +63,7 @@ function Zeile({
       <div className="abv-teil">
         <span className="abv-name" title={t.name}>{t.name}</span>
         <span className="abv-neben">
+          {lang && <>{t.frei.toLocaleString('de-DE')} Stück frei · </>}
           in {t.artikel.toLocaleString('de-DE')} {t.artikel === 1 ? 'Produkt' : 'Produkten'}
           {t.je !== 1 && <> · {t.je.toLocaleString('de-DE')} je Tastatur</>}
           {t.sku && <> · {t.sku}</>}
@@ -69,9 +78,15 @@ function Zeile({
       </div>
       <div className="abv-tempo">
         <span><strong>{t.verkauft.toLocaleString('de-DE')}</strong> verkauft</span>
-        <span>{t.tempo > 0 ? <><strong>{t.tempo.toLocaleString('de-DE')}</strong> je Std</> : 'kein Tempo'}</span>
+        <span>{t.tempo > 0 ? <><strong>{t.tempo.toLocaleString('de-DE')}</strong> {lang ? 'je Woche' : 'je Std'}</> : 'kein Tempo'}</span>
+        {/* Stück des Teils — bei einem Stück je Tastatur wäre es dieselbe Zahl wie „verkauft". */}
+        {lang && t.stueck > 0 && (t.je !== 1 || t.alt > 0) && (
+          <span title={t.alt > 0 ? `davon ${t.alt.toLocaleString('de-DE')} über Alt-Artikel derselben Artikelnummer` : undefined}>
+            <strong>{t.stueck.toLocaleString('de-DE')}</strong> Stück{t.alt > 0 ? ' (mit Alt-Artikel)' : ''}
+          </span>
+        )}
       </div>
-      <div className="abv-prognose" role="status">{prognose(t)}</div>
+      <div className="abv-prognose" role="status">{prognose(t, lang)}</div>
       {darf && (
         <div className="abv-knopf">
           {frage ? (
@@ -132,7 +147,7 @@ export function AbverkaufBrett({
 
   useEffect(() => {
     void laden()
-    const takt = setInterval(() => { if (!document.hidden) void laden() }, TAKT_MS)
+    const takt = setInterval(() => { if (!document.hidden) void laden() }, istRueckblick(fenster) ? TAKT_RUECKBLICK_MS : TAKT_MS)
     const sichtbar = () => { if (!document.hidden) void laden() }
     document.addEventListener('visibilitychange', sichtbar)
     // Auswahl in der Adresse halten — ein Neuladen zeigt dieselbe Sicht.
@@ -165,7 +180,11 @@ export function AbverkaufBrett({
   const werte = new Map<string, number>(stand.teile.map((t) => [t.id, t.reicht]))
   werte.set('#stueck', stand.stueck).set('#bestellungen', stand.bestellungen)
   const puls = useAenderungen(werte)
-  const veraltet = fehler !== null || alter > 20
+  // Rückblick: der Schnitt je Woche; „seit" steht, wenn das Fenster weiter zurückreicht als die Bestellungen in KRNL.
+  const lang = stand.rueckblick != null
+  const seit = stand.rueckblick?.seit ? new Date(stand.rueckblick.seit).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : null
+  const tageText = stand.rueckblick ? `${Math.round(stand.rueckblick.tage).toLocaleString('de-DE')} ${Math.round(stand.rueckblick.tage) === 1 ? 'Tag' : 'Tage'}` : ''
+  const veraltet = fehler !== null || alter > (lang ? 90 : 20)
 
   const rang = stand.teile.filter((t) => t.rang !== null)
   const leer = stand.teile.filter((t) => t.zustand === 'leer')
@@ -178,8 +197,16 @@ export function AbverkaufBrett({
   return (
     <div ref={brett} className="montage-brett abv-brett">
       <div className="abv-leiste">
-        <div className="abv-wahl" role="group" aria-label="Zeitfenster">
-          {FENSTER.map((f) => (
+        <div className="abv-wahl" role="group" aria-label="Zeitfenster live">
+          {FENSTER.filter((f) => !f.rueckblick).map((f) => (
+            <button key={f.wert} type="button" className="small" aria-pressed={fenster === f.wert} onClick={() => setFenster(f.wert)}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <div className="abv-wahl" role="group" aria-label="Rückblick">
+          <span className="abv-klein abv-wahl-titel">Rückblick</span>
+          {FENSTER.filter((f) => f.rueckblick).map((f) => (
             <button key={f.wert} type="button" className="small" aria-pressed={fenster === f.wert} onClick={() => setFenster(f.wert)}>
               {f.label}
             </button>
@@ -221,15 +248,19 @@ export function AbverkaufBrett({
           <Zahl wert={stand.stueck} />
           <span className="montage-kopf-neben">
             in {stand.bestellungen.toLocaleString('de-DE')} {stand.bestellungen === 1 ? 'Bestellung' : 'Bestellungen'}
+            {seit && <> · Bestellungen in KRNL seit {seit}</>}
           </span>
         </div>
         <div className="montage-gesamt">
-          <span className="montage-kopf-titel">Tempo · letzte 15 Min</span>
+          <span className="montage-kopf-titel">{lang ? `Schnitt · ${tageText}` : 'Tempo · letzte 15 Min'}</span>
           <Zahl wert={Math.round(stand.tempo)} />
-          <span className="montage-kopf-neben">Tastaturen je Stunde</span>
-          <span className="abv-verlauf" aria-label="Verkäufe je 5 Minuten, letzte Stunde">
+          <span className="montage-kopf-neben">{lang ? 'Tastaturen je Woche' : 'Tastaturen je Stunde'}</span>
+          <span
+            className={`abv-verlauf${lang ? ' lang' : ''}`}
+            aria-label={stand.verlaufEinheit === 'woche' ? 'Verkäufe je Woche, älteste links' : stand.verlaufEinheit === 'tag' ? 'Verkäufe je Tag, älteste links' : 'Verkäufe je 5 Minuten, letzte Stunde'}
+          >
             {stand.verlauf.map((v, i) => (
-              // Feste Reihenfolge: zwölf Zeitscheiben, älteste links.
+              // Feste Reihenfolge: Zeitscheiben, älteste links.
               // eslint-disable-next-line react/no-array-index-key
               <span key={i} style={{ height: `${Math.max(6, (v / maxVerlauf) * 100)}%` }} className={v > 0 ? 'an' : undefined} title={`${v} Stück`} />
             ))}
@@ -243,13 +274,13 @@ export function AbverkaufBrett({
               <span className="montage-kopf-neben">
                 {naechster.zustand === 'ueberverkauft'
                   ? `überverkauft um ${naechster.fehlt.toLocaleString('de-DE')}`
-                  : `reicht für ${naechster.reicht.toLocaleString('de-DE')} · ${prognose(naechster)}`}
+                  : `reicht für ${naechster.reicht.toLocaleString('de-DE')} · ${prognose(naechster, lang)}`}
               </span>
             </>
           ) : (
             <>
               <span className="abv-naechster-name ruhig">nichts in Sicht</span>
-              <span className="montage-kopf-neben">kein Teil läuft bei diesem Tempo leer</span>
+              <span className="montage-kopf-neben">{lang ? 'kein Teil mit Verbrauch im Zeitraum' : 'kein Teil läuft bei diesem Tempo leer'}</span>
             </>
           )}
         </div>
@@ -259,14 +290,17 @@ export function AbverkaufBrett({
         <section className="abv-karte">
           <header>
             <h2>Was zuerst ausgeht</h2>
-            <span className="abv-klein">Reichweite in Tastaturen · oben steht, was am schnellsten auf 0 läuft</span>
+            <span className="abv-klein">
+              Reichweite in Tastaturen · oben steht, was am schnellsten auf 0 läuft
+              {lang && <> · gerechnet mit dem Schnitt über {tageText} (bestellt, auch wenn noch nicht gebaut)</>}
+            </span>
           </header>
           {rang.length === 0 ? (
             <p className="montage-leer">Kein Teil mit Bestand — nichts läuft gerade ab.</p>
           ) : (
             <ol className="abv-liste">
               {sichtbar.map((t) => (
-                <Zeile key={t.id} t={t} puls={puls.get(t.id)} darf={darf} schalten={schalten} />
+                <Zeile key={t.id} t={t} puls={puls.get(t.id)} darf={darf} lang={lang} schalten={schalten} />
               ))}
             </ol>
           )}
@@ -279,7 +313,7 @@ export function AbverkaufBrett({
             <>
               <h3>Von Hand ausverkauft gesetzt</h3>
               <ol className="abv-liste">
-                {gesperrt.map((t) => <Zeile key={t.id} t={t} darf={darf} schalten={schalten} />)}
+                {gesperrt.map((t) => <Zeile key={t.id} t={t} darf={darf} lang={lang} schalten={schalten} />)}
               </ol>
             </>
           )}
@@ -287,7 +321,7 @@ export function AbverkaufBrett({
             <details className="abv-leer">
               <summary>Schon ausverkauft ({leer.length})</summary>
               <ol className="abv-liste">
-                {leer.map((t) => <Zeile key={t.id} t={t} darf={darf} schalten={schalten} />)}
+                {leer.map((t) => <Zeile key={t.id} t={t} darf={darf} lang={lang} schalten={schalten} />)}
               </ol>
             </details>
           )}

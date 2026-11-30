@@ -9,6 +9,35 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-30 — Abverkauf mit Rückblick: Verbrauch und Reichweite über Wochen und Monate
+
+Der Abverkauf kannte nur den Release-Tag (15 Minuten bis heute). Für den
+Einkauf fehlte die Antwort auf „wie viele Switches haben wir in den letzten
+Monaten verbraucht, wie lange reicht der Bestand" — sie kam bisher nur per
+Abfrage. Der Umsatzplan je Produkt beantwortet das nicht: sein Ist zählt
+verkaufte Artikel, nicht die Teile der Stückliste.
+
+- **Dasselbe Brett, längere Fenster:** 7 Tage, 4 Wochen, 2, 3, 6 Monate.
+  Kein zweiter Bericht — dieselben Teile, dieselbe Reihenfolge („was zuerst
+  ausgeht"), dieselbe Bestandszahl (`shop_frei()`).
+- **Im Rückblick rechnet der Schnitt, nicht der Moment:** Tempo je Woche
+  über die Tage des Fensters, Reichweite in Tagen/Wochen/Monaten; kritisch
+  unter zwei, knapp unter acht Wochen (feste Werte, bis es gepflegte
+  Lieferzeiten gibt).
+- **Nachfrage bleibt „bestellt im Fenster"** (Bestelldatum), nicht „gebaut
+  im Fenster": so passt sie zum freien Bestand, der ebenfalls mit der
+  Bestellung sinkt, und Live und Rückblick zählen gleich.
+- **Der Schnitt läuft nie über Tage ohne Daten:** reicht das Fenster vor die
+  erste Bestellung in KRNL, wird ab dieser gerechnet und das Datum genannt.
+  Sonst wäre der Verbrauch je Woche zu niedrig und die Reichweite zu lang.
+- **Alt-Artikel zählen beim Teil mit derselben Artikelnummer mit** (Nummer
+  im Feld oder vorn im Namen). Beim Umzug aus Odoo wurden Teile neu
+  angelegt; ohne diese Regel fehlte der Verbrauch vor dem Wechsel (Silent
+  Red: 2.411 von 6.728 Stück in zwei Monaten). Die Zeile kennzeichnet es.
+- Nur lesend, keine Migration. Doku: [module/verkauf.md](module/verkauf.md)
+  (Abverkauf, Rückblick); Tests: `tests/abverkauf.test.ts`,
+  `tests/prozesse/abverkauf.test.ts`.
+
 ## 2026-11-30 — Montage-Zählliste: Strichliste zum Ausdrucken, gezählt nach Teilen
 
 Die Montage baut Units vor und zählt auf Papier mit. Die Montage-Übersicht

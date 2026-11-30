@@ -235,3 +235,82 @@ describe('Nummerierte Auflage: Nummern in Bestellreihenfolge', () => {
     assert.equal(n, 0)
   })
 })
+
+describe('Abverkauf: Rückblick über Wochen und Monate (2026-11-30)', () => {
+  const schwarz = (s: Awaited<ReturnType<typeof abverkaufStand>>) => s.artikel.find((a) => a.name === 'TEST 1800 Schwarz')?.menge ?? 0
+
+  test('das Fenster zählt nach Bestelldatum; Tempo ist der Schnitt je Woche', async () => {
+    const vorher = await abverkaufStand('28t', 'TEST 1800')
+    assert.equal(vorher.stueck, (await abverkaufStand('heute', 'TEST 1800')).stueck, 'bisher ist alles von heute')
+    // Zwei Tastaturen vor zehn Tagen, eine vor vierzig.
+    await bestellen(v['Schwarz:Max'], 2, 10 * 24 * 60)
+    await bestellen(v['Schwarz:Max'], 1, 40 * 24 * 60)
+
+    const [t7, t28, m2] = [await abverkaufStand('7t', 'TEST 1800'), await abverkaufStand('28t', 'TEST 1800'), await abverkaufStand('2m', 'TEST 1800')]
+    assert.deepEqual([t7.stueck, t28.stueck, m2.stueck], [vorher.stueck, vorher.stueck + 2, vorher.stueck + 3])
+    assert.deepEqual([schwarz(t28) - schwarz(t7), schwarz(m2) - schwarz(t28)], [2, 1])
+
+    // 4 Wochen liegen ganz in den Daten: Schnitt über 28 Tage.
+    assert.deepEqual(t28.rueckblick, { tage: 28, seit: null })
+    assert.equal(t28.tempo, Math.round((t28.stueck / 28) * 7 * 10) / 10)
+    const gehaeuse = t28.teile.find((x) => x.id === v.caseSchwarz)!
+    assert.equal(gehaeuse.verkauft, schwarz(t28), 'ein Gehäuse je Tastatur')
+    assert.equal(gehaeuse.tempo, Math.round((gehaeuse.verkauft / 28) * 7 * 10) / 10, 'je Woche, nicht je Stunde')
+    assert.equal(gehaeuse.stueck, gehaeuse.verkauft)
+    const max = t28.teile.find((x) => x.id === v.swMax)!
+    assert.equal(max.stueck, max.verkauft * 99, 'Switches in Stück')
+
+    // Live bleibt live: das Tempo je Stunde kommt weiter aus den letzten Minuten.
+    const heute = await abverkaufStand('heute', 'TEST 1800')
+    assert.deepEqual([heute.rueckblick, heute.verlaufEinheit, heute.verlauf.length], [null, '5min', 12])
+  })
+
+  test('reicht das Fenster weiter zurück als die Bestellungen, rechnet der Schnitt ab der ersten Bestellung', async () => {
+    const m3 = await abverkaufStand('3m', 'TEST 1800')
+    assert.ok(m3.rueckblick?.seit, 'sagt, seit wann es Bestellungen gibt')
+    assert.ok(Math.abs(m3.rueckblick!.tage - 40) < 0.1, `Schnitt über 40 Tage, nicht über 3 Monate (${m3.rueckblick!.tage})`)
+    assert.equal(m3.stueck, (await abverkaufStand('2m', 'TEST 1800')).stueck)
+    assert.equal(m3.tempo, Math.round((m3.stueck / m3.rueckblick!.tage) * 7 * 10) / 10)
+  })
+
+  test('Verlauf: je Tag in der 7-Tage-Sicht, sonst je Woche — ältester links', async () => {
+    const t7 = await abverkaufStand('7t', 'TEST 1800')
+    assert.deepEqual([t7.verlaufEinheit, t7.verlauf.length], ['tag', 7])
+    assert.equal(t7.verlauf[6], t7.stueck, 'alles der letzten 7 Tage ist von heute')
+    const t28 = await abverkaufStand('28t', 'TEST 1800')
+    assert.deepEqual([t28.verlaufEinheit, t28.verlauf.length], ['woche', 4])
+    assert.deepEqual([t28.verlauf[2], t28.verlauf[3]], [2, t7.stueck], 'vor zehn Tagen = vorletzte Woche')
+    const m2 = await abverkaufStand('2m', 'TEST 1800')
+    assert.equal(m2.verlauf.reduce((a, b) => a + b, 0), m2.stueck)
+  })
+
+  test('Alt-Artikel: gleiche Artikelnummer vorn im Namen zählt beim Teil mit', async () => {
+    await h.sql`update product_variants set sku = 'SW-JM-T' where id = ${v.swMax}`
+    const vorher = (await abverkaufStand('28t', 'TEST 1800')).teile.find((x) => x.id === v.swMax)!
+    assert.equal(vorher.alt, 0)
+    // Ein Alt-Artikel ohne eigene Nummer, nicht in der Stückliste — mit der Nummer vorn im Namen.
+    const [uom] = await h.sql<{ id: string }[]>`select id from uoms where name = 'Stück'`
+    const [tpl] = await h.sql<{ id: string }[]>`
+      insert into product_templates (name, uom_id, can_be_sold) values ('[SW-JM-T] Alter Jade Max', ${uom.id}, false) returning id`
+    await h.sql`select generate_variants(${tpl.id})`
+    const [alt] = await h.sql<{ id: string }[]>`select id from product_variants where template_id = ${tpl.id}`
+    // Eine frühere Bestellung hat ihn gezogen: eine Verbrauchsbuchung der Bestellung von vor zehn Tagen, auf den Alt-Artikel kopiert.
+    const [buchung] = await h.sql<{ id: string }[]>`
+      select m.id from stock_moves m
+      join manufacturing_orders mo on mo.id = m.production_id
+      join sales_orders so on so.id = mo.sales_order_id
+      where m.reference = 'Komponentenverbrauch' and m.variant_id = ${v.swMax}
+        and so.order_date < now() - interval '9 days' and so.order_date > now() - interval '11 days'
+      limit 1`
+    await h.sql`
+      insert into stock_moves
+      select (jsonb_populate_record(null::stock_moves,
+                to_jsonb(m) || jsonb_build_object('id', gen_random_uuid(), 'variant_id', ${alt.id}::uuid, 'reserved_qty', 0, 'qty', 99))).*
+      from stock_moves m where m.id = ${buchung.id}`
+    const nachher = (await abverkaufStand('28t', 'TEST 1800')).teile.find((x) => x.id === v.swMax)!
+    assert.deepEqual([nachher.stueck - vorher.stueck, nachher.alt], [99, 99])
+    assert.equal(nachher.verkauft, vorher.verkauft + 1)
+    // In der 7-Tage-Sicht liegt die alte Bestellung außerhalb.
+    assert.equal((await abverkaufStand('7t', 'TEST 1800')).teile.find((x) => x.id === v.swMax)!.alt, 0)
+  })
+})

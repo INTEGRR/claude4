@@ -33,7 +33,7 @@ export default async function AbverkaufPage({
     <>
       <PageHeader
         title="Abverkauf"
-        subtitle="Live: was sich verkauft, welches Teil als Nächstes ausgeht — und der Knopf, der es sofort auf ausverkauft setzt"
+        subtitle="Live: was sich verkauft, welches Teil als Nächstes ausgeht — und der Knopf, der es sofort auf ausverkauft setzt. Im Rückblick: Verbrauch und Reichweite über Wochen und Monate"
       />
       <AbverkaufBrett anfang={stand} darf={darf} teilSperren={teilSperren} />
     </>

@@ -212,8 +212,40 @@ Release-Tag. Er fragt alle vier Sekunden nach (`GET /api/abverkauf`).
 - Zeitfenster (15 Min, 1 Std, 3 Std, heute) und Shop-Projekt stehen in der
   Adresse; „Vollbild" für den Wandbildschirm.
 
+### Rückblick: 7 Tage, 4 Wochen, 2, 3 und 6 Monate (seit 2026-11-30)
+
+Neben den Live-Fenstern stehen die Rückblick-Fenster. Dasselbe Brett,
+andere Rechnung — für die Frage „wie viel haben wir verbraucht und wie
+lange reicht es":
+
+- **Gezählt wird wie live nach Bestelldatum:** was die Bestellungen des
+  Fensters an Teilen ziehen — auch, was bestellt, aber noch nicht gebaut
+  ist. (Der freie Bestand sinkt ebenfalls schon mit der Bestellung, beides
+  passt also zusammen.)
+- **Tempo ist der Schnitt je Woche** (verkauft ÷ Tage × 7) statt je Stunde;
+  „reicht …" ist die Reichweite bei diesem Schnitt in Tagen, Wochen oder
+  Monaten. Kritisch unter zwei, knapp unter acht Wochen Reichweite. Oben
+  steht weiter, was zuerst ausgeht.
+- **Je Teil auch in Stück:** „N Stück" (im Fenster bestellt) und „N Stück
+  frei" — bei Switches sind das die Zahlen für den Einkauf.
+- **Nie über Tage ohne Daten:** reicht das Fenster weiter zurück als die
+  erste Bestellung in KRNL, läuft der Schnitt ab dieser Bestellung; der
+  Kopf nennt die Tage und „Bestellungen in KRNL seit …". Importierte
+  Alt-Bestellungen (`historisch`) zählen wie im Live-Betrieb nicht — sie
+  haben keine Fertigungsaufträge und damit keinen Teilebedarf.
+- **Alt-Artikel zählen mit:** ein Artikel, der in keiner Stückliste mehr
+  steht, aber die Artikelnummer eines Teils trägt (im Feld oder vorn im
+  Namen: „[SW-CH-LSR-001] Cherry Linear Silent Red"), zählt bei diesem
+  Teil — sonst fehlte der Verbrauch aus der Zeit vor dem Artikelwechsel.
+  Die Zeile sagt „mit Alt-Artikel".
+- **Verlauf:** Balken je Tag (7 Tage) bzw. je Woche; ein Verkaufsstart ist
+  als Spitze zu sehen — der Schnitt eines Fensters mit Verkaufsstart liegt
+  über dem Alltag.
+- Der Rückblick fragt alle 30 Sekunden nach (live: alle vier).
+
 Rechenlogik: `src/modules/verkauf/abverkauf-logik.ts`, Daten:
-`src/modules/verkauf/abverkauf.ts`.
+`src/modules/verkauf/abverkauf.ts`; Tests `tests/abverkauf.test.ts`,
+`tests/prozesse/abverkauf.test.ts`.
 
 ## Nummerierte Auflage (seit 2026-11-27, Migration 0144)
 
