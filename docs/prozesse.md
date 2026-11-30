@@ -997,6 +997,45 @@ kopiert, mit Semikolon oder Doppelpunkt) füllt die Felder vor
 (`src/modules/finanzen/ek-preise.ts`); Unbekanntes und Unlesbares wird
 genannt.
 
+## Umsatzplan je Produkt (Migration 0151, umgesetzt)
+
+Der Umsatzplan lässt sich je Produkt planen — Stück im Monat mal Nettopreis
+— statt nur als Monatssumme (Entscheidungslog 2026-11-30). Seite:
+**Finanzen → Umsatzplan**, Karte „Planung je Produkt" über den Planwerten.
+
+**Planprodukte** (`planprodukte`, `planprodukt_artikel`): Name, Nettopreis
+und die Artikel, die dazu zählen (z. B. alle Farben einer Tastatur). Art
+`stueck` rechnet Menge × Preis, Art `pauschal` ist ein Nettobetrag je Monat
+für das übrige Sortiment. Ein Artikel zählt in genau einem Planprodukt.
+Ohne Preisangabe setzt die Anlage den Durchschnittspreis aus dem Ist
+(`planprodukt_ist(monate)`: bestätigte Aufträge der zugehörigen Artikel,
+Stück und Nettoumsatz je Monat).
+
+**Die Tabelle:** oben das Szenario (Worst · Basis · Best) und der
+Planumsatz im Zeitraum. Je Produkt: Preis netto, der Ist der letzten
+Monate, die Annahme je Monat für alle drei Szenarien mit „Für alle Monate",
+darunter „Schnitt aus dem Ist vorschlagen" (Basis = Schnitt der vollen
+Monate, Worst/Best über `best_aufschlag_pct`/`worst_abschlag_pct`), dann 13
+Monatsfelder für das gewählte Szenario. Gespeichert wird beim Verlassen
+eines Feldes. Die Fußzeile zeigt den Nettoumsatz je Monat — genau der Wert,
+der im Umsatzplan steht (`src/modules/finanzen/produktplan.ts`).
+
+**Aktionen** (Bereich Finanzen, frei, prozessfrei):
+`finanzen.planprodukt_anlegen`, `…_aendern` (nur die angegebenen Felder;
+das Formular schickt die Artikelliste mit einem Marker, damit Umbenennen sie
+nicht leert), `…_entfernen`, `…_mengen_setzen` (Monat oder Zeitraum, je
+Szenario; höchstens 36 Monate, nicht in der Vergangenheit).
+
+**Wirkung:** nach jeder Änderung schreibt `umsatzplan_aus_produkten` die
+Summe je Monat für alle drei Szenarien als Handwert in `umsatzplan` — für
+den laufenden und alle künftigen Monate, in denen es Produktmengen gibt.
+Hat ein Planprodukt für Worst oder Best keine eigene Menge, gilt seine
+Basis (im Feld steht sie blass) — sonst fehlte es dort ganz, und „Best"
+könnte unter „Basis" liegen. Der Cashflow
+(`finanz_prognose`) liest unverändert nur den Umsatzplan. Wer eine
+Monatssumme unten von Hand überschreibt, verliert sie mit der nächsten
+Änderung an einem Planprodukt dieses Monats.
+
 ## Sprachmodus /sprechen: Echtzeit-Gespräch mit Sammel-Transaktion (0062, umgesetzt)
 
 Freisprech-Dialog wie mit einem Gaming-Assistenten — „Ich zähle 788 Switches

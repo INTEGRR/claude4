@@ -4,7 +4,19 @@ import { ActionButton, ActionForm } from '@/components/action-button'
 import { Card, Empty, PageHeader, TableWrap } from '@/components/ui'
 import { ColumnChart } from '@/components/charts'
 import { isoDatum, money } from '@/modules/shared/format'
-import { planVorschlaegeAktualisieren, planZeileSetzen } from '../actions'
+import { Auswahl } from '@/components/auswahl'
+import { Schublade } from '@/components/schublade'
+import type { IstMonat, PlanArt, Planprodukt } from '@/modules/finanzen/produktplan'
+import {
+  planVorschlaegeAktualisieren,
+  planZeileSetzen,
+  planproduktAendern,
+  planproduktAnlegen,
+  planproduktEntfernen,
+  planproduktMengenSetzen,
+  planproduktPreisSetzen,
+} from '../actions'
+import { ProduktPlan } from './produkt-plan'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,6 +62,54 @@ export default async function PlanSeite() {
     new Date(monat).toLocaleDateString('de-DE', { month: 'short', year: '2-digit' })
   const gefuellt = zeilen.length > 0
 
+  // --- Umsatzplan je Produkt (0151) ------------------------------------------
+  const produktZeilen = await sql<
+    { id: string; name: string; art: PlanArt; preis_netto: number; artikel: string[]; artikel_ids: string[] }[]
+  >`
+    select p.id, p.name, p.art, p.preis_netto,
+           coalesce(array_agg(pt.name order by pt.name) filter (where pt.id is not null), '{}') as artikel,
+           coalesce(array_agg(pt.id::text order by pt.name) filter (where pt.id is not null), '{}') as artikel_ids
+    from planprodukte p
+    left join planprodukt_artikel pa on pa.planprodukt_id = p.id
+    left join product_templates pt on pt.id = pa.template_id
+    group by p.id
+    order by p.sequence, p.name`
+  const produktMengen = await sql<{ planprodukt_id: string; monat: string; szenario: string; menge: number }[]>`
+    select planprodukt_id, to_char(monat, 'YYYY-MM') as monat, szenario, menge
+    from planprodukt_mengen
+    where monat >= date_trunc('month', current_date)`
+  const produktIst = await sql<{ planprodukt_id: string; monat: string; stueck: number; netto: number }[]>`
+    select planprodukt_id, to_char(monat, 'YYYY-MM') as monat, stueck, netto from planprodukt_ist(3)`
+  // Artikel für die Auswahl: verkaufbare, mit dem Planprodukt, in dem sie schon zählen.
+  const artikelWahl = await sql<{ id: string; name: string; planprodukt_id: string | null }[]>`
+    select pt.id, pt.name, pa.planprodukt_id
+    from product_templates pt
+    left join planprodukt_artikel pa on pa.template_id = pt.id
+    where pt.active and pt.can_be_sold
+    order by pt.name`
+  const [spanne] = await sql<{ best: number; worst: number }[]>`
+    select finanz_einstellung('best_aufschlag_pct', 15) as best,
+           finanz_einstellung('worst_abschlag_pct', 20) as worst`
+
+  const planprodukte: (Planprodukt & { artikel_ids: string[] })[] = produktZeilen.map((p) => ({
+    id: p.id,
+    name: p.name,
+    art: p.art,
+    preis_netto: Number(p.preis_netto),
+    artikel: p.artikel,
+    artikel_ids: p.artikel_ids,
+  }))
+  const mengen: Record<string, number> = Object.fromEntries(
+    produktMengen.map((m) => [`${m.planprodukt_id}|${m.monat}|${m.szenario}`, Number(m.menge)]),
+  )
+  const istJeProdukt: Record<string, IstMonat[]> = {}
+  for (const z of produktIst) {
+    ;(istJeProdukt[z.planprodukt_id] ??= []).push({ monat: z.monat, stueck: Number(z.stueck), netto: Number(z.netto) })
+  }
+  /** Artikel, die ein Planprodukt wählen darf: freie und die eigenen. */
+  const waehlbar = (planproduktId: string | null) =>
+    artikelWahl.filter((a) => a.planprodukt_id === null || a.planprodukt_id === planproduktId)
+
   return (
     <>
       <PageHeader
@@ -81,6 +141,111 @@ export default async function PlanSeite() {
           />
         </Card>
       )}
+
+      <Card
+        title="Planung je Produkt"
+        actions={
+          <Schublade id="planprodukt-neu" knopf="+ Planprodukt" titel="Planprodukt anlegen" knopfKlasse="small">
+            <ActionForm action={planproduktAnlegen}>
+              <label className="field">
+                <span>Name</span>
+                <input name="name" required placeholder="z. B. Native 1800 HE" />
+              </label>
+              <label className="field">
+                <span>Art</span>
+                <Auswahl name="art" defaultValue="stueck">
+                  <option value="stueck">Stück × Nettopreis</option>
+                  <option value="pauschal">Betrag je Monat (übriges Sortiment)</option>
+                </Auswahl>
+              </label>
+              <label className="field">
+                <span>Artikel, die dazu zählen</span>
+                <Auswahl name="template_ids" multiple placeholder="Artikel wählen …">
+                  {waehlbar(null).map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </Auswahl>
+              </label>
+              <label className="field">
+                <span>Preis netto (leer = Schnitt aus dem Ist)</span>
+                <input name="preis_netto" inputMode="decimal" placeholder="z. B. 377,31" />
+              </label>
+              <button type="submit" className="primary">
+                Anlegen
+              </button>
+            </ActionForm>
+          </Schublade>
+        }
+      >
+        {planprodukte.length === 0 ? (
+          <Empty>
+            Noch keine Planprodukte. Mit „+ Planprodukt" die Produkte anlegen, deren Umsatz geplant werden soll —
+            je Produkt Stück im Monat und Nettopreis, für Worst, Basis und Best. Die Summe steht danach im
+            Umsatzplan unten und rechnet im Cashflow; für alles Übrige ein Planprodukt der Art „Betrag je Monat".
+          </Empty>
+        ) : (
+          <>
+            <ProduktPlan
+              monate={monate.map((m) => ({ monat: m.monat.slice(0, 7), label: label(m.monat) }))}
+              laufenderMonat={monate[0].monat.slice(0, 7)}
+              produkte={planprodukte.map(({ artikel_ids: _ids, ...p }) => p)}
+              mengen={mengen}
+              ist={istJeProdukt}
+              bestAufschlagPct={Number(spanne.best)}
+              worstAbschlagPct={Number(spanne.worst)}
+              mengenSetzen={planproduktMengenSetzen}
+              preisSetzen={planproduktPreisSetzen}
+            />
+            <div className="produktplan-verwalten">
+              <span className="mono-label">Planprodukte</span>
+              {planprodukte.map((p) => (
+                <span key={p.id} className="produktplan-eintrag">
+                  <span>{p.name}</span>
+                  <Schublade
+                    id={`planprodukt-${p.id}`}
+                    knopf="Ändern"
+                    titel={`Planprodukt ${p.name}`}
+                    knopfKlasse="small"
+                  >
+                    <ActionForm action={planproduktAendern}>
+                      <input type="hidden" name="planprodukt_id" value={p.id} />
+                      <input type="hidden" name="artikel_gesendet" value="1" />
+                      <label className="field">
+                        <span>Name</span>
+                        <input name="name" required defaultValue={p.name} />
+                      </label>
+                      <label className="field">
+                        <span>Artikel, die dazu zählen</span>
+                        <Auswahl name="template_ids" multiple defaultValue={p.artikel_ids} placeholder="Artikel wählen …">
+                          {waehlbar(p.id).map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.name}
+                            </option>
+                          ))}
+                        </Auswahl>
+                      </label>
+                      <button type="submit" className="primary">
+                        Speichern
+                      </button>
+                    </ActionForm>
+                    <div style={{ marginTop: 16 }}>
+                      <ActionButton
+                        className="small danger"
+                        action={planproduktEntfernen.bind(null, p.id)}
+                        confirm={`Planprodukt „${p.name}" mit allen geplanten Mengen entfernen?`}
+                      >
+                        Planprodukt entfernen
+                      </ActionButton>
+                    </div>
+                  </Schublade>
+                </span>
+              ))}
+            </div>
+          </>
+        )}
+      </Card>
 
       <Card title="Planwerte" tight>
         {!gefuellt ? (

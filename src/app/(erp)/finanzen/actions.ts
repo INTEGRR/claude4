@@ -93,3 +93,24 @@ export async function planbestellungVerschieben(id: string, zahlungAm: string): 
 export async function planbestellungEntfernen(id: string): Promise<ActionResult> {
   return serverAktion('finanzen.planbestellung_entfernen', { parameter: { planbestellung_id: id } })
 }
+
+/** Umsatzplan je Produkt (0151): Planprodukte pflegen und ihre Mengen setzen. */
+export async function planproduktAnlegen(formData: FormData): Promise<ActionResult> {
+  return serverAktion('finanzen.planprodukt_anlegen', { formData })
+}
+
+export async function planproduktAendern(formData: FormData): Promise<ActionResult> {
+  return serverAktion('finanzen.planprodukt_aendern', { formData })
+}
+
+export async function planproduktPreisSetzen(id: string, preisNetto: number): Promise<ActionResult> {
+  return serverAktion('finanzen.planprodukt_aendern', { parameter: { planprodukt_id: id, preis_netto: preisNetto } })
+}
+
+export async function planproduktEntfernen(id: string): Promise<ActionResult> {
+  return serverAktion('finanzen.planprodukt_entfernen', { parameter: { planprodukt_id: id } })
+}
+
+export async function planproduktMengenSetzen(parameter: unknown): Promise<ActionResult> {
+  return serverAktion('finanzen.planprodukt_mengen_setzen', { parameter })
+}

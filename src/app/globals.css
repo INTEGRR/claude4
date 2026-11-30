@@ -2553,3 +2553,16 @@ label.field > span.auswahl {
 .plan-teile tr.ziehbar .plan-griff, .plan-teile tr.ziehbar .plan-teil-name { cursor: grab; }
 .plan-frei-griff { display: inline-flex; grid-auto-flow: column; align-items: center; gap: 6px; height: 36px; white-space: nowrap; }
 .plan-frei-griff.aus { opacity: 0.4; cursor: default; }
+
+/* Umsatzplan je Produkt (0151): Annahme oben, Monate darunter. */
+.produktplan { display: grid; gap: 12px; }
+.produktplan-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.produktplan-szenarien { display: inline-flex; gap: 4px; }
+.produktplan-tabelle td, .produktplan-tabelle th { vertical-align: top; }
+.produktplan-tabelle td:first-child { min-width: 170px; }
+.produktplan-tabelle tfoot td { border-top: 2px solid var(--border-strong); vertical-align: middle; }
+.produktplan-annahme { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.produktplan-link { display: block; margin-top: 4px; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; text-align: left; }
+.produktplan-link:hover { background: none; text-decoration: underline; }
+.produktplan-verwalten { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.produktplan-eintrag { display: inline-flex; align-items: center; gap: 6px; }

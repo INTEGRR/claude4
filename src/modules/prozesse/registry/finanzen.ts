@@ -11,6 +11,15 @@ import type { RegistrierteAktion } from './typen.ts'
  */
 
 const DATUM = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Datum als JJJJ-MM-TT')
+const MONAT = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Monat als JJJJ-MM')
+
+/** Formularzahl mit Komma oder Punkt; leer = nicht angegeben. Unlesbares wird NaN und fällt im Schema auf. */
+function zahlOderLeer(roh: FormDataEntryValue | null): number | undefined {
+  const text = String(roh ?? '').trim().replace(/\s|€/g, '')
+  if (text === '') return undefined
+  const normal = text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text
+  return /^-?\d+(\.\d+)?$/.test(normal) ? Number(normal) : Number.NaN
+}
 
 export const FINANZEN = {
   'finanzen.bankkonto_anlegen': {
@@ -497,6 +506,96 @@ export const FINANZEN = {
       planbestellung_id: z.string().guid('Bitte die Planbestellung angeben'),
     }),
     revalidate: ['/finanzen'],
+  },
+
+  // --- Umsatzplan je Produkt (0151) -----------------------------------------
+
+  'finanzen.planprodukt_anlegen': {
+    label: 'Planprodukt anlegen',
+    bereich: 'finanzen',
+    beschreibung:
+      'Legt ein Planprodukt für den Umsatzplan an: ein Name, die Artikel, die dazu zählen (z. B. alle Farben ' +
+      'einer Tastatur), und ein Nettopreis — ohne Preisangabe der Durchschnitt aus dem Ist der letzten Monate. ' +
+      'Art „pauschal" ist ein Betrag je Monat für das übrige Sortiment.',
+    bindung: 'frei',
+    prozessfrei: true,
+    schema: z.object({
+      name: z.string().trim().min(1, 'Bitte einen Namen angeben').max(120),
+      art: z.enum(['stueck', 'pauschal']).default('stueck'),
+      preis_netto: z.number().nonnegative('Der Preis darf nicht negativ sein').optional(),
+      template_ids: z.array(z.string().guid()).max(300).default([]),
+    }),
+    formdata: (fd) => ({
+      name: String(fd.get('name') ?? ''),
+      art: String(fd.get('art') ?? 'stueck'),
+      preis_netto: zahlOderLeer(fd.get('preis_netto')),
+      template_ids: fd.getAll('template_ids').map(String).filter(Boolean),
+    }),
+    zusammenfassung: (p) => `Planprodukt „${p.name}" anlegen`,
+    revalidate: ['/finanzen/plan', '/finanzen'],
+  },
+
+  'finanzen.planprodukt_aendern': {
+    label: 'Planprodukt ändern',
+    bereich: 'finanzen',
+    beschreibung:
+      'Ändert Name, Nettopreis oder die zugehörigen Artikel eines Planprodukts — nur die angegebenen Felder. ' +
+      'Der Umsatzplan wird danach neu aus den Planprodukten gerechnet.',
+    bindung: 'frei',
+    prozessfrei: true,
+    schema: z.object({
+      planprodukt_id: z.string().guid('Bitte das Planprodukt angeben'),
+      name: z.string().trim().min(1).max(120).optional(),
+      preis_netto: z.number().nonnegative('Der Preis darf nicht negativ sein').optional(),
+      template_ids: z.array(z.string().guid()).max(300).optional(),
+    }),
+    formdata: (fd) => ({
+      planprodukt_id: String(fd.get('planprodukt_id') ?? ''),
+      name: String(fd.get('name') ?? '').trim() || undefined,
+      preis_netto: zahlOderLeer(fd.get('preis_netto')),
+      // Das Formular schickt die Artikelliste immer mit (auch leer) — Marker „artikel_gesendet".
+      template_ids: fd.has('artikel_gesendet') ? fd.getAll('template_ids').map(String).filter(Boolean) : undefined,
+    }),
+    revalidate: ['/finanzen/plan', '/finanzen'],
+  },
+
+  'finanzen.planprodukt_entfernen': {
+    label: 'Planprodukt entfernen',
+    bereich: 'finanzen',
+    beschreibung:
+      'Entfernt ein Planprodukt samt seinen geplanten Mengen; der Umsatzplan wird aus den übrigen neu gerechnet.',
+    bindung: 'frei',
+    prozessfrei: true,
+    schema: z.object({
+      planprodukt_id: z.string().guid('Bitte das Planprodukt angeben'),
+    }),
+    revalidate: ['/finanzen/plan', '/finanzen'],
+  },
+
+  'finanzen.planprodukt_mengen_setzen': {
+    label: 'Planmengen setzen',
+    bereich: 'finanzen',
+    beschreibung:
+      'Setzt die geplante Menge eines Planprodukts für einen Monat oder einen Zeitraum — je Szenario (Worst, ' +
+      'Basis, Best), nur die angegebenen. Die Summe aller Planprodukte geht als Handwert in den Umsatzplan.',
+    bindung: 'frei',
+    prozessfrei: true,
+    schema: z
+      .object({
+        planprodukt_id: z.string().guid('Bitte das Planprodukt angeben'),
+        von: MONAT,
+        bis: MONAT,
+        worst: z.number().nonnegative().max(100_000_000).optional(),
+        base: z.number().nonnegative().max(100_000_000).optional(),
+        best: z.number().nonnegative().max(100_000_000).optional(),
+      })
+      .refine((p) => p.bis >= p.von, { message: 'Der Zeitraum endet vor seinem Anfang', path: ['bis'] })
+      .refine((p) => p.worst !== undefined || p.base !== undefined || p.best !== undefined, {
+        message: 'Bitte mindestens eine Menge angeben',
+        path: ['base'],
+      }),
+    zusammenfassung: (p) => `Planmengen ${p.von}${p.bis !== p.von ? ` bis ${p.bis}` : ''} setzen`,
+    revalidate: ['/finanzen/plan', '/finanzen'],
   },
 
   // --- Finanz-Import (Entscheidungslog 2026-11-30) --------------------------

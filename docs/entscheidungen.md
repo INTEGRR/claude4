@@ -9,6 +9,42 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-30 — Umsatzplan je Produkt: Stück mal Preis statt einer Monatssumme
+
+Der Umsatzplan war eine Summe je Monat und Szenario, vorgeschlagen aus dem
+Vorjahresmonat. Der Umsatz hängt aber an wenigen Produkten — und am
+wichtigsten gibt es kein Vorjahr. Geplant wird deshalb so, wie der Betreiber
+denkt: Stück im Monat mal Preis, je Produkt.
+
+- **Planprodukt = Name + Artikel + Nettopreis.** „Native 1800 HE" sind drei
+  Artikel (Farben, Edition); geplant wird das Produkt, nicht die Farbe. Die
+  Zuordnung liefert den Ist-Absatz und den Durchschnittspreis. Ein Artikel
+  zählt in genau einem Planprodukt, sonst zählte sein Ist doppelt.
+  Produktkategorien taugen dafür nicht — im Betrieb liegt alles in „Alle".
+- **Die Annahme steht oben:** je Produkt Stück im Monat für Worst, Basis
+  und Best, ein Knopf schreibt sie in alle Monate; darunter das gewählte
+  Szenario Monat für Monat, jede Zelle überschreibbar. „Schnitt aus dem
+  Ist" schlägt die Basis aus den vollen Monaten vor, Worst und Best über
+  das Band der Stellschrauben.
+- **Übriges Sortiment als Betrag:** ein Planprodukt der Art „pauschal" ist
+  ein Nettobetrag je Monat — niemand plant Deskmats einzeln.
+- **Ohne eigene Annahme gilt die Basis:** hat ein Planprodukt für Worst
+  oder Best keine Menge, rechnet es dort mit seiner Basis. Sonst fehlte es
+  in diesen Szenarien ganz — „Best" läge unter „Basis", sobald jemand nur
+  die Basis pflegt.
+- **Eine Wahrheit:** die Summe der Planprodukte wird je Monat und Szenario
+  als Handwert in den Umsatzplan geschrieben (`umsatzplan_aus_produkten`).
+  Die Prognose liest weiter nur den Umsatzplan; eine zweite Rechnung gibt es
+  nicht. Monate ohne Produktmengen bleiben, wie sie sind; die
+  Vorschlags-Automatik fasst Handwerte ohnehin nicht an.
+- **Geplant wird ab dem laufenden Monat** — Vergangenes ist Ist.
+- **Nicht gebaut:** Wareneinsatz je Produkt (die Prognose rechnet weiter
+  mit einer Quote über alles); Abgleich der Planmengen mit dem Bestand.
+- Umgesetzt in Migration 0151, `src/modules/finanzen/produktplan.ts`, den
+  Aktionen `finanzen.planprodukt_*`; Doku: [prozesse.md](prozesse.md)
+  (Umsatzplan je Produkt); Tests: `tests/produktplan.test.ts`,
+  `tests/prozesse/produktplan.test.ts`.
+
 ## 2026-11-30 — Einkaufsplanung im Cashflow: Planbestellungen und EK-Preise je Stückliste
 
 Der Betreiber will vor einer Bestellung sehen, was sie mit der Kasse macht

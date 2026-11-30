@@ -1,5 +1,5 @@
 import type { Sql, TransactionSql } from 'postgres'
-import { sql } from '@/db/client'
+import { sql, tx } from '@/db/client'
 import type { AktionsErgebnis, AktionsKontext } from './typen.ts'
 import { date, money, qty } from '@/modules/shared/format'
 
@@ -484,4 +484,148 @@ export async function planbestellungEntfernen(
     delete from planbestellungen where id = ${p.planbestellung_id} returning bezeichnung`
   if (rows.length === 0) throw new Error('Die Planbestellung gibt es nicht mehr.')
   return { text: `Planbestellung „${rows[0].bezeichnung}" entfernt.` }
+}
+
+// --- Umsatzplan je Produkt (0151) -------------------------------------------
+
+/** Artikel, die schon in einem ANDEREN Planprodukt zählen — sonst zählte ihr Ist doppelt. */
+async function belegteArtikel(t: TransactionSql, templateIds: string[], ausser: string | null): Promise<void> {
+  if (templateIds.length === 0) return
+  const fremd = await t<{ artikel: string; planprodukt: string }[]>`
+    select pt.name as artikel, p.name as planprodukt
+    from planprodukt_artikel pa
+    join planprodukte p on p.id = pa.planprodukt_id
+    join product_templates pt on pt.id = pa.template_id
+    where pa.template_id = any(${templateIds}::uuid[])
+      and (${ausser}::uuid is null or pa.planprodukt_id <> ${ausser}::uuid)`
+  if (fremd.length > 0) {
+    throw new Error(
+      `Schon in einem anderen Planprodukt: ${fremd.map((f) => `„${f.artikel}" (${f.planprodukt})`).join(', ')} — ` +
+        'ein Artikel zählt nur in einem.',
+    )
+  }
+  const [vorhanden] = await t<{ n: number }[]>`
+    select count(*)::int as n from product_templates where id = any(${templateIds}::uuid[])`
+  if (vorhanden.n !== new Set(templateIds).size) throw new Error('Ein gewählter Artikel existiert nicht mehr.')
+}
+
+async function nameFrei(t: TransactionSql, name: string, ausser: string | null): Promise<void> {
+  const [doppelt] = await t<{ id: string }[]>`
+    select id from planprodukte
+    where lower(name) = lower(${name}) and (${ausser}::uuid is null or id <> ${ausser}::uuid)`
+  if (doppelt) throw new Error(`Ein Planprodukt „${name}" gibt es schon.`)
+}
+
+export async function planproduktAnlegen(
+  p: { name: string; art: 'stueck' | 'pauschal'; preis_netto?: number; template_ids: string[] },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  const templates = [...new Set(p.template_ids)]
+  return tx(async (t) => {
+    await nameFrei(t, p.name, null)
+    await belegteArtikel(t, templates, null)
+    const [row] = await t<{ id: string }[]>`
+      insert into planprodukte (name, art, preis_netto, sequence)
+      values (${p.name}, ${p.art}, ${p.preis_netto ?? 0},
+              coalesce((select max(sequence) from planprodukte), 0) + 10)
+      returning id`
+    for (const id of templates) {
+      await t`insert into planprodukt_artikel (planprodukt_id, template_id) values (${row.id}, ${id})`
+    }
+    // Ohne Preisangabe: der Durchschnitt aus dem Ist der zugehörigen Artikel.
+    let preis = p.preis_netto
+    if (preis === undefined && p.art === 'stueck') {
+      const [ist] = await t<{ preis: number | null }[]>`
+        select round(sum(netto) / nullif(sum(stueck), 0), 2) as preis
+        from planprodukt_ist(3) where planprodukt_id = ${row.id}`
+      if (ist?.preis != null && Number(ist.preis) > 0) {
+        preis = Number(ist.preis)
+        await t`update planprodukte set preis_netto = ${preis} where id = ${row.id}`
+      }
+    }
+    await t`select log_event('planprodukt', ${row.id}, 'state', 'Planprodukt angelegt', ${ctx.actor})`
+    return {
+      recordId: row.id,
+      text:
+        p.art === 'pauschal'
+          ? `Planprodukt „${p.name}" angelegt — die Menge ist der Nettobetrag je Monat.`
+          : preis !== undefined && preis > 0
+            ? `Planprodukt „${p.name}" angelegt, Nettopreis ${money(preis)}${p.preis_netto === undefined ? ' (Schnitt aus dem Ist)' : ''}.`
+            : `Planprodukt „${p.name}" angelegt — bitte noch den Nettopreis eintragen.`,
+      link: '/finanzen/plan',
+    }
+  })
+}
+
+export async function planproduktAendern(
+  p: { planprodukt_id: string; name?: string; preis_netto?: number; template_ids?: string[] },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  return tx(async (t) => {
+    const [alt] = await t<{ name: string }[]>`
+      select name from planprodukte where id = ${p.planprodukt_id} for update`
+    if (!alt) throw new Error('Das Planprodukt gibt es nicht mehr.')
+    if (p.name !== undefined) {
+      await nameFrei(t, p.name, p.planprodukt_id)
+      await t`update planprodukte set name = ${p.name} where id = ${p.planprodukt_id}`
+    }
+    if (p.preis_netto !== undefined) {
+      await t`update planprodukte set preis_netto = ${p.preis_netto} where id = ${p.planprodukt_id}`
+    }
+    if (p.template_ids !== undefined) {
+      const templates = [...new Set(p.template_ids)]
+      await belegteArtikel(t, templates, p.planprodukt_id)
+      await t`delete from planprodukt_artikel where planprodukt_id = ${p.planprodukt_id}`
+      for (const id of templates) {
+        await t`insert into planprodukt_artikel (planprodukt_id, template_id) values (${p.planprodukt_id}, ${id})`
+      }
+    }
+    // Ein neuer Preis ändert den Planumsatz aller Monate dieses Produkts.
+    await t`select umsatzplan_aus_produkten(${ctx.actor})`
+    return { recordId: p.planprodukt_id, text: `Planprodukt „${p.name ?? alt.name}" geändert.` }
+  })
+}
+
+export async function planproduktEntfernen(
+  p: { planprodukt_id: string },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  return tx(async (t) => {
+    const rows = await t<{ name: string }[]>`
+      delete from planprodukte where id = ${p.planprodukt_id} returning name`
+    if (rows.length === 0) throw new Error('Das Planprodukt gibt es nicht mehr.')
+    await t`select umsatzplan_aus_produkten(${ctx.actor})`
+    return { text: `Planprodukt „${rows[0].name}" entfernt — der Umsatzplan rechnet mit den übrigen.` }
+  })
+}
+
+export async function planproduktMengenSetzen(
+  p: { planprodukt_id: string; von: string; bis: string; worst?: number; base?: number; best?: number },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  return tx(async (t) => {
+    const [produkt] = await t<{ name: string; art: string }[]>`
+      select name, art from planprodukte where id = ${p.planprodukt_id}`
+    if (!produkt) throw new Error('Das Planprodukt gibt es nicht mehr.')
+    const [grenze] = await t<{ vergangen: boolean; monate: number }[]>`
+      select ${`${p.von}-01`}::date < date_trunc('month', current_date)::date as vergangen,
+             (extract(year from age(${`${p.bis}-01`}::date, ${`${p.von}-01`}::date)) * 12
+              + extract(month from age(${`${p.bis}-01`}::date, ${`${p.von}-01`}::date)))::int + 1 as monate`
+    if (grenze.vergangen) throw new Error('Geplant wird ab dem laufenden Monat — vergangene Monate sind Ist.')
+    if (grenze.monate > 36) throw new Error('Höchstens 36 Monate auf einmal.')
+    for (const szenario of ['worst', 'base', 'best'] as const) {
+      const menge = p[szenario]
+      if (menge === undefined) continue
+      await t`
+        insert into planprodukt_mengen (planprodukt_id, monat, szenario, menge)
+        select ${p.planprodukt_id}, gs::date, ${szenario}, ${menge}
+        from generate_series(${`${p.von}-01`}::date, ${`${p.bis}-01`}::date, interval '1 month') gs
+        on conflict (planprodukt_id, monat, szenario) do update set menge = excluded.menge`
+    }
+    await t`select umsatzplan_aus_produkten(${ctx.actor})`
+    return {
+      recordId: p.planprodukt_id,
+      text: `„${produkt.name}": Planmengen für ${grenze.monate === 1 ? 'einen Monat' : `${grenze.monate} Monate`} gesetzt.`,
+    }
+  })
 }
