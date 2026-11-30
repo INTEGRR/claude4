@@ -185,6 +185,8 @@ export function LineBandChart({
   base,
   best,
   worst,
+  vergleich,
+  vergleichLabel,
   unit,
   height = 220,
 }: {
@@ -192,11 +194,19 @@ export function LineBandChart({
   base: number[]
   best?: number[]
   worst?: number[]
+  /** Zweite, gestrichelte Linie zum Vergleich (z. B. der Verlauf ohne Planbestellungen). */
+  vergleich?: number[]
+  vergleichLabel?: string
   unit?: string
   height?: number
 }) {
   if (base.length === 0) return <Empty>Keine Daten im Zeitraum.</Empty>
-  const alle = [...base, ...(best ?? []), ...(worst ?? [])]
+  // Nur zeichnen, wenn der Vergleich wirklich abweicht — sonst läge er unsichtbar unter der Basis.
+  const mitVergleich =
+    vergleich !== undefined &&
+    vergleich.length === base.length &&
+    vergleich.some((v, i) => Math.abs(v - base[i]) >= 0.005)
+  const alle = [...base, ...(best ?? []), ...(worst ?? []), ...(mitVergleich ? vergleich : [])]
   const roh_min = Math.min(0, ...alle)
   const roh_max = Math.max(0, ...alle)
   if (roh_min === 0 && roh_max === 0) return <Empty>Keine Daten im Zeitraum.</Empty>
@@ -242,10 +252,15 @@ export function LineBandChart({
 
   return (
     <div>
-      {flaeche && (
+      {(flaeche || mitVergleich) && (
         <div className="chart-legend">
           <span><span className="swatch" style={{ background: 'var(--viz-1)' }} />Basis</span>
-          <span><span className="swatch" style={{ background: 'var(--viz-1)', opacity: 0.25 }} />Band Best–Worst</span>
+          {flaeche && (
+            <span><span className="swatch" style={{ background: 'var(--viz-1)', opacity: 0.25 }} />Band Best–Worst</span>
+          )}
+          {mitVergleich && (
+            <span><span className="swatch" style={{ background: 'var(--text-muted)' }} />{vergleichLabel ?? 'Vergleich'} (gestrichelt)</span>
+          )}
           {roh_min < 0 && <span><span className="swatch" style={{ background: 'var(--danger)' }} />Unterdeckung</span>}
         </div>
       )}
@@ -273,6 +288,16 @@ export function LineBandChart({
         {flaeche && <path d={flaeche} fill="var(--viz-1)" fillOpacity="0.10" />}
         {flaeche && roh_min < 0 && (
           <path d={flaeche} fill="var(--danger)" fillOpacity="0.10" clipPath={`url(#${clipId})`} />
+        )}
+        {mitVergleich && (
+          <path
+            d={linie(vergleich)}
+            fill="none"
+            stroke="var(--text-muted)"
+            strokeWidth="1.5"
+            strokeDasharray="5 4"
+            strokeLinejoin="round"
+          />
         )}
         <path d={linie(base)} fill="none" stroke="var(--viz-1)" strokeWidth="2" strokeLinejoin="round" />
         {roh_min < 0 && (

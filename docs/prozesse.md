@@ -946,6 +946,57 @@ Administratoren): eine Zeile, eine Transaktion, ein Eintrag im
 Aktionsverlauf. Angelegt wird über die Funktionen der Einzelaktionen
 (`finanzen-ausfuehren.ts` nimmt dafür wahlweise eine Transaktion entgegen).
 
+## Einkaufsplanung im Cashflow + EK-Preise je Stückliste (Migration 0150, umgesetzt)
+
+„Was macht diese Bestellung mit der Kasse?" — beantwortet auf der
+Cashflow-Seite, bevor im Einkauf irgendetwas entsteht (Entscheidungslog
+2026-11-30).
+
+**Planbestellungen** (`planbestellungen`): Bezeichnung, optional Artikel ×
+Menge × EK-Preis, Betrag in Euro, Zahltag. Sie sind keine Belege — kein
+Einkauf, kein Lager, kein Shop; sie zählen nur in der Prognose. Aktionen
+(Bereich Finanzen, frei, prozessfrei): `finanzen.planbestellung_anlegen`
+(fester Betrag ODER Artikel und Menge; ohne Preisangabe gilt der
+Einkaufspreis des Artikels, ohne Preis wird abgewiesen),
+`…_verschieben` (neuer Zahltag), `…_entfernen`. Ein Zahltag in der
+Vergangenheit wird abgewiesen.
+
+**Die Fläche** (Karte „Einkaufsplanung" unter der Prognose): eine
+Zeitleiste mit einem Feld je Monat bzw. Woche — Endsaldo, darunter
+„−X durch Planung", darin die Planbestellungen. Unten die Ablage: Stückliste
+wählen, Stückzahl angeben, die Teile erscheinen mit Bedarf (Stückzahl ×
+Menge je Stück, überschreibbar), EK-Preis und Betrag; daneben ein freier
+Betrag. Ziehen in ein Feld plant ein, Ziehen in ein anderes verschiebt.
+Ohne Ziehen: „einplanen in" am Teil, ◀ ▶ × an der Planbestellung. Ablegen
+heißt: Zahltag = erster Tag des Zeitraums, im laufenden nie vor heute
+(`src/modules/finanzen/einkaufsplanung.ts`).
+
+**Rechenweise** (`finanz_prognose_kern`, voller Körper aus 0123 plus
+Schalter `p_mit_planung`): eine Planbestellung zählt wie eine bestätigte
+Bestellung — die Zahlung im Zahlmonat (Spalte `aus_bestellungen`), ihr Wert
+im Deckungskonto der Wareneinsatz-Quote. Der Einkauf wird vorgezogen, nicht
+verdoppelt: die Summe der Auszahlungen im Zeitraum bleibt gleich, der
+Verlauf dazwischen sinkt. Was nach dem Zeitraum bezahlt würde, deckt und
+zahlt nicht. `finanz_prognose(szenario, raster, perioden)` ist unverändert
+aufrufbar und rechnet MIT Planung (Seite, `finanz_unterdeckung`, KI); die
+Seite fragt den Kern zusätzlich ohne Planung — daraus die Wirkung je
+Zeitraum und die gestrichelte Vergleichslinie im Diagramm.
+
+**EK-Preise je Stückliste** (`/fertigung/stuecklisten/<id>/preise`, Knopf
+„EK-Preise" an der Stückliste): je Artikel der Stückliste eine Zeile mit
+Menge je Stück, Bestand, heutigem Wert und einem Preisfeld; „Wert neu"
+zeigt, was der Bestand nach dem Speichern wert ist; oben die
+Materialkosten je gefertigtem Stück als Spanne über die Ausführungen.
+Gespeichert wird alles Geänderte in einem Zug mit
+`produkte.ek_preise_setzen` (alles oder nichts, je Artikel ein Eintrag im
+Verlauf, kein Shop-Nachzug). Das Feld ist der „Einkaufspreis (Standard)"
+des Artikels — er gilt in allen Stücklisten, wird auf den Cent geführt,
+und sein Setzen bewertet vorhandenen Bestand neu (0088). Ein leeres Feld
+ändert nichts. Eine eingefügte Liste „Artikelnummer, Preis" (aus Excel
+kopiert, mit Semikolon oder Doppelpunkt) füllt die Felder vor
+(`src/modules/finanzen/ek-preise.ts`); Unbekanntes und Unlesbares wird
+genannt.
+
 ## Sprachmodus /sprechen: Echtzeit-Gespräch mit Sammel-Transaktion (0062, umgesetzt)
 
 Freisprech-Dialog wie mit einem Gaming-Assistenten — „Ich zähle 788 Switches

@@ -142,3 +142,8 @@ export async function artikelFertigen(formData: FormData): Promise<ActionResult>
   if (isActionInfo(ergebnis) && ergebnis.link) redirect(ergebnis.link)
   return ergebnis
 }
+
+/** Einkaufspreise mehrerer Artikel in einem Zug (Sammelpflege je Stückliste) — bewusst ohne Shop-Anstoß. */
+export async function ekPreiseSetzen(preise: { template_id: string; preis: number }[]): Promise<ActionResult> {
+  return serverAktion('produkte.ek_preise_setzen', { parameter: { preise } })
+}

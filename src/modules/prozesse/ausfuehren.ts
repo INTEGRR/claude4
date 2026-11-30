@@ -258,6 +258,9 @@ export const AUSFUEHRUNG = {
   'finanzen.ust_vorschlag_uebernehmen': finanzen.ustVorschlagUebernehmen,
   'finanzen.plan_setzen': finanzen.planSetzen,
   'finanzen.plan_vorschlag_uebernehmen': finanzen.planVorschlagUebernehmen,
+  'finanzen.planbestellung_anlegen': finanzen.planbestellungAnlegen,
+  'finanzen.planbestellung_verschieben': finanzen.planbestellungVerschieben,
+  'finanzen.planbestellung_entfernen': finanzen.planbestellungEntfernen,
   'finanzen.import_zeile_uebernehmen': importZeileUebernehmen,
   'kontakte.partner_anlegen': kontakte.partnerAnlegen,
   'kontakte.partner_aendern': kontakte.partnerAendern,
@@ -293,6 +296,7 @@ export const AUSFUEHRUNG = {
   'produkte.attribut_anlegen': produkte.attributAnlegen,
   'produkte.lieferantenpreis_anlegen': produkte.lieferantenpreisAnlegen,
   'produkte.lieferantenpreis_loeschen': produkte.lieferantenpreisLoeschen,
+  'produkte.ek_preise_setzen': produkte.ekPreiseSetzen,
   'produkte.zu_shopify': produkte.zuShopify,
 
   'reparatur.auftrag_anlegen': reparatur.auftragAnlegen,

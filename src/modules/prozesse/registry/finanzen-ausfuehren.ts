@@ -1,7 +1,7 @@
 import type { Sql, TransactionSql } from 'postgres'
 import { sql } from '@/db/client'
 import type { AktionsErgebnis, AktionsKontext } from './typen.ts'
-import { money } from '@/modules/shared/format'
+import { date, money, qty } from '@/modules/shared/format'
 
 /**
  * Die Anlage-Funktionen nehmen wahlweise eine Transaktion entgegen: der
@@ -402,4 +402,86 @@ export async function planVorschlagUebernehmen(
     text: `Umsatzplan-Vorschläge für ${row.n} Monate aktualisiert.`,
     link: '/finanzen/plan',
   }
+}
+
+// --- Einkaufsplanung im Cashflow (0150) -------------------------------------
+
+/** Heute laut Datenbank — Planbestellungen in der Vergangenheit ergeben keinen Sinn. */
+async function zahltagPruefen(zahlungAm: string): Promise<void> {
+  const [r] = await sql<{ vergangen: boolean }[]>`select ${zahlungAm}::date < current_date as vergangen`
+  if (r.vergangen) throw new Error('Der Zahltag liegt in der Vergangenheit — bitte einen Tag ab heute wählen.')
+}
+
+export async function planbestellungAnlegen(
+  p: {
+    bezeichnung?: string
+    variant_id?: string
+    menge?: number
+    preis?: number
+    betrag?: number
+    zahlung_am: string
+    notiz?: string
+  },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  await zahltagPruefen(p.zahlung_am)
+  let bezeichnung = p.bezeichnung?.trim() ?? ''
+  let preis = p.preis
+  let artikel = ''
+  if (p.variant_id) {
+    const [a] = await sql<{ name: string; ek: number }[]>`
+      select coalesce(pv.sku || ' · ', '') || coalesce(pv.display_name, pt.name) as name,
+             pt.standard_cost as ek
+      from product_variants pv
+      join product_templates pt on pt.id = pv.template_id
+      where pv.id = ${p.variant_id}`
+    if (!a) throw new Error('Unbekannter Artikel.')
+    artikel = a.name
+    // Ohne Preisangabe gilt der Einkaufspreis (Standard) des Artikels.
+    if (preis === undefined && p.menge !== undefined) preis = Number(a.ek)
+    if (!bezeichnung) bezeichnung = p.menge !== undefined ? `${a.name} × ${qty(p.menge)}` : a.name
+  }
+  const betrag =
+    p.betrag ?? (p.menge !== undefined && preis !== undefined ? Math.round(p.menge * preis * 100) / 100 : 0)
+  if (!(betrag > 0)) {
+    throw new Error(
+      `Für „${artikel || bezeichnung}" ist kein Einkaufspreis hinterlegt — den Preis an der Stückliste eintragen ` +
+        '(EK-Preise) oder einen Betrag angeben.',
+    )
+  }
+  const [row] = await sql<{ id: string }[]>`
+    insert into planbestellungen (bezeichnung, variant_id, menge, preis, betrag, zahlung_am, notiz, erstellt_von)
+    values (${bezeichnung}, ${p.variant_id ?? null}, ${p.menge ?? null}, ${preis ?? null}, ${betrag},
+            ${p.zahlung_am}, ${p.notiz?.trim() || null}, ${ctx.actor})
+    returning id`
+  return {
+    recordId: row.id,
+    text: `Planbestellung „${bezeichnung}" über ${money(betrag)} zum ${date(p.zahlung_am)} eingeplant.`,
+    link: '/finanzen',
+  }
+}
+
+export async function planbestellungVerschieben(
+  p: { planbestellung_id: string; zahlung_am: string },
+  _ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  await zahltagPruefen(p.zahlung_am)
+  const rows = await sql<{ bezeichnung: string }[]>`
+    update planbestellungen set zahlung_am = ${p.zahlung_am}
+    where id = ${p.planbestellung_id} returning bezeichnung`
+  if (rows.length === 0) throw new Error('Die Planbestellung gibt es nicht mehr.')
+  return {
+    recordId: p.planbestellung_id,
+    text: `„${rows[0].bezeichnung}" auf den ${date(p.zahlung_am)} verschoben.`,
+  }
+}
+
+export async function planbestellungEntfernen(
+  p: { planbestellung_id: string },
+  _ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  const rows = await sql<{ bezeichnung: string }[]>`
+    delete from planbestellungen where id = ${p.planbestellung_id} returning bezeichnung`
+  if (rows.length === 0) throw new Error('Die Planbestellung gibt es nicht mehr.')
+  return { text: `Planbestellung „${rows[0].bezeichnung}" entfernt.` }
 }

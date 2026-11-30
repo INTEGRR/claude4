@@ -2529,3 +2529,27 @@ label.field > span.auswahl {
 .import-knoepfe { display: flex; gap: 8px; }
 .import-erledigt { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
 @media (max-width: 520px) { .import-feld.breit { grid-column: auto; } }
+
+/* Einkaufsplanung im Cashflow (0150): Zeitleiste zum Ablegen, darunter die Ablage mit Teilen. */
+.plan { display: grid; gap: 14px; }
+.plan-hinweis { margin: 0; max-width: 110ch; }
+.plan-leiste { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(176px, 1fr); gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+.plan-leiste.laeuft { opacity: 0.6; }
+.plan-spalte { display: grid; align-content: start; gap: 6px; min-width: 0; min-height: 132px; padding: 10px; overflow: hidden; background: var(--bg); border: 1px dashed var(--border-strong); border-radius: 10px; transition: border-color 0.15s, background 0.15s; }
+.plan-spalte.ziel { border-color: var(--accent); border-style: solid; background: var(--surface-2); }
+.plan-saldo { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.plan-delta { min-height: 1.4em; }
+.plan-chip { display: grid; gap: 4px; min-width: 0; padding: 6px 8px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; font-size: 12.5px; cursor: grab; }
+.plan-chip:active { cursor: grabbing; }
+.plan-chip-text { overflow-wrap: anywhere; line-height: 1.25; }
+.plan-chip-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; }
+.plan-chip-knoepfe { display: inline-flex; gap: 2px; }
+.plan-chip-knoepfe button.small { padding: 1px 6px; min-width: 24px; }
+.plan-ablage { display: grid; gap: 12px; padding: 12px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; }
+.plan-ablage .row { align-items: flex-end; }
+.plan-ablage label.field { margin-bottom: 0; }
+.plan-teile td { vertical-align: middle; }
+.plan-griff { width: 24px; color: var(--text-muted); text-align: center; user-select: none; }
+.plan-teile tr.ziehbar .plan-griff, .plan-teile tr.ziehbar .plan-teil-name { cursor: grab; }
+.plan-frei-griff { display: inline-flex; grid-auto-flow: column; align-items: center; gap: 6px; height: 36px; white-space: nowrap; }
+.plan-frei-griff.aus { opacity: 0.4; cursor: default; }

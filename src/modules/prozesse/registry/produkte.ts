@@ -453,6 +453,30 @@ export const PRODUKTE = {
     revalidate: ['/produkte/:id', '/lager/beschaffung'],
   },
 
+  'produkte.ek_preise_setzen': {
+    label: 'Einkaufspreise setzen',
+    bereich: 'produkte',
+    beschreibung:
+      'Setzt den Einkaufspreis (Standard) mehrerer Artikel in einem Zug — gedacht für die Teile einer ' +
+      'Stückliste. Vorhandener Bestand wird dabei zum neuen Preis bewertet (wie beim Ändern am Artikel); ' +
+      'Mengen bleiben unberührt, an den Shop geht nichts.',
+    bindung: 'frei',
+    prozessfrei: true,
+    schema: z.object({
+      preise: z
+        .array(
+          z.object({
+            template_id: z.string().guid(),
+            preis: z.number().nonnegative('Der Preis darf nicht negativ sein').max(1_000_000),
+          }),
+        )
+        .min(1, 'Bitte mindestens einen Preis angeben')
+        .max(500),
+    }),
+    zusammenfassung: (p) => `${p.preise.length} Einkaufspreise setzen`,
+    revalidate: ['/lager/bewertung', '/finanzen'],
+  },
+
   'produkte.zu_shopify': {
     label: 'In Shopify anlegen',
     bereich: 'produkte',

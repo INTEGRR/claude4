@@ -633,6 +633,53 @@ export async function lieferantenpreisLoeschen(
   return { text: 'Preiszeile entfernt.', recordId: ctx.recordId }
 }
 
+/**
+ * Einkaufspreise im Stapel (Entscheidungslog 2026-11-30): je Artikel dasselbe
+ * wie das Feld „Einkaufspreis (Standard)" am Artikel — der Trigger aus 0088
+ * bewertet vorhandenen Bestand zum neuen Preis. Bewusst OHNE Shopify-Nachzug:
+ * der Einkaufspreis ist kein Shop-Feld, und ein Stapel von Produktmeldungen
+ * hätte dort nichts zu suchen. Ein Zug: entweder alle Preise oder keiner.
+ */
+export async function ekPreiseSetzen(
+  p: { preise: { template_id: string; preis: number }[] },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  const doppelt = p.preise.find((x, i) => p.preise.findIndex((y) => y.template_id === x.template_id) !== i)
+  if (doppelt) throw new Error('Ein Artikel steht doppelt in der Liste — je Artikel bitte nur ein Preis.')
+
+  const ergebnis = await tx(async (t) => {
+    let geaendert = 0
+    let bewertet = 0
+    for (const eingabe of p.preise) {
+      // Der Einkaufspreis wird auf den Cent geführt (wie das Feld am Artikel).
+      const z = { template_id: eingabe.template_id, preis: Math.round(eingabe.preis * 100) / 100 }
+      const [alt] = await t<{ name: string; standard_cost: number; type: string; bestand: number }[]>`
+        select pt.name, pt.standard_cost, pt.type::text as type,
+               coalesce((select sum(pv.valued_qty) from product_variants pv where pv.template_id = pt.id), 0) as bestand
+        from product_templates pt where pt.id = ${z.template_id} for update of pt`
+      if (!alt) throw new Error('Ein Artikel der Liste existiert nicht mehr — bitte die Seite neu laden.')
+      if (Math.abs(Number(alt.standard_cost) - z.preis) < 0.000001) continue
+      await t`update product_templates set standard_cost = ${z.preis} where id = ${z.template_id}`
+      await t`select log_event('product_template', ${z.template_id}, 'note',
+        ${`Einkaufspreis (Standard): ${money(alt.standard_cost)} → ${money(z.preis)} (Sammelpflege)`}, ${ctx.actor})`
+      geaendert += 1
+      // Ein Preis von 0 heißt „unbekannt" — dann wird nichts abgewertet (0088).
+      if (alt.type === 'goods' && z.preis > 0 && Number(alt.bestand) > 0) bewertet += 1
+    }
+    return { geaendert, bewertet }
+  })
+
+  if (ergebnis.geaendert === 0) return { text: 'Keine Änderung — alle Preise standen schon so.' }
+  return {
+    text:
+      `${plural(ergebnis.geaendert, 'Einkaufspreis', 'Einkaufspreise')} gespeichert` +
+      (ergebnis.bewertet > 0
+        ? ` — der Bestand von ${plural(ergebnis.bewertet, 'Artikel', 'Artikeln')} ist zum neuen Preis bewertet.`
+        : '.'),
+    daten: ergebnis,
+  }
+}
+
 export async function zuShopify(_p: object, ctx: AktionsKontext): Promise<AktionsErgebnis> {
   const { pushProduktZuShopify } = await import('@/modules/integrationen/produkt-push')
   const r = await pushProduktZuShopify(ctx.recordId!)

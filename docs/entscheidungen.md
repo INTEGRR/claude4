@@ -9,6 +9,48 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-11-30 — Einkaufsplanung im Cashflow: Planbestellungen und EK-Preise je Stückliste
+
+Der Betreiber will vor einer Bestellung sehen, was sie mit der Kasse macht
+(„PCBs im Februar oder im März?"). Die Prognose kannte dafür nur bestätigte
+Bestellungen und die pauschale Wareneinsatz-Quote; und die Teile der neuen
+Stücklisten hatten keinen Einkaufspreis, den man Artikel für Artikel hätte
+nachtragen müssen.
+
+- **Planbestellung statt Bestellentwurf.** Eine Planbestellung ist ein
+  Betrag mit Zahltag (optional Artikel × Menge × EK-Preis) — kein Beleg im
+  Einkauf, kein Zulauf im Lager, nichts an den Shop. Entwürfe im Einkauf
+  dafür zu nehmen hieße, zum Ausprobieren echte Belege zu erzeugen; und
+  Entwürfe zählen seit 0123 bewusst nicht in die Prognose.
+- **Ziehen und Ablegen auf der Cashflow-Seite.** Teile einer Stückliste
+  (mit Stückzahl) oder ein freier Betrag werden in einen Monat bzw. eine
+  Woche gezogen, dort verschoben oder entfernt. Für Tastatur und Touch gibt
+  es dieselben Handgriffe ohne Ziehen („einplanen in", ◀ ▶).
+- **Sie rechnet wie eine bestätigte Bestellung:** die Zahlung im Zahlmonat,
+  ihr Wert im Deckungskonto. Der Wareneinkauf wird damit vorgezogen, nicht
+  verdoppelt — am Ende des Zeitraums steht dieselbe Kasse, dazwischen fehlt
+  das Geld. Das ist dieselbe Regel wie bei echten Bestellungen; eine eigene
+  Rechenweise fürs Planspiel wäre eine zweite Wahrheit.
+- **Die Wirkung ist sichtbar:** je Zeitraum der Endsaldo und „−X durch
+  Planung", im Diagramm gestrichelt der Verlauf ohne Planbestellungen.
+  Dafür rechnet `finanz_prognose_kern(…, p_mit_planung)` beide Fälle;
+  `finanz_prognose` behält Signatur und Rückgabe und rechnet mit Planung —
+  der Fremdkapitalbedarf zeigt also, was der Plan kostet.
+- **EK-Preise je Stückliste:** alle Teile einer Stückliste in einer Liste,
+  ein Preisfeld je Artikel, speichern in einem Zug; eine Preisliste lässt
+  sich einfügen (Artikelnummer, Preis). Gesetzt wird der „Einkaufspreis
+  (Standard)" — mit der bestehenden Folge aus 0088: vorhandener Bestand
+  wird zum neuen Preis bewertet. Mengen bleiben, an den Shop geht nichts.
+  Der Preis wird wie am Artikel auf den Cent geführt.
+- **Nicht gebaut:** aus der Planbestellung eine echte Bestellung machen
+  (Lieferant, Währung, Zahlplan gehören in den Einkauf); Planbestellungen
+  je Szenario.
+- Umgesetzt in Migration 0150, `src/modules/finanzen/einkaufsplanung.ts`,
+  `ek-preise.ts`, den Aktionen `finanzen.planbestellung_*` und
+  `produkte.ek_preise_setzen`; Doku: [prozesse.md](prozesse.md)
+  (Einkaufsplanung im Cashflow); Tests: `tests/einkaufsplanung.test.ts`,
+  `tests/prozesse/einkaufsplanung.test.ts`.
+
 ## 2026-11-30 — Finanz-Import: Grunddaten kommen Zeile für Zeile, nie im Stapel
 
 Der Finanzbereich war leer: keine Konten, Verträge, Darlehen — die Prognose

@@ -78,3 +78,18 @@ export async function planVorschlaegeAktualisieren(): Promise<ActionResult> {
 export async function importZeileUebernehmen(zeile: unknown): Promise<ActionResult> {
   return serverAktion('finanzen.import_zeile_uebernehmen', { parameter: { zeile } })
 }
+
+/** Einkaufsplanung im Cashflow (0150): Planbestellung in einen Monat legen, verschieben, entfernen. */
+export async function planbestellungAnlegen(parameter: unknown): Promise<ActionResult> {
+  return serverAktion('finanzen.planbestellung_anlegen', { parameter })
+}
+
+export async function planbestellungVerschieben(id: string, zahlungAm: string): Promise<ActionResult> {
+  return serverAktion('finanzen.planbestellung_verschieben', {
+    parameter: { planbestellung_id: id, zahlung_am: zahlungAm },
+  })
+}
+
+export async function planbestellungEntfernen(id: string): Promise<ActionResult> {
+  return serverAktion('finanzen.planbestellung_entfernen', { parameter: { planbestellung_id: id } })
+}

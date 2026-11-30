@@ -245,6 +245,7 @@ export default async function BomPage({
         actions={
           <>
             <Link className="btn" href="/fertigung/stuecklisten">Zur Übersicht</Link>
+            <Link className="btn" href={`/fertigung/stuecklisten/${bom.id}/preise`}>EK-Preise</Link>
             <Schublade id="stueckliste-kopieren" knopf="Kopieren" titel="Stückliste kopieren">
               <ActionForm action={copyBom.bind(null, bom.id)}>
                 <p className="small muted" style={{ marginTop: 0 }}>

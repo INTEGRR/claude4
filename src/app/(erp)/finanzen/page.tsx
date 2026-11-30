@@ -4,6 +4,10 @@ import { sql } from '@/db/client'
 import { Card, Empty, PageHeader, Stat, TableWrap } from '@/components/ui'
 import { LineBandChart } from '@/components/charts'
 import { date, money, ueberfaellig as ueberfaelligSeit } from '@/modules/shared/format'
+import type { PlanPeriode, Planbestellung } from '@/modules/finanzen/einkaufsplanung'
+import { UUID_MUSTER } from '@/modules/prozesse/registry/typen'
+import { planbestellungAnlegen, planbestellungEntfernen, planbestellungVerschieben } from './actions'
+import { EinkaufsPlanung, type PlanTeil } from './einkaufs-planung'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +23,9 @@ interface PrognoseZeile {
   aus_variable_quote: number
   auszahlungen: number
   endsaldo: number
+  /** Periodengrenzen als Text (JJJJ-MM-TT) — für die Planungsfläche. */
+  von: string
+  bis: string
 }
 
 /**
@@ -30,11 +37,12 @@ interface PrognoseZeile {
 export default async function FinanzenSeite({
   searchParams,
 }: {
-  searchParams: Promise<{ raster?: string }>
+  searchParams: Promise<{ raster?: string; stueckliste?: string }>
 }) {
   await requireArea('finanzen')
-  const { raster: rasterParam } = await searchParams
+  const { raster: rasterParam, stueckliste: stuecklisteParam } = await searchParams
   const raster = rasterParam === 'woche' ? 'woche' : 'monat'
+  const stueckliste = stuecklisteParam && UUID_MUSTER.test(stuecklisteParam) ? stuecklisteParam : null
 
   const salden = await sql<
     { bankkonto_id: string | null; name: string; saldo: number; stichtag: string | null }[]
@@ -42,11 +50,55 @@ export default async function FinanzenSeite({
   const gesamt = salden.reduce((s, k) => s + Number(k.saldo), 0)
 
   // Drei Szenarien für das Band; die Perioden sind in allen drei identisch.
-  const [base, best, worst] = await Promise.all([
-    sql<PrognoseZeile[]>`select * from finanz_prognose('base', ${raster})`,
+  const plan = await sql<Planbestellung[]>`
+    select id, bezeichnung, betrag, zahlung_am::text as zahlung_am, menge, preis
+    from planbestellungen order by zahlung_am, created_at`
+  const [base, best, worst, ohnePlanung] = await Promise.all([
+    sql<PrognoseZeile[]>`
+      select *, periode_start::text as von, periode_ende::text as bis from finanz_prognose('base', ${raster})`,
     sql<PrognoseZeile[]>`select endsaldo from finanz_prognose('best', ${raster})`,
     sql<PrognoseZeile[]>`select endsaldo from finanz_prognose('worst', ${raster})`,
+    // Einkaufsplanung (0150): derselbe Verlauf ohne Planbestellungen — die
+    // Differenz je Periode ist die Wirkung der Planung. Ohne Plan ist er der
+    // Basisverlauf selbst; dann spart sich die Seite die Rechnung.
+    plan.length > 0
+      ? sql<{ endsaldo: number }[]>`select endsaldo from finanz_prognose_kern('base', ${raster}, null, false)`
+      : Promise.resolve([] as { endsaldo: number }[]),
   ])
+
+  const [{ heute }] = await sql<{ heute: string }[]>`select current_date::text as heute`
+  const stuecklisten = await sql<{ id: string; name: string }[]>`
+    select b.id,
+           pt.name || case when b.variant_id is not null
+                           then ' — ' || coalesce((select pv.display_name from product_variants pv where pv.id = b.variant_id), 'Variante')
+                           else '' end as name
+    from boms b
+    join product_templates pt on pt.id = b.template_id
+    where b.active and b.bom_type = 'manufacture'
+    order by pt.name`
+  // Die Teile der gewählten Stückliste: jeder Artikel einmal, mit der größten
+  // Menge je Stück über alle Ausführungen und seinem Einkaufspreis.
+  const teile = stueckliste
+    ? await sql<PlanTeil[]>`
+        select cv.id as variant_id, cv.sku, coalesce(cv.display_name, ct.name) as name,
+               l.je_stueck, ct.standard_cost as ek
+        from (select component_variant_id, max(qty) as je_stueck
+              from bom_lines where bom_id = ${stueckliste} group by component_variant_id) l
+        join product_variants cv on cv.id = l.component_variant_id
+        join product_templates ct on ct.id = cv.template_id
+        order by coalesce(cv.display_name, ct.name)`
+    : []
+  const perioden: PlanPeriode[] = base.map((z, i) => ({
+    von: z.von,
+    bis: z.bis,
+    endsaldo: Number(z.endsaldo),
+    ohnePlanung: Number(ohnePlanung[i]?.endsaldo ?? z.endsaldo),
+  }))
+  const planLabels = base.map((z) =>
+    raster === 'woche'
+      ? `ab ${new Date(z.periode_start).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`
+      : new Date(z.periode_start).toLocaleDateString('de-DE', { month: 'short', year: '2-digit' }),
+  )
   const [bedarf] = await sql<
     { min_saldo: number; min_periode: string; fremdkapitalbedarf: number }[]
   >`select * from finanz_unterdeckung('base')`
@@ -149,8 +201,8 @@ export default async function FinanzenSeite({
           }
           hint={
             bedarfBetrag > 0
-              ? `Tiefpunkt ${date(bedarf.min_periode)}: ${money(bedarf.min_saldo)}`
-              : 'Prognose bleibt über dem Puffer'
+              ? `Tiefpunkt ${date(bedarf.min_periode)}: ${money(bedarf.min_saldo)}${plan.length > 0 ? ' · mit Planbestellungen' : ''}`
+              : `Prognose bleibt über dem Puffer${plan.length > 0 ? ' · mit Planbestellungen' : ''}`
           }
         />
         <Stat
@@ -171,13 +223,13 @@ export default async function FinanzenSeite({
           <span style={{ display: 'inline-flex', gap: 6 }}>
             <Link
               className={`btn small${raster === 'woche' ? ' primary' : ''}`}
-              href="/finanzen?raster=woche"
+              href={`/finanzen?raster=woche${stueckliste ? `&stueckliste=${stueckliste}` : ''}`}
             >
               13 Wochen
             </Link>
             <Link
               className={`btn small${raster === 'monat' ? ' primary' : ''}`}
-              href="/finanzen"
+              href={`/finanzen${stueckliste ? `?stueckliste=${stueckliste}` : ''}`}
             >
               12 Monate
             </Link>
@@ -196,6 +248,8 @@ export default async function FinanzenSeite({
             base={base.map((z) => Number(z.endsaldo))}
             best={best.map((z) => Number(z.endsaldo))}
             worst={worst.map((z) => Number(z.endsaldo))}
+            vergleich={perioden.map((p) => p.ohnePlanung)}
+            vergleichLabel="ohne Planbestellungen"
             unit="€"
           />
         )}
@@ -240,6 +294,27 @@ export default async function FinanzenSeite({
             </tbody>
           </table>
         </TableWrap>
+      </Card>
+
+      <Card title={`Einkaufsplanung (${raster === 'woche' ? 'Wochen' : 'Monate'})`}>
+        <EinkaufsPlanung
+          perioden={perioden}
+          labels={planLabels}
+          heute={heute}
+          plan={plan.map((p) => ({
+            ...p,
+            betrag: Number(p.betrag),
+            menge: p.menge === null ? null : Number(p.menge),
+            preis: p.preis === null ? null : Number(p.preis),
+          }))}
+          stuecklisten={[...stuecklisten]}
+          gewaehlt={stueckliste}
+          teile={teile.map((t) => ({ ...t, je_stueck: Number(t.je_stueck), ek: Number(t.ek) }))}
+          raster={raster}
+          anlegen={planbestellungAnlegen}
+          verschieben={planbestellungVerschieben}
+          entfernen={planbestellungEntfernen}
+        />
       </Card>
 
       <div className="grid-2">

@@ -20,7 +20,7 @@ const GESPERRT =
  * app-frei.
  */
 export const FINANZ_SPERRE =
-  /\b(bankkonten|kontostaende|zahlungen|zahlplan_raten|zahlplan_\w*|vertraege|vertrag_\w*|darlehen\w*|steuerzahlungen|umsatzplan\w*|finanz_\w*|ust_\w*|vendor_bill_offen)\b/i
+  /\b(bankkonten|kontostaende|zahlungen|zahlplan_raten|zahlplan_\w*|vertraege|vertrag_\w*|darlehen\w*|steuerzahlungen|umsatzplan\w*|planbestellungen|finanz_\w*|ust_\w*|vendor_bill_offen)\b/i
 
 export interface SqlErgebnis {
   rows?: Record<string, unknown>[]

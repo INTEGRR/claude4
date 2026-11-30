@@ -440,6 +440,65 @@ export const FINANZEN = {
     revalidate: ['/finanzen/plan', '/finanzen'],
   },
 
+  // --- Einkaufsplanung im Cashflow (0150) -----------------------------------
+
+  'finanzen.planbestellung_anlegen': {
+    label: 'Planbestellung anlegen',
+    bereich: 'finanzen',
+    beschreibung:
+      'Plant eine Bestellung in der Cashflow-Prognose: ein Betrag mit Zahltag — als fester Betrag oder aus ' +
+      'Artikel × Menge × EK-Preis (ohne Preisangabe gilt der Einkaufspreis des Artikels). Kein Beleg im ' +
+      'Einkauf, kein Zulauf im Lager: sie rechnet nur in der Prognose mit.',
+    bindung: 'frei',
+    prozessfrei: true,
+    schema: z
+      .object({
+        bezeichnung: z.string().max(200).optional(),
+        variant_id: z.string().guid().optional(),
+        menge: z.number().positive('Die Menge muss größer als null sein').optional(),
+        preis: z.number().nonnegative().optional().describe('EK je Stück in Euro; leer = Einkaufspreis des Artikels'),
+        betrag: z.number().positive('Der Betrag muss größer als null sein').optional(),
+        zahlung_am: DATUM,
+        notiz: z.string().max(300).optional(),
+      })
+      .refine((p) => p.betrag !== undefined || (p.variant_id !== undefined && p.menge !== undefined), {
+        message: 'Bitte einen Betrag angeben — oder Artikel und Menge',
+        path: ['betrag'],
+      })
+      .refine((p) => Boolean(p.bezeichnung?.trim()) || p.variant_id !== undefined, {
+        message: 'Bitte eine Bezeichnung angeben',
+        path: ['bezeichnung'],
+      }),
+    zusammenfassung: (p) => `Planbestellung zum ${p.zahlung_am} anlegen`,
+    revalidate: ['/finanzen'],
+  },
+
+  'finanzen.planbestellung_verschieben': {
+    label: 'Planbestellung verschieben',
+    bereich: 'finanzen',
+    beschreibung: 'Setzt den Zahltag einer Planbestellung neu — die Prognose rechnet sofort mit dem neuen Monat.',
+    bindung: 'frei',
+    prozessfrei: true,
+    schema: z.object({
+      planbestellung_id: z.string().guid('Bitte die Planbestellung angeben'),
+      zahlung_am: DATUM,
+    }),
+    zusammenfassung: (p) => `Planbestellung auf den ${p.zahlung_am} verschieben`,
+    revalidate: ['/finanzen'],
+  },
+
+  'finanzen.planbestellung_entfernen': {
+    label: 'Planbestellung entfernen',
+    bereich: 'finanzen',
+    beschreibung: 'Nimmt eine Planbestellung aus der Prognose.',
+    bindung: 'frei',
+    prozessfrei: true,
+    schema: z.object({
+      planbestellung_id: z.string().guid('Bitte die Planbestellung angeben'),
+    }),
+    revalidate: ['/finanzen'],
+  },
+
   // --- Finanz-Import (Entscheidungslog 2026-11-30) --------------------------
 
   'finanzen.import_zeile_uebernehmen': {
