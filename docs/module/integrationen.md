@@ -669,10 +669,13 @@ Filtern rein in `shop-artikel-liste.ts` (Test `tests/shop-artikel-liste.test.ts`
 
 - **ERP → Shop**: „In Shopify anlegen" am Produkt legt Produkt samt Varianten
   an (Attribute → Optionen, Preis = Listenpreis + Aufpreis, SKU/Barcode,
-  Beschreibung) und verknüpft über die SKU. Danach überträgt jedes Speichern
-  am verknüpften Produkt die Änderungen als Outbox-Job
-  (`shopify_product_push`, Dedupe je Produkt) — Titel, Beschreibung, Preise,
-  SKU, Barcode.
+  Beschreibung) und verknüpft über die SKU — ein ausdrücklicher Knopf, der
+  Schreibrecht auf Produkte braucht. **Einen laufenden Abgleich gibt es nicht
+  mehr (seit 2026-12-01):** Speichern am Produkt überträgt nichts an den
+  Shop. Titel, Beschreibung, Preise, Artikelnummer und Barcode führt im Shop
+  der Shop. KRNL schreibt an Shopify nur Bestand (baubare Menge),
+  Fulfillment/Tracking und die Webhook-Anmeldung; die geschlossene Liste der
+  Schreibzugriffe hält `tests/shopify-schreibzugriffe.test.ts` fest.
 - **Shop → ERP**: Webhooks `products/create` und `products/update` gleichen
   sofort ab (`aktualisiereProduktAusShopify`): verknüpfte Produkte folgen dem
   Shop bei Titel und Preisen. **Artikelnummer und Barcode führt KRNL**

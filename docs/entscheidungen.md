@@ -9,6 +9,38 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-01 — Produktdaten gehen nicht mehr an Shopify: der Abgleich beim Speichern entfällt
+
+Beim Ändern der Gewichte von sieben Produkten meldete das Protokoll sieben
+abgelehnte `productUpdate`-Aufrufe. Ursache: jedes Speichern an einem
+verknüpften Produkt reihte „Produkt in den Shop übertragen" ein — Titel,
+Beschreibung, **Preise**, Artikelnummer und Barcode. Der Shop lehnte ab, weil
+die App kein Schreibrecht auf Produkte hat; geändert wurde dort nichts.
+
+- **Entfernt** (auf Anweisung): das Einreihen beim Speichern
+  (`shopifyNachziehen`) und die Übertragung selbst
+  (`aktualisiereProduktInShopify`). Die Job-Art `shopify_product_push`
+  bleibt als leere Hülle, damit alte Jobs auch bei „erneut versuchen" enden,
+  ohne zu senden.
+- **Warum nicht nur die Fehlermeldung stilllegen:** mit einem Schreibrecht
+  hätte KRNL bei jedem Speichern die Shop-Preise und -Texte überschrieben
+  (Aktionspreise, gepflegte Beschreibungen). Die Regel ist: Shopify bekommt
+  von KRNL nur Bestand (baubare Menge), Fulfillment/Tracking und die
+  Webhook-Anmeldung.
+- **Bestandsaufnahme der Schreibzugriffe** (Code und Protokoll der letzten
+  30 Tage): wirklich gesendet wurden nur `inventoryAdjustQuantities` (100),
+  `inventorySetQuantities` (19), `fulfillmentCreate` (5),
+  `webhookSubscriptionCreate` (8) — und die acht abgelehnten
+  `productUpdate`. Im Code verbleiben außerdem: die Made-to-Order-Einrichtung
+  der Bestandsmeldung (Variante auf „bei 0 nicht weiterverkaufen" und
+  „Bestand verfolgen" — ohne das wirkt die gemeldete Menge nicht), der
+  ausdrückliche Knopf „In Shopify anlegen" und der Status-Tag an der
+  Bestellung (Einstellung, aus).
+- **Wächter:** `tests/shopify-schreibzugriffe.test.ts` führt die
+  Schreibzugriffe als geschlossene, begründete Liste — ein neuer Zugriff
+  macht die Suite rot, bis er dort eingetragen ist.
+- Doku: [module/integrationen.md](module/integrationen.md) (Produkt-Sync).
+
 ## 2026-11-30 — Abverkauf mit Rückblick: Verbrauch und Reichweite über Wochen und Monate
 
 Der Abverkauf kannte nur den Release-Tag (15 Minuten bis heute). Für den

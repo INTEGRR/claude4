@@ -1,6 +1,5 @@
 import type { TransactionSql } from 'postgres'
 import { sql, tx } from '@/db/client'
-import { shopifyConfigured } from '@/modules/integrationen/shopify'
 import { type ProduktEingabe, produktAnlegen } from '../../ki/produkt-anlegen.ts'
 import type { AktionsErgebnis, AktionsKontext } from './typen.ts'
 import { money, plural } from '@/modules/shared/format'
@@ -22,19 +21,10 @@ export async function produktAnlegenAktion(
   }
 }
 
-/**
- * Nach dem Speichern: ist das Produkt mit Shopify verknüpft, wandern die
- * Änderungen als Job in den Shop (Outbox; der Wrapper stößt den Runner an).
- */
-async function shopifyNachziehen(templateId: string): Promise<void> {
-  if (!shopifyConfigured()) return
-  const [verknuepft] = await sql<{ eins: number }[]>`
-    select 1 as eins from product_variants
-    where template_id = ${templateId} and shopify_variant_id is not null and not shop_herausgeloest limit 1`
-  if (!verknuepft) return
-  await sql`select enqueue_job('shopify_product_push',
-    ${sql.json({ template_id: templateId })}, ${`produkt-push:${templateId}`})`
-}
+// Kein Abgleich an den Shop beim Speichern (Entscheidungslog 2026-12-01): KRNL
+// schreibt an Shopify nur Bestand, Fulfillment/Tracking und die
+// Webhook-Anmeldung — nie Titel, Beschreibung, Preise, Artikelnummer oder
+// Barcode. Der Wächter tests/shopify-schreibzugriffe.test.ts hält das fest.
 
 export async function produktErfassen(p: {
   name: string
@@ -133,7 +123,6 @@ export async function produktAendern(
       kleinpaket = ${p.kleinpaket},
       platzbedarf = ${p.platzbedarf}
     where id = ${templateId}`
-  await shopifyNachziehen(templateId)
   return { recordId: templateId }
 }
 
@@ -182,7 +171,6 @@ export async function varianteCodes(
 
   const [variant] = await sql<{ template_id: string }[]>`
     select template_id from product_variants where id = ${variantId}`
-  await shopifyNachziehen(variant.template_id)
   return { recordId: variant.template_id }
 }
 
@@ -238,7 +226,6 @@ export async function variantenCodes(
     return neu.length
   })
 
-  if (geaendert > 0) await shopifyNachziehen(templateId)
   return {
     recordId: templateId,
     text: geaendert === 0 ? 'Keine Änderung.' : `${plural(geaendert, 'Variante', 'Varianten')} gespeichert.`,

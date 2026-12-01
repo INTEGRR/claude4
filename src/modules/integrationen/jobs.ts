@@ -232,10 +232,13 @@ const handlers = {
     return `${plural(r.imported, 'Kunde', 'Kunden')} neu übernommen — Übernahme abgeschlossen`
   },
 
-  /** Änderungen an einem verknüpften Produkt in den Shop übertragen. */
-  async shopify_product_push(payload) {
-    const { aktualisiereProduktInShopify } = await import('./produkt-push')
-    return aktualisiereProduktInShopify(String(payload.template_id))
+  /**
+   * Abgeschaltet (Entscheidungslog 2026-12-01): Produktdaten gehen nicht mehr
+   * an den Shop. Die Art bleibt, damit alte Jobs — auch über „erneut
+   * versuchen" — sauber enden statt zu senden.
+   */
+  async shopify_product_push() {
+    return 'Abgeschaltet: KRNL überträgt keine Produktdaten (Titel, Preise, Artikelnummer) mehr an den Shop.'
   },
 
   /**

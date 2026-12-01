@@ -56,8 +56,8 @@ export const JOB_KATALOG = {
     peak: 'pause',
   },
   shopify_product_push: {
-    label: 'Produkt in den Shop übertragen',
-    beschreibung: 'Legt ein ERP-Produkt samt Varianten im Shop an bzw. gleicht Änderungen ab.',
+    label: 'Produkt in den Shop übertragen (abgeschaltet)',
+    beschreibung: 'Abgeschaltet seit 2026-12-01: KRNL überträgt keine Produktdaten mehr an den Shop. Alte Jobs enden ohne zu senden.',
     faehigkeit: 'shop:produkt_uebertragen',
     peak: 'pause',
   },
