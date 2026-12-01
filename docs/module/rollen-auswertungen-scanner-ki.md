@@ -65,6 +65,44 @@ Fertigung, Kontakt …) werden geleert (`set null`), der Verlauf behält den
 Namen als Text. Wer im Betrieb gearbeitet hat, wird besser deaktiviert —
 dann bleibt die Zuständigkeit sichtbar.
 
+### Protokoll: wer hat wann was gemacht (seit 2026-12-01, Migration 0154)
+
+`/einstellungen/protokoll` — nur für den Systemadministrator, nur lesend.
+
+**Woher die Zeilen kommen** (eine Tabelle, `audit_log`):
+
+| Was | Wer schreibt | Erkennbar an |
+|---|---|---|
+| Jede ausgeführte Aktion | Torwächter | `model = 'aktion'`, `kind = 'state'` |
+| Jeder abgewiesene Versuch | Torwächter | `model = 'aktion'`, `kind = 'error'`, Text „… — verweigert: …" |
+| Anmeldungen, Kontoänderungen | Anmeldung, Benutzerverwaltung | `model = 'user'` |
+| Statuswechsel, Notizen, E-Mails | Datenbank und Fachfunktionen | `model` = Belegart |
+
+**Filter** (die Adresszeile ist der Filterzustand):
+
+- **Wer** — Personen und Automaten der letzten 90 Tage.
+- **Was** — Aktionen und Anmeldungen (Standard) · Belegverlauf · Fehler und
+  Verweigertes · Alles.
+- **Von / Bis** — nach Berliner Tagen.
+- **Text enthält** — sucht im Ereignistext.
+- **auch Automaten** — zeigt zusätzlich, was Shop, Zeitplan und KI von
+  selbst getan haben. Ein ausdrücklich gewählter Automat erscheint auch
+  ohne den Haken.
+
+**Spalten:** Wann · Wer · Was (Knopfbeschriftung der Aktion bzw. Belegart) ·
+Einzelheiten (Kennungen sind durch Namen ersetzt) · Beleg (verlinkt). Eine
+gelbe Leuchte markiert Abgewiesenes und Fehler. 100 Zeilen je Seite.
+
+**Was nicht drinsteht:** Lesezugriffe (wer hat was angesehen), fachliche
+Fehlermeldungen (falsche Eingabe, gesperrter Beleg) und Änderungen direkt
+an der Datenbank.
+
+Code: `src/modules/einstellungen/protokoll.ts` (pur: Filter, Zerlegen,
+Automaten, Namen der Belegarten), `protokoll-daten.ts` (Abfragen, Namen zu
+Kennungen), Seite `src/app/(erp)/einstellungen/protokoll/page.tsx`. Eine
+neue Belegart, die `log_event` ruft, braucht einen Namen in `MODELL_LABEL`
+— der Wächter `tests/protokoll.test.ts` meldet es.
+
 ### Mehrere Rollen und Anmeldung ohne E-Mail (seit 0096)
 
 - **Hauptrolle + Zusatzrollen:** Wer im Lager und in der Fertigung
@@ -409,8 +447,9 @@ deterministisch und ohne Schlüssel.
 - Sperrliste hält Geheimnisse fern: `users`, `sessions`, `settings`,
   `integration_jobs`, `password_hash` sind tabu.
 - Jede Frage, jede SQL-Abfrage, jeder Vorschlag und jede ausgeführte Aktion
-  landet im `audit_log` (Modell `ki`); angelegte Belege tragen zusätzlich eine
-  Notiz „Über die KI-Analyse angelegt" in ihrem eigenen Verlauf.
+  landet im `audit_log` (Modell `ki`); angelegte Produkte tragen eine Notiz
+  „Produkt angelegt" in ihrem eigenen Verlauf (seit 2026-12-01 neutral — der
+  Weg ist derselbe wie aus der Maske, wer es war, sagt der Akteur).
 - Antworten streamen; Markdown-Tabellen werden gerendert und lassen sich
   als CSV herunterladen.
 - Konfiguration: `ANTHROPIC_API_KEY` (optional `ANTHROPIC_MODEL`, Standard

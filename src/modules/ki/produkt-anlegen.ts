@@ -144,8 +144,9 @@ export async function produktAnlegen(
     select count(*)::int as anzahl from product_variants
     where template_id = ${tpl.id} and active`
 
-  await db`select log_event('product_template', ${tpl.id}, 'note',
-    ${'Über die KI-Analyse angelegt'}, ${actor})`
+  // Neutral: derselbe Weg legt Produkte aus der Maske, aus dem Einkauf und
+  // aus der KI an — wer es war, sagt der Akteur.
+  await db`select log_event('product_template', ${tpl.id}, 'note', ${'Produkt angelegt'}, ${actor})`
 
   return { templateId: tpl.id, varianten: anzahl, benannt }
 }

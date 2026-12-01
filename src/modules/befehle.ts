@@ -1,5 +1,6 @@
 import type { Area, Rollen } from './auth/permissions'
-import { canAccess, siehtVorgaenge } from './auth/permissions'
+import { canAccess, istSystemadmin, siehtVorgaenge } from './auth/permissions'
+import { EINSTELLUNGS_BEREICHE } from './einstellungen/bereiche'
 import { REGISTRY } from './prozesse/registry'
 import { aktionErlaubt } from './prozesse/torwaechter'
 
@@ -106,6 +107,7 @@ const SEITEN: { href: string; label: string; area: Area; prozess?: string[] }[] 
   { href: '/einstellungen/nutzung', label: 'Einstellungen · Nutzungsbericht', area: 'einstellungen' },
   { href: '/einstellungen/registrierungen', label: 'Einstellungen · Registrierungen (Startseite)', area: 'einstellungen' },
   { href: '/einstellungen/produktivgang', label: 'Einstellungen · Produktivgang (Go-live-Checkliste)', area: 'einstellungen' },
+  { href: '/einstellungen/protokoll', label: 'Einstellungen · Protokoll (wer hat wann was gemacht)', area: 'einstellungen' },
   { href: '/einstellungen/gefahrenzone', label: 'Einstellungen · Gefahrenzone', area: 'einstellungen' },
   { href: '/tickets', label: 'Tickets', area: 'tickets' },
   // Jede Rolle: 'fehler' ist der eine Bereich, den alle erreichen (Seite prüft nur requireUser).
@@ -127,9 +129,14 @@ export function befehlsKatalog(
   const aktionen = Object.entries(REGISTRY)
     .filter(([, a]) => a.bindung === 'frei' && aktionErlaubt(a, role, befugnisse))
     .map(([name, a]) => ({ name, label: a.label, bereich: a.bereich }))
+  // Systemseiten der Einstellungen (Entscheidungslog 2026-12-01) lassen sich
+  // nur vom Systemadministrator tippen — wie sie auch nur er öffnen kann.
+  const systemSeiten = new Set(EINSTELLUNGS_BEREICHE.filter((b) => b.system).map((b) => b.href))
+  const system = istSystemadmin(role)
   const seiten = SEITEN.filter(
     (p) =>
       canAccess(role, p.area, befugnisse) &&
+      (system || !systemSeiten.has(p.href)) &&
       (!p.prozess || p.prozess.some((b) => prozessAktiv(b))),
   ).map(({ href, label }) => ({ href, label }))
 

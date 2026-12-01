@@ -72,6 +72,15 @@ export const sql: postgres.Sql = new Proxy(function () {} as unknown as postgres
   },
 })
 
+/**
+ * Der Pool, falls es ihn schon gibt — für Nebenbei-Protokolle, die keine
+ * Verbindung eigens aufbauen sollen (ein reiner Rechentest bliebe sonst an
+ * einer offenen Verbindung hängen). In der laufenden Anwendung ist er da.
+ */
+export function sqlFallsVerbunden(): postgres.Sql | null {
+  return globalForDb.__erpSql ?? null
+}
+
 /** Führt `fn` in einer Transaktion aus (reservierte Verbindung, siehe ./transaktion.ts). */
 export async function tx<T>(fn: (t: postgres.TransactionSql) => Promise<T>): Promise<T> {
   return transaktion(client(), fn)

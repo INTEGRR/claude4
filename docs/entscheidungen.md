@@ -9,6 +9,48 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-01 — Protokoll: wer hat wann was gemacht
+
+Der Betreiber will sehen, wer wann was gemacht hat. Die Spur gab es schon
+(`audit_log`: jede Aktion des Torwächters, Anmeldungen, Statuswechsel) — es
+fehlte die Lesart für Menschen.
+
+- **Keine zweite Protokolltabelle.** Die Seite Einstellungen › Protokoll
+  liest die Ereignisleiste, die der Torwächter ohnehin bespielt. Was durch
+  die Registry läuft, steht damit ohne Zutun im Protokoll — „Prozess First"
+  trägt das Logging.
+- **Abweisungen werden mitgeschrieben** (neu): wer eine Aktion versucht,
+  die er nicht darf, hinterlässt eine Zeile `kind = 'error'`,
+  „`<aktion> — verweigert: <grund>`". Das gilt für die Bereichsmatrix, für
+  Schritt-Rechte und für Abweisungen aus der Ausführung selbst (z. B. der
+  Versuch, die Rolle Systemadministrator zu vergeben — jetzt ein
+  `RechteFehler`, HTTP 403 statt 400). Fachliche Fehler (Eingabe, Sperren)
+  stehen bewusst nicht im Protokoll: sie sind Alltag, keine Spur.
+- **Standardsicht = Menschen:** Aktionen und Anmeldungen von Personen. Der
+  Shop, der Zeitplan und die KI ohne Auftrag (rund 70 % aller Zeilen)
+  kommen über den Haken „auch Automaten" dazu. Sichere Richtung:
+  Automat ist nur, wer auf der Liste steht — ein unbekannter Name wird
+  gezeigt, nicht versteckt. Wer über die KI handelt („… (über Claude)"),
+  bleibt ein Mensch.
+- **Lesbar statt technisch:** die Knopfbeschriftung kommt aus der Registry,
+  Kennungen im Text werden zu Namen (Artikel, Belegnummer, Konto), der
+  Beleg ist verlinkt — die Wege kommen aus `prozess_modelle`.
+- **Nur der Systemadministrator** sieht das Protokoll (Systemseite). In dem
+  Zug: Systemseiten stehen für den Administrator ohne System auch nicht
+  mehr im Befehlsfeld.
+- **Wächter:** jede Belegart, die irgendwo `log_event` ruft, braucht einen
+  Namen in `MODELL_LABEL` (`tests/protokoll.test.ts`); die SQL-Regel für
+  Automaten und `istAutomat()` werden gegeneinander geprüft
+  (`tests/prozesse/protokoll.test.ts`).
+- **Nebenbei berichtigt:** die Anlage-Notiz am Produkt hieß immer „Über die
+  KI-Analyse angelegt" — auch bei Anlage von Hand. Sie heißt jetzt neutral
+  „Produkt angelegt".
+- **Grenze:** das Protokoll zeigt, was über KRNL lief. Änderungen direkt an
+  der Datenbank und Lesezugriffe (wer hat was angesehen) stehen nicht drin.
+- Migration 0154: Index für das Blättern nach Zeit. Doku:
+  [module/rollen-auswertungen-scanner-ki.md](module/rollen-auswertungen-scanner-ki.md)
+  (Protokoll).
+
 ## 2026-12-01 — Zwei Administratoren: Systemadministrator und Administrator ohne System
 
 Der Betreiber braucht eine Rolle, die im Tagesgeschäft alles darf — aber

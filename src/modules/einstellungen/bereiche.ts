@@ -145,6 +145,13 @@ export const EINSTELLUNGS_BEREICHE: readonly Bereich[] = [
     system: true,
   },
   {
+    href: '/einstellungen/protokoll',
+    label: 'Protokoll',
+    gruppe: 'Verwaltung',
+    beschreibung: 'Wer hat wann was gemacht — Aktionen, Anmeldungen, Belegverlauf und abgewiesene Versuche.',
+    system: true,
+  },
+  {
     href: '/einstellungen/gefahrenzone',
     label: 'Gefahrenzone',
     gruppe: 'Verwaltung',

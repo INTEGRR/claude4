@@ -136,7 +136,7 @@ Alle IDs sind UUIDs. Zeitstempel: timestamptz. Mengen: numeric.
 - **uom_categories**: Einheitenkategorien. **product_template_attribute_lines**: welche Attribute ein Template nutzt. **bom_byproducts**: Kuppelprodukte einer Stückliste (variant_id, qty).
 
 ### Sonstiges
-- **audit_log**: Verlauf je Datensatz (model, record_id, kind 'state'|'note'|'email'|'error', message, actor, created_at). model='ki' zählt KI-Nutzung (Chat-Fragen, ausgeführte Aktionen). Monatsübersicht der Nutzung: nutzungsbericht(monate) → (monat, aktive_nutzer, belege, ki_fragen, sprachsitzungen).
+- **audit_log**: Verlauf je Datensatz (model, record_id, kind 'state'|'note'|'email'|'error', message, actor, created_at). model='aktion' ist jede ausgeführte Aktion (message '<aktion> — <zusammenfassung> [<beleg-id>]', actor = wer; kind 'error' = abgewiesener Versuch), model='user' sind Anmeldungen und Kontoänderungen — zusammen das Protokoll „wer hat wann was gemacht". model='ki' zählt KI-Nutzung (Chat-Fragen, ausgeführte Aktionen). Monatsübersicht der Nutzung: nutzungsbericht(monate) → (monat, aktive_nutzer, belege, ki_fragen, sprachsitzungen).
 - **sequences**: Nummernkreise. **integration_jobs**: Outbox für Shopify/E-Mail (nicht abfragbar).
 - **api_transactions**: Protokoll aller Aufrufe an Shopify/DHL/Mail (system, kind, reference, ok, status_code, error, duration_ms, created_at).
 - **registrierungen**: Interessenten von der öffentlichen Startseite (firma, ansprechpartner, email, telefon, nutzer, heutiges_system, ablauf, quelle, status 'offen'|'kontaktiert'|'erledigt'|'abgelehnt', notiz, bearbeitet_am, bearbeitet_durch, created_at). Einziger Schreibweg ohne Sitzung.

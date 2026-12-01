@@ -6,6 +6,7 @@ import { JOB_KATALOG } from '../jobs-katalog.ts'
 import { EREIGNISSE } from '../ereignisse.ts'
 import { entwurfPruefen } from '../entwurf-pruefen.ts'
 import type { AktionsErgebnis, AktionsKontext } from './typen.ts'
+import { RechteFehler } from '../fehler.ts'
 import { zweifaktorZuruecksetzen } from '../../auth/zweifaktor.ts'
 import { einreihen, textTest } from '../../integrationen/benachrichtigungen.ts'
 import { telegramChatsFinden, telegramConfigured } from '../../integrationen/telegram.ts'
@@ -999,11 +1000,11 @@ async function guardLetzterAdmin(userId: string): Promise<void> {
 async function guardSystemadmin(ctx: AktionsKontext, zielUserId: string | null, neueRolle?: string): Promise<void> {
   if (istSystemadmin(ctx.rollen ?? ctx.role)) return
   if (neueRolle === 'admin') {
-    throw new Error('Die Rolle Systemadministrator vergibt nur ein Systemadministrator')
+    throw new RechteFehler('Die Rolle Systemadministrator vergibt nur ein Systemadministrator')
   }
   if (!zielUserId) return
   const [ziel] = await sql<{ admin: boolean }[]>`select role = 'admin' as admin from users where id = ${zielUserId}`
-  if (ziel?.admin) throw new Error('Das Konto eines Systemadministrators ändert nur ein Systemadministrator')
+  if (ziel?.admin) throw new RechteFehler('Das Konto eines Systemadministrators ändert nur ein Systemadministrator')
 }
 
 /**

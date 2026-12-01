@@ -42,7 +42,8 @@ describe('notiz.anlegen: der eine Schreibweg für Kommentare', () => {
 
     const [eintrag] = await h.sql<{ message: string; actor: string }[]>`
       select message, actor from audit_log
-      where model = 'product_template' and record_id = ${templateId} and kind = 'note'`
+      where model = 'product_template' and record_id = ${templateId} and kind = 'note'
+      order by id desc limit 1`
     assert.ok(eintrag, 'der Verlauf speist sich aus dem audit_log')
     assert.equal(eintrag.message, 'Bitte Gewicht pflegen')
     assert.equal(eintrag.actor, 'notiz-test')

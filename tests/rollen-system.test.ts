@@ -112,7 +112,8 @@ test('Systemseiten der Einstellungen prüfen den Systemadministrator selbst', ()
   const system = EINSTELLUNGS_BEREICHE.filter((b) => b.system).map((b) => b.href)
   assert.deepEqual(system.sort(), [
     '/einstellungen/anbindungen', '/einstellungen/benachrichtigungen', '/einstellungen/gefahrenzone', '/einstellungen/ki',
-    '/einstellungen/nutzung', '/einstellungen/odoo', '/einstellungen/produktivgang', '/einstellungen/registrierungen', '/einstellungen/sicherheit',
+    '/einstellungen/nutzung', '/einstellungen/odoo', '/einstellungen/produktivgang', '/einstellungen/protokoll', '/einstellungen/registrierungen',
+    '/einstellungen/sicherheit',
   ])
   for (const b of EINSTELLUNGS_BEREICHE) {
     const seite = readFileSync(new URL(`../src/app/(erp)${b.href}/page.tsx`, import.meta.url), 'utf8')

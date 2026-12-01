@@ -2,6 +2,7 @@ import type { z } from 'zod'
 import { type Role, type Rollen, canWrite, istAdmin, istSystemadmin, schrittRollenErfuellt } from '../auth/permissions.ts'
 import { type AktionsErgebnis, type RegistrierteAktion, UUID_MUSTER } from './registry/typen.ts'
 import { REGISTRY, registrierteAktion } from './registry/index.ts'
+import { AktionsFehler, RechteFehler } from './fehler.ts'
 
 /**
  * Der Torwächter — die eine Wahrheit vor jeder Ausführung.
@@ -15,8 +16,7 @@ import { REGISTRY, registrierteAktion } from './registry/index.ts'
  * (HTTP 400, ActionResult {error}); RechteFehler = Rolle darf nicht (403).
  */
 
-export class AktionsFehler extends Error {}
-export class RechteFehler extends AktionsFehler {}
+export { AktionsFehler, RechteFehler }
 
 export interface AktionsAufruf {
   parameter?: unknown
@@ -68,6 +68,23 @@ export function aktionPruefen(
   }
 
   return { aktion, werte: ergebnis.data as Record<string, unknown>, recordId: aufruf.recordId }
+}
+
+/**
+ * Auch der abgewiesene Versuch gehört ins Protokoll (Entscheidungslog
+ * 2026-12-01): wer hat was versucht. Nie blockierend, und nur über eine
+ * Verbindung, die es schon gibt — die Prüfung selbst bleibt datenbankfrei.
+ */
+async function verweigertProtokollieren(name: string, actor: string, grund: string, recordId?: string): Promise<void> {
+  try {
+    const { sqlFallsVerbunden } = await import('@/db/client')
+    const db = sqlFallsVerbunden()
+    if (!db) return
+    await db`select log_event('aktion', gen_random_uuid(), 'error',
+      ${`${name} — verweigert: ${grund}${recordId ? ` [${recordId}]` : ''}`}, ${actor})`
+  } catch {
+    // Das Protokoll darf die Abweisung nie verhindern.
+  }
 }
 
 /** Rechteprüfung als eigene, pure Funktion — je Rolle testbar. */
@@ -154,16 +171,22 @@ export async function aktionAusfuehrenGeprueft(
   const { aktion, werte, recordId } = aktionPruefen(name, aufruf)
 
   if (!aktionErlaubt(aktion, nutzer.rollen ?? nutzer.role, nutzer.befugnisse)) {
-    throw new RechteFehler(
+    const grund =
       aktion.nurSystem || aktion.bereich === 'integrationen'
         ? `„${aktion.label}" ist dem Systemadministrator vorbehalten`
         : aktion.nurAdmin
           ? `„${aktion.label}" ist Administratoren vorbehalten`
-          : `Ihrer Rolle fehlt die Berechtigung für „${aktion.label}"`,
-    )
+          : `Ihrer Rolle fehlt die Berechtigung für „${aktion.label}"`
+    await verweigertProtokollieren(name, nutzer.name, grund, recordId)
+    throw new RechteFehler(grund)
   }
 
-  await schrittRechtePruefen(name, aktion.label, nutzer)
+  try {
+    await schrittRechtePruefen(name, aktion.label, nutzer)
+  } catch (err) {
+    if (err instanceof RechteFehler) await verweigertProtokollieren(name, nutzer.name, err.message, recordId)
+    throw err
+  }
 
   // Erst hier kommen Datenbank-Importe ins Spiel — die Prüfung oben bleibt frei davon.
   const { AUSFUEHRUNG } = await import('./ausfuehren.ts')
@@ -214,6 +237,12 @@ export async function aktionAusfuehrenGeprueft(
     // Fachliche Fehler aus den SQL-Funktionen (raise exception) verständlich
     // weiterreichen — das Präfix des Treibers interessiert niemanden.
     const roh = err instanceof Error ? err.message : String(err)
+    // Weist die Ausführung selbst ab (z. B. „vergibt nur ein Systemadministrator"),
+    // bleibt es eine Abweisung — und steht als solche im Protokoll.
+    if (err instanceof RechteFehler) {
+      await verweigertProtokollieren(name, nutzer.name, roh, recordId)
+      throw err
+    }
     throw new AktionsFehler(roh.replace(/^error: /, ''))
   }
 
