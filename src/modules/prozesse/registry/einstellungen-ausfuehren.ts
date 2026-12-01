@@ -1,3 +1,4 @@
+import { istSystemadmin } from '../../auth/permissions.ts'
 import { randomBytes } from 'node:crypto'
 import { sql, tx } from '@/db/client'
 import { REGISTRY } from './index.ts'
@@ -974,6 +975,9 @@ export async function feldLoeschen(p: {
 // --- Benutzerverwaltung ------------------------------------------------------
 
 /** Wirft, wenn nach der Änderung kein aktiver Administrator übrig bliebe. */
+/** Rollen, die ihre Bereiche kraft Rolle haben (Zusatzrollen entfallen). */
+const ADMIN_ROLLEN = ['admin', 'verwaltung']
+
 async function guardLetzterAdmin(userId: string): Promise<void> {
   // Nur wer selbst aktiver Administrator ist, kann „der letzte" sein.
   const [ziel] = await sql<{ admin: boolean }[]>`
@@ -985,6 +989,21 @@ async function guardLetzterAdmin(userId: string): Promise<void> {
   if (Number(row.count) === 0) {
     throw new Error('Der letzte aktive Administrator kann nicht entfernt werden')
   }
+}
+
+/**
+ * Systemadministratoren verwaltet nur ein Systemadministrator (Entscheidungslog
+ * 2026-12-01): der Administrator ohne System kann ein solches Konto weder
+ * ändern noch die Rolle vergeben — sonst gäbe er sich die Systemrechte selbst.
+ */
+async function guardSystemadmin(ctx: AktionsKontext, zielUserId: string | null, neueRolle?: string): Promise<void> {
+  if (istSystemadmin(ctx.rollen ?? ctx.role)) return
+  if (neueRolle === 'admin') {
+    throw new Error('Die Rolle Systemadministrator vergibt nur ein Systemadministrator')
+  }
+  if (!zielUserId) return
+  const [ziel] = await sql<{ admin: boolean }[]>`select role = 'admin' as admin from users where id = ${zielUserId}`
+  if (ziel?.admin) throw new Error('Das Konto eines Systemadministrators ändert nur ein Systemadministrator')
 }
 
 /**
@@ -1009,7 +1028,9 @@ export async function benutzerAnlegen(
     where lower(email) in (lower(${p.email ?? ''}), lower(${p.benutzername ?? ''}))
        or lower(benutzername) in (lower(${p.email ?? ''}), lower(${p.benutzername ?? ''}))`
   if (belegt) throw new Error(`${kennung} ist bereits vergeben`)
-  const zusatz = [...new Set(p.zusatz_rollen.filter((r) => r !== p.role))]
+  await guardSystemadmin(ctx, null, p.role)
+  // Beide Administratoren haben ihre Bereiche kraft Rolle — Zusatzrollen wären Deko.
+  const zusatz = ADMIN_ROLLEN.includes(p.role) ? [] : [...new Set(p.zusatz_rollen.filter((r) => r !== p.role))]
   const [row] = await sql<{ id: string }[]>`
     insert into users (email, benutzername, name, password_hash, role, zusatz_rollen)
     values (${p.email ?? null}, ${p.benutzername ?? null}, ${p.name}, ${await passwortHashen(p.password)},
@@ -1026,10 +1047,11 @@ export async function benutzerRolle(
   ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
   const userId = ctx.recordId!
+  await guardSystemadmin(ctx, userId, p.role)
   if (p.role !== 'admin') await guardLetzterAdmin(userId)
 
-  // Administrator hat ohnehin alles — Zusatzrollen wären Deko.
-  const zusatz = p.role === 'admin' ? [] : p.zusatz_rollen && [...new Set(p.zusatz_rollen.filter((r) => r !== p.role))]
+  // Beide Administratoren haben ihre Bereiche kraft Rolle — Zusatzrollen wären Deko.
+  const zusatz = ADMIN_ROLLEN.includes(p.role) ? [] : p.zusatz_rollen && [...new Set(p.zusatz_rollen.filter((r) => r !== p.role))]
   await sql`update users set role = ${p.role},
                    zusatz_rollen = coalesce(${zusatz ?? null}::user_role[], array_remove(zusatz_rollen, ${p.role}::user_role))
             where id = ${userId}`
@@ -1045,6 +1067,7 @@ export async function benutzerAktiv(
   ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
   const userId = ctx.recordId!
+  await guardSystemadmin(ctx, userId)
   if (!p.active) {
     await guardLetzterAdmin(userId)
     // Laufende Sitzungen des deaktivierten Kontos sofort beenden.
@@ -1065,6 +1088,7 @@ export async function benutzerAktiv(
 export async function benutzerLoeschen(_p: object, ctx: AktionsKontext): Promise<AktionsErgebnis> {
   const userId = ctx.recordId!
   if (ctx.userId && ctx.userId === userId) throw new Error('Das eigene Konto kann nicht gelöscht werden')
+  await guardSystemadmin(ctx, userId)
   await guardLetzterAdmin(userId)
   const [konto] = await sql<{ kennung: string; name: string }[]>`
     select coalesce(email, benutzername) as kennung, name from users where id = ${userId}`
@@ -1080,6 +1104,7 @@ export async function benutzerBefugnisse(
   ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
   const userId = ctx.recordId!
+  await guardSystemadmin(ctx, userId)
   await sql`update users set befugnisse = ${p.befugnisse} where id = ${userId}`
   await sql`select log_event('user', ${userId}, 'state',
     ${p.befugnisse.length > 0
@@ -1093,6 +1118,7 @@ export async function benutzerPasswort(
   ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
   const userId = ctx.recordId!
+  await guardSystemadmin(ctx, userId)
   await sql`update users set password_hash = ${await passwortHashen(p.password)}
             where id = ${userId}`
   await sql`delete from sessions where user_id = ${userId}`
@@ -1105,6 +1131,7 @@ export async function benutzerZweifaktorZuruecksetzen(
   ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
   const userId = ctx.recordId!
+  await guardSystemadmin(ctx, userId)
   const [row] = await sql<{ name: string; aktiv: boolean }[]>`
     select name, totp_aktiviert_at is not null as aktiv from users where id = ${userId}`
   if (!row) throw new Error('Benutzer nicht gefunden')

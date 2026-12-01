@@ -1,6 +1,6 @@
 import { sql } from '@/db/client'
 import { requireArea, requireAdmin } from '@/modules/auth'
-import { ALLE_BEFUGNISSE, ALL_ROLES, BEFUGNISSE, ROLE_LABELS, type Role } from '@/modules/auth/permissions'
+import { ALLE_BEFUGNISSE, ALL_ROLES, BEFUGNISSE, ROLE_LABELS, type Role, istSystemadmin } from '@/modules/auth/permissions'
 import { ActionButton, ActionForm } from '@/components/action-button'
 import { Card, TableWrap } from '@/components/ui'
 import { EinstellungenKopf } from '@/components/einstellungen-kopf'
@@ -35,6 +35,11 @@ export default async function BenutzerPage() {
     from users order by created_at`
 
   const activeAdmins = users.filter((u) => u.role === 'admin' && u.active).length
+  // Systemadministratoren verwaltet nur ein Systemadministrator (2026-12-01):
+  // der Administrator ohne System sieht ihre Konten, ändert sie aber nicht —
+  // und kann die Rolle nicht vergeben.
+  const sys = istSystemadmin(admin.rollen)
+  const waehlbar = ALL_ROLES.filter((r) => sys || r !== 'admin')
 
   return (
     <>
@@ -58,6 +63,7 @@ export default async function BenutzerPage() {
             <tbody>
               {users.map((u) => {
                 const lastAdmin = u.role === 'admin' && u.active && activeAdmins === 1
+                const fremd = !sys && u.role === 'admin'
                 return (
                   <tr key={u.id}>
                     <td>
@@ -70,7 +76,7 @@ export default async function BenutzerPage() {
                       {!u.email && <div className="muted" style={{ fontFamily: 'inherit' }}>ohne E-Mail</div>}
                     </td>
                     <td>
-                      {lastAdmin ? (
+                      {lastAdmin || fremd ? (
                         // Gesperrter Zustand sichtbar machen, nicht nur im title-Attribut.
                         <>
                           <div>{ROLE_LABELS[u.role]}</div>
@@ -78,7 +84,8 @@ export default async function BenutzerPage() {
                             className="mono-label"
                             style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}
                           >
-                            <span className="led warn" /> gesperrt · letzter Administrator
+                            <span className="led warn" />{' '}
+                            {fremd ? 'ändert nur ein Systemadministrator' : 'gesperrt · letzter Systemadministrator'}
                           </div>
                         </>
                       ) : (
@@ -87,11 +94,11 @@ export default async function BenutzerPage() {
                           <div className="row" style={{ alignItems: 'flex-start' }}>
                             <div>
                               <Auswahl name="role" defaultValue={u.role} className="small" aria-label="Hauptrolle">
-                                {ALL_ROLES.map((r) => (
+                                {waehlbar.map((r) => (
                                   <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                                 ))}
                               </Auswahl>
-                              {u.role !== 'admin' && (
+                              {u.role !== 'admin' && u.role !== 'verwaltung' && (
                                 <div style={{ marginTop: 4 }}>
                                   {ZUSATZ_ROLLEN.filter((r) => r !== u.role).map((r) => (
                                     <label key={r} className="small" style={{ display: 'block' }}>
@@ -117,7 +124,7 @@ export default async function BenutzerPage() {
                     <td>
                       {/* Personengebundene Zusatzrechte — Admins besitzen
                           jede Befugnis kraft Rolle, die Haken wären Deko. */}
-                      {u.role === 'admin' ? (
+                      {u.role === 'admin' || u.role === 'verwaltung' ? (
                         <span className="muted small">alle (Administrator)</span>
                       ) : (
                         <ActionForm action={setBefugnisse.bind(null, u.id)}>
@@ -164,7 +171,8 @@ export default async function BenutzerPage() {
                     <td className="nowrap small muted mono">{dateTime(u.created_at)}</td>
                     <td className="num">
                       <div className="actions">
-                        {u.active && !lastAdmin && u.id !== admin.id && (
+                        {fremd && <span className="muted small">nur Systemadministrator</span>}
+                        {!fremd && u.active && !lastAdmin && u.id !== admin.id && (
                           <ActionButton
                             className="small danger"
                             action={setActive.bind(null, u.id, false)}
@@ -173,12 +181,12 @@ export default async function BenutzerPage() {
                             Deaktivieren
                           </ActionButton>
                         )}
-                        {!u.active && (
+                        {!fremd && !u.active && (
                           <ActionButton className="small" action={setActive.bind(null, u.id, true)}>
                             Aktivieren
                           </ActionButton>
                         )}
-                        {!lastAdmin && u.id !== admin.id && (
+                        {!fremd && !lastAdmin && u.id !== admin.id && (
                           <ActionButton
                             className="small danger"
                             action={deleteUser.bind(null, u.id)}
@@ -188,6 +196,7 @@ export default async function BenutzerPage() {
                             Löschen
                           </ActionButton>
                         )}
+                        {!fremd && (
                         <ActionButton
                           className="small"
                           action={resetZweiFaktor.bind(null, u.id)}
@@ -196,6 +205,8 @@ export default async function BenutzerPage() {
                         >
                           2FA zurücksetzen
                         </ActionButton>
+                        )}
+                        {!fremd && (
                         <details style={{ display: 'inline-block' }}>
                           <summary className="btn small">Passwort…</summary>
                           <ActionForm action={resetPassword.bind(null, u.id)} style={{ marginTop: 6 }}>
@@ -213,6 +224,7 @@ export default async function BenutzerPage() {
                             </div>
                           </ActionForm>
                         </details>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -245,7 +257,7 @@ export default async function BenutzerPage() {
             <label className="field">
               <span>Hauptrolle</span>
               <Auswahl name="role" defaultValue="mitarbeiter">
-                {ALL_ROLES.map((r) => (
+                {waehlbar.map((r) => (
                   <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                 ))}
               </Auswahl>

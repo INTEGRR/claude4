@@ -40,7 +40,7 @@ export async function sicherheitsEinstellung(db: Db): Promise<{ zwei_faktor: Zwe
 }
 
 export function pflichtGilt(role: string, einstellung: ZweiFaktorPflicht): boolean {
-  return einstellung === 'alle' || (einstellung === 'admins' && role === 'admin')
+  return einstellung === 'alle' || (einstellung === 'admins' && (role === 'admin' || role === 'verwaltung'))
 }
 
 // --- Token ------------------------------------------------------------------

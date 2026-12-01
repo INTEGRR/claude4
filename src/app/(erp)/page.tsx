@@ -264,7 +264,9 @@ export default async function Dashboard({
     <>
       {verweigert && (
         <div className="notice danger">
-          Für den Bereich „{AREA_LABELS[verweigert as Area] ?? verweigert}" fehlt Ihrer Rolle die Berechtigung.
+          {verweigert === 'system'
+            ? 'Diese Seite ist dem Systemadministrator vorbehalten — Integrationen, Schnittstellen und Systemeinstellungen.'
+            : `Für den Bereich „${AREA_LABELS[verweigert as Area] ?? verweigert}" fehlt Ihrer Rolle die Berechtigung.`}
         </div>
       )}
 

@@ -253,7 +253,7 @@ export const PRODUKTE = {
   'produkte.variante_herausloesen': {
     label: 'Variante als eigenes Produkt herauslösen',
     bereich: 'produkte',
-    nurAdmin: true,
+    nurSystem: true,
     beschreibung:
       'Macht aus einer Variante ein eigenes Produkt mit neuem Namen (record_id = product_variants.id). Die ' +
       'Variante behält ihre ID: Bestand, Lagerbewegungen, Stücklistenzeilen, Belege und die Artikelnummer ' +
@@ -273,7 +273,7 @@ export const PRODUKTE = {
   'produkte.varianten_herausloesen': {
     label: 'Alle Varianten als eigene Produkte führen',
     bereich: 'produkte',
-    nurAdmin: true,
+    nurSystem: true,
     ki: true,
     beschreibung:
       'Macht aus JEDER Variante eines Produkts ein eigenes Produkt (record_id = product_templates.id) — für ' +

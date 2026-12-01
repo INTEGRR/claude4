@@ -9,6 +9,36 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-01 — Zwei Administratoren: Systemadministrator und Administrator ohne System
+
+Der Betreiber braucht eine Rolle, die im Tagesgeschäft alles darf — aber
+keine Abgleiche, keine Integrationen und keine Schnittstellen anfasst.
+
+- **Neue Rolle `verwaltung`** („Administrator (ohne System)"), Migration
+  0153. Die bisherige Rolle `admin` heißt jetzt „Systemadministrator" und
+  behält alles.
+- **Sichere Richtung:** `admin` bleibt der Schlüssel für alles Bestehende.
+  Die neue Rolle bekommt nur, was ausdrücklich geöffnet ist (`istAdmin()`);
+  jede vergessene Stelle bleibt beim Systemadministrator. Umgekehrt — eine
+  neue Systemrolle über den bestehenden Administratoren — hätte jede
+  vergessene Stelle offen gelassen.
+- **Was verschlossen ist:** der Bereich Integrationen ganz; in der Registry
+  die als `nurSystem` gekennzeichneten Aktionen (Shopify, 17TRACK, Telegram,
+  KI, Druckbrücke, Peak-Modus, Sicherheit, Prozess-Design, Daten
+  löschen/Werkszustand, Einkaufsablage, Shop-Zuordnung der Varianten); die
+  Systemseiten der Einstellungen. `nurAdmin` bleibt „beide Administratoren".
+- **Keine Selbsterhöhung:** Konten von Systemadministratoren ändert nur ein
+  Systemadministrator; die Rolle vergibt nur er.
+- **Über den Wortlaut hinaus eingeordnet** (leicht umzustellen, je eine
+  Zeile): Prozess-Design, Peak-Modus, Sicherheit und die Gefahrenzone zählen
+  als System; Drucker je Arbeitsplatz, Nummernkreise, Steuern, Versandregeln
+  und Finanzen bleiben beim Administrator.
+- **Wächter:** `tests/rollen-system.test.ts` führt Systemaktionen und
+  Systemseiten als geschlossene Listen — eine neue Verwaltungsaktion wird
+  damit bewusst eingeordnet.
+- Doku: [module/rollen-auswertungen-scanner-ki.md](module/rollen-auswertungen-scanner-ki.md)
+  (Zwei Administratoren).
+
 ## 2026-12-01 — Controlling neu: jede Zahl ist Ist, Fest oder Plan (Plan in vier Phasen, Phase 1 umgesetzt)
 
 Befund des Betreibers: die Umsätze aus dem Verkauf tauchen in Finanzen

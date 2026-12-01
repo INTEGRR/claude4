@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { sql } from '@/db/client'
-import { requireArea } from '@/modules/auth'
+import { requireArea, requireSystemadmin } from '@/modules/auth'
 import { ActionButton } from '@/components/action-button'
 import { Card, TableWrap, Zustand } from '@/components/ui'
 import { EinstellungenKopf } from '@/components/einstellungen-kopf'
@@ -73,6 +73,8 @@ async function standLesen(): Promise<ProduktivgangStand> {
 
 export default async function ProduktivgangPage() {
   await requireArea('einstellungen')
+  // Systemseite (Entscheidungslog 2026-12-01): nur der Systemadministrator.
+  await requireSystemadmin()
   const punkte = produktivgangBewerten(await standLesen())
   const offen = punkte.filter((p) => p.ton === 'warn').length
   const gruppen = [...new Set(punkte.map((p) => p.gruppe))]

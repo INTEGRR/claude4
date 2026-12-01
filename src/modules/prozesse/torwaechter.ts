@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { type Role, type Rollen, canWrite, hatRolle, schrittRollenErfuellt } from '../auth/permissions.ts'
+import { type Role, type Rollen, canWrite, istAdmin, istSystemadmin, schrittRollenErfuellt } from '../auth/permissions.ts'
 import { type AktionsErgebnis, type RegistrierteAktion, UUID_MUSTER } from './registry/typen.ts'
 import { REGISTRY, registrierteAktion } from './registry/index.ts'
 
@@ -76,7 +76,11 @@ export function aktionErlaubt(
   rollen: Rollen,
   befugnisse: readonly string[] = [],
 ): boolean {
-  if (aktion.nurAdmin) return hatRolle(rollen, 'admin')
+  // Systemaktionen: nur der Systemadministrator.
+  if (aktion.nurSystem) return istSystemadmin(rollen)
+  // Verwaltungsaktionen: beide Administratoren — der ohne System aber nur in
+  // Bereichen, die er hat (Integrationen gehören nicht dazu).
+  if (aktion.nurAdmin) return istAdmin(rollen) && canWrite(rollen, aktion.bereich, befugnisse)
   if (!canWrite(rollen, aktion.bereich, befugnisse)) return false
   // Feiner Bereich (Werker-Sicht): die Aktion einer Seite, die die Rolle nicht sieht.
   return !aktion.verlangt || canWrite(rollen, aktion.verlangt, befugnisse)
@@ -96,7 +100,7 @@ async function schrittRechtePruefen(
   nutzer: { role: Role; rollen?: readonly Role[]; befugnisse?: string[] },
 ): Promise<void> {
   const rollen = nutzer.rollen ?? nutzer.role
-  if (hatRolle(rollen, 'admin')) return
+  if (istAdmin(rollen)) return
   const { sql } = await import('@/db/client')
   const { BEFUGNISSE } = await import('../auth/permissions.ts')
 
@@ -151,9 +155,11 @@ export async function aktionAusfuehrenGeprueft(
 
   if (!aktionErlaubt(aktion, nutzer.rollen ?? nutzer.role, nutzer.befugnisse)) {
     throw new RechteFehler(
-      aktion.nurAdmin
-        ? `„${aktion.label}" ist Administratoren vorbehalten`
-        : `Ihrer Rolle fehlt die Berechtigung für „${aktion.label}"`,
+      aktion.nurSystem || aktion.bereich === 'integrationen'
+        ? `„${aktion.label}" ist dem Systemadministrator vorbehalten`
+        : aktion.nurAdmin
+          ? `„${aktion.label}" ist Administratoren vorbehalten`
+          : `Ihrer Rolle fehlt die Berechtigung für „${aktion.label}"`,
     )
   }
 

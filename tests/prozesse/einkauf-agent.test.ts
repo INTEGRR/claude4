@@ -123,7 +123,7 @@ describe('Einkauf Stufe 6: Agent — nur Entwürfe', () => {
     await aktionAusfuehrenGeprueft('einstellungen.ki_einkauf_setzen', { parameter: { aktiv: true } }, ADMIN)
     await assert.rejects(
       aktionAusfuehrenGeprueft('einstellungen.ki_einkauf_setzen', { parameter: { aktiv: false } }, TINO),
-      /Administratoren vorbehalten/,
+      /Systemadministrator vorbehalten/,
     )
     const { mailTriage } = await import('../../src/modules/ki/einkauf-agent.ts')
     const schluessel = process.env.ANTHROPIC_API_KEY

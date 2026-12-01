@@ -21,7 +21,16 @@
  * Genehmigungen) nur das Büro.
  */
 
-export type Role = 'admin' | 'mitarbeiter' | 'lager' | 'fertigung'
+/**
+ * Zwei Administratoren (Entscheidungslog 2026-12-01): 'admin' ist der
+ * Systemadministrator — er allein darf Integrationen, Abgleiche,
+ * Schnittstellen und den Systemzustand anfassen. 'verwaltung' ist der
+ * Administrator im Tagesgeschäft: alles andere, auch Finanzen, Benutzer und
+ * fachliche Einstellungen. Was nicht ausdrücklich für beide geöffnet ist,
+ * bleibt beim Systemadministrator (istSystemadmin) — ein vergessener Fall
+ * ist damit zu streng, nie zu offen.
+ */
+export type Role = 'admin' | 'verwaltung' | 'mitarbeiter' | 'lager' | 'fertigung'
 
 /**
  * Ein Benutzer hat eine Hauptrolle und beliebig viele Zusatzrollen (0096 —
@@ -39,13 +48,23 @@ export function hatRolle(rollen: Rollen, rolle: Role): boolean {
   return rollenListe(rollen).includes(rolle)
 }
 
+/** Systemadministrator: darf alles — auch Integrationen, Abgleiche, Schnittstellen, Systemzustand. */
+export function istSystemadmin(rollen: Rollen): boolean {
+  return hatRolle(rollen, 'admin')
+}
+
+/** Administrator im Tagesgeschäft: der Systemadministrator oder der Administrator ohne System. */
+export function istAdmin(rollen: Rollen): boolean {
+  return hatRolle(rollen, 'admin') || hatRolle(rollen, 'verwaltung')
+}
+
 /**
  * Beschränkt ein Prozessschritt auf Rollen (prozess_schritte.rollen), reicht
  * EINE der Rollen des Benutzers; Administratoren bestehen immer, keine
  * Beschränkung heißt frei.
  */
 export function schrittRollenErfuellt(rollen: Rollen, schrittRollen: readonly string[] | null | undefined): boolean {
-  if (hatRolle(rollen, 'admin')) return true
+  if (istAdmin(rollen)) return true
   if (!schrittRollen || schrittRollen.length === 0) return true
   return rollenListe(rollen).some((r) => schrittRollen.includes(r))
 }
@@ -86,6 +105,8 @@ const ALL_AREAS: Area[] = [
 /** Bereiche, in denen die Rolle arbeiten (schreiben) darf. */
 const WRITE_AREAS: Record<Role, Area[]> = {
   admin: ALL_AREAS,
+  // Alles außer Integrationen (Shopify, Odoo, Abgleiche, Webhooks, Postfach).
+  verwaltung: ALL_AREAS.filter((a) => a !== 'integrationen'),
   mitarbeiter: ALL_AREAS.filter(
     (a) => a !== 'integrationen' && a !== 'einstellungen' && a !== 'finanzen',
   ),
@@ -103,6 +124,7 @@ const WRITE_AREAS: Record<Role, Area[]> = {
  */
 const READ_AREAS: Record<Role, Area[]> = {
   admin: [],
+  verwaltung: [],
   mitarbeiter: [],
   lager: [],
   fertigung: [],
@@ -111,7 +133,7 @@ const READ_AREAS: Record<Role, Area[]> = {
 /**
  * Bereiche, die eine persönliche Befugnis statt der Rollenmatrix verlangen:
  * Finanzen (Gehälter-Summen, Kontostände) ist keine Frage der Rolle, sondern
- * des Vertrauens — Admin immer, alle anderen nur mit vergebener Befugnis.
+ * des Vertrauens — Administratoren (beide) immer, alle anderen nur mit vergebener Befugnis.
  */
 const BEFUGNIS_AREAS: Partial<Record<Area, Befugnis>> = {
   finanzen: 'finanzen:zugriff',
@@ -119,13 +141,13 @@ const BEFUGNIS_AREAS: Partial<Record<Area, Befugnis>> = {
 
 export function canAccess(rollen: Rollen, area: Area, befugnisse: readonly string[] = []): boolean {
   const noetig = BEFUGNIS_AREAS[area]
-  if (noetig) return hatRolle(rollen, 'admin') || befugnisse.includes(noetig)
+  if (noetig) return istAdmin(rollen) || befugnisse.includes(noetig)
   return rollenListe(rollen).some((r) => WRITE_AREAS[r].includes(area) || READ_AREAS[r].includes(area))
 }
 
 export function canWrite(rollen: Rollen, area: Area, befugnisse: readonly string[] = []): boolean {
   const noetig = BEFUGNIS_AREAS[area]
-  if (noetig) return hatRolle(rollen, 'admin') || befugnisse.includes(noetig)
+  if (noetig) return istAdmin(rollen) || befugnisse.includes(noetig)
   return rollenListe(rollen).some((r) => WRITE_AREAS[r].includes(area))
 }
 
@@ -166,7 +188,8 @@ export const AREA_LABELS: Record<Area, string> = {
 }
 
 export const ROLE_LABELS: Record<Role, string> = {
-  admin: 'Administrator',
+  admin: 'Systemadministrator',
+  verwaltung: 'Administrator (ohne System)',
   mitarbeiter: 'Mitarbeiter (Büro)',
   lager: 'Lagermitarbeiter',
   fertigung: 'Fertigungsmitarbeiter',
@@ -180,7 +203,7 @@ export const ALL_ROLES = Object.keys(ROLE_LABELS) as Role[]
  * eine Befugnis eine besondere Verantwortung („darf Bestellungen freigeben").
  * Vergeben werden sie je Benutzer in der Benutzerverwaltung; verlangt werden
  * sie von Prozessschritten (prozess_schritte.befugnis), geprüft im
- * Torwächter. Administratoren bestehen jede Befugnisprüfung.
+ * Torwächter. Administratoren (beide) bestehen jede Befugnisprüfung.
  */
 export const BEFUGNISSE = {
   'einkauf:freigabe': 'Bestellungen freigeben',

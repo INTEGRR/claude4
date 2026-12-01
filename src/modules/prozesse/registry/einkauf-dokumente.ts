@@ -26,7 +26,7 @@ export const EINKAUF_DOKUMENTE = {
   'einkauf.ablage_einrichten': {
     label: 'Einkaufsablage einrichten',
     bereich: 'einkauf',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Legt in der geteilten Google-Ablage „Einkauf" die Hauptordner an (Lieferanten, ' +

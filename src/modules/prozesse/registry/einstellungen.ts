@@ -24,7 +24,7 @@ export const EINSTELLUNGEN = {
       'Der Override bindet an den Schritt-Code und überlebt damit Versionswechsel; ' +
       'Nachfolger rücken im Ablauf automatisch nach.',
     bindung: 'frei',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     schema: z.object({
       prozess_code: z.string().min(1),
@@ -44,7 +44,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.prozess_schalten': {
     label: 'Prozess an/aus',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Schaltet einen ganzen Prozess für diese Firma ab oder wieder an. Abgeschaltete ' +
@@ -66,7 +66,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.paket_aktivieren': {
     label: 'Geschäftsmodell-Paket aktivieren',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     ki: true,
     beschreibung:
@@ -157,7 +157,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.druckbruecke_setzen': {
     label: 'Druckbrücke umstellen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Betreiber-Einstellung für den Labeldruck (settings.druckbruecke): „pdf" öffnet Labels ' +
@@ -180,7 +180,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.shopify_modus_setzen': {
     label: 'Shopify-Anbindung: lesen oder schreiben',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Betreiber-Schalter für die Shopify-Anbindung (settings.shopify): „lesen" ist der ' +
@@ -205,7 +205,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.shopify_mto_setzen': {
     label: 'Shopify: Made-to-Order-Meldung',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Was Shopify für Made-to-Order-Artikel (Route Fertigen + Auf Auftrag) bekommt (settings.shopify.mto): ' +
@@ -502,7 +502,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.ki_modelle_setzen': {
     label: 'KI-Modelle je Ebene festlegen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Legt fest, welches Sprachmodell jede KI-Ebene nutzt (Auswertungen, Prozess-Entwurf, ' +
@@ -538,7 +538,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.ki_region_setzen': {
     label: 'Region der KI-Verarbeitung festlegen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Legt fest, wo die KI rechnet (settings.ki_region): „standard" = Anthropic-API direkt und OpenAI global ' +
@@ -557,7 +557,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.ki_einkauf_setzen': {
     label: 'Einkaufs-Agent ein- oder ausschalten',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Schaltet die KI-Ebene „Einkauf" (0109): ist sie an und ANTHROPIC_API_KEY gesetzt, sichtet der Agent jede ' +
@@ -589,7 +589,7 @@ export const EINSTELLUNGEN = {
     imPeak: 'gesperrt',
     label: 'Beispieldaten einspielen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Spielt die kompletten Beispieldaten ein (Tastatur mit Varianten, Stückliste, ' +
@@ -605,7 +605,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.einrichtung_abschliessen': {
     label: 'Einrichtung abschließen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Markiert die Ersteinrichtung als abgeschlossen (settings.einrichtung) — die ' +
@@ -625,7 +625,7 @@ export const EINSTELLUNGEN = {
     imPeak: 'gesperrt',
     label: 'Betriebsdaten löschen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Löscht Belege, Produkte, Partner, Bestände, Buchungen und Protokolle und setzt die ' +
@@ -647,7 +647,7 @@ export const EINSTELLUNGEN = {
     imPeak: 'gesperrt',
     label: 'Werkszustand herstellen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Zweite Stufe: zusätzlich zu den Betriebsdaten fallen die selbst gebauten ' +
@@ -670,7 +670,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.prozess_entwerfen': {
     label: 'Prozess entwerfen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     ki: true,
     beschreibung:
@@ -756,7 +756,7 @@ export const EINSTELLUNGEN = {
               .max(60)
               .optional()
               .describe('Belegzustand nach dem Schritt (je Version eindeutig)'),
-            rollen: z.array(z.enum(['admin', 'mitarbeiter', 'lager', 'fertigung'])).optional(),
+            rollen: z.array(z.enum(['admin', 'verwaltung', 'mitarbeiter', 'lager', 'fertigung'])).optional(),
             befugnis: z
               .string()
               .max(60)
@@ -839,7 +839,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.prozess_abnahme': {
     label: 'Diagramm abnehmen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Hält die Kundenabnahme einer Prozessversion fest (wer, wann, mit welcher ' +
@@ -863,7 +863,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.prozessversion_aktivieren': {
     label: 'Prozessversion aktivieren',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Prüft einen Entwurf (genau ein Start, alles erreichbar, azyklisch, XOR-Regeln, ' +
@@ -996,7 +996,7 @@ export const EINSTELLUNGEN = {
           .optional(),
         name: z.string().min(1, 'Bitte einen Namen angeben').max(100),
         password: z.string().min(8, 'Das Passwort braucht mindestens 8 Zeichen'),
-        role: z.enum(['admin', 'mitarbeiter', 'lager', 'fertigung']),
+        role: z.enum(['admin', 'verwaltung', 'mitarbeiter', 'lager', 'fertigung']),
         zusatz_rollen: z.array(z.enum(['mitarbeiter', 'lager', 'fertigung'])).default([]),
       })
       .refine((p) => p.email || p.benutzername, 'Bitte E-Mail oder Benutzername angeben.'),
@@ -1022,7 +1022,7 @@ export const EINSTELLUNGEN = {
       'Fertigung) — der letzte aktive Administrator ist geschützt.',
     bindung: 'beleg',
     schema: z.object({
-      role: z.enum(['admin', 'mitarbeiter', 'lager', 'fertigung']),
+      role: z.enum(['admin', 'verwaltung', 'mitarbeiter', 'lager', 'fertigung']),
       zusatz_rollen: z.array(z.enum(['mitarbeiter', 'lager', 'fertigung'])).optional(),
     }),
     formdata: (fd) => ({
@@ -1108,7 +1108,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.sicherheit_setzen': {
     label: 'Sicherheit: Pflicht für den zweiten Faktor',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Betreiber-Schalter (settings.sicherheit): „alle" = jeder Benutzer richtet den zweiten ' +
@@ -1129,7 +1129,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.benachrichtigungen_setzen': {
     label: 'Benachrichtigungen: was geht an Telegram',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Schalter je Ereignisart (settings.benachrichtigungen): Anmeldungen, Fehlversuche/Sperren, ' +
@@ -1168,7 +1168,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.telegram_test': {
     label: 'Telegram-Testnachricht senden',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Reiht eine Testnachricht ein und sendet sie sofort — prüft Token, Chat-ID und Erreichbarkeit. ' +
@@ -1181,7 +1181,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.dienste_pruefen': {
     label: 'Dienste jetzt prüfen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Lässt den Dienste-Wächter sofort laufen (sonst alle fünf Minuten per Cron): DHL, Shopify, ' +
@@ -1195,7 +1195,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.peak_starten': {
     label: 'Peak-Modus einschalten',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Peak-Modus (Entscheidungslog 2026-11-29) für ein Zeitfenster einschalten oder planen — für ' +
@@ -1219,7 +1219,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.peak_pruefen': {
     label: 'Peak-Modus: Vorab-Check wiederholen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Lässt den Vorab-Check des Peak-Modus noch einmal laufen, ohne am Fenster etwas zu ändern. ' +
@@ -1232,7 +1232,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.peak_beenden': {
     label: 'Peak-Modus beenden',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Beendet den laufenden Peak sofort bzw. verwirft den geplanten. Ruhende Nebenarbeiten laufen ' +
@@ -1245,7 +1245,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.telegram_chats': {
     label: 'Telegram: Chat-IDs ermitteln',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Fragt beim Bot nach (getUpdates), welche Chats ihm zuletzt geschrieben haben — daraus liest ' +
@@ -1260,7 +1260,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.registrierung_status': {
     label: 'Registrierung bearbeiten',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Setzt den Bearbeitungsstand einer Registrierung von der Startseite (offen, ' +
@@ -1350,7 +1350,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.druckweg_setzen': {
     label: 'Druckweg setzen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Legt fest, auf welchem Drucker ein Arbeitsplatz eine Druckart druckt — ohne ' +
@@ -1377,7 +1377,7 @@ export const EINSTELLUNGEN = {
   'einstellungen.sendungsverfolgung_setzen': {
     label: '17TRACK: Anmeldung der Zulauf-Sendungen',
     bereich: 'einstellungen',
-    nurAdmin: true,
+    nurSystem: true,
     prozessfrei: true,
     beschreibung:
       'Ob Sendungsnummern des Einkaufs automatisch bei 17TRACK angemeldet werden (kostet je Sendung Kontingent) ' +

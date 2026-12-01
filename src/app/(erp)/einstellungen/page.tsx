@@ -1,3 +1,4 @@
+import { istSystemadmin } from '@/modules/auth/permissions'
 import Link from 'next/link'
 import { requireArea } from '@/modules/auth'
 import { ActionForm } from '@/components/action-button'
@@ -41,7 +42,7 @@ async function firmaSpeichern(formData: FormData) {
 
 /** Einstellungen · Firma — die Wurzel der Einstellungen. */
 export default async function FirmaPage() {
-  await requireArea('einstellungen')
+  const user = await requireArea('einstellungen')
   const firma = await einstellung<Firma>('company')
 
   return (
@@ -49,9 +50,11 @@ export default async function FirmaPage() {
       <EinstellungenKopf
         href="/einstellungen"
         actions={
-          // Die Einrichtung ist nach dem Abschluss zu — Administratoren
-          // kommen mit ?erneut=1 noch einmal hinein (Vorführung, Prüfung).
-          <Link className="btn" href="/einrichtung?erneut=1">Einrichtung erneut ansehen</Link>
+          // Die Einrichtung ist nach dem Abschluss zu — der Systemadministrator
+          // kommt mit ?erneut=1 noch einmal hinein (Vorführung, Prüfung).
+          istSystemadmin(user.rollen) ? (
+            <Link className="btn" href="/einrichtung?erneut=1">Einrichtung erneut ansehen</Link>
+          ) : undefined
         }
       />
 

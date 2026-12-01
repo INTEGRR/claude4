@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { sql } from '@/db/client'
-import { requireArea } from '@/modules/auth'
+import { requireArea, requireSystemadmin } from '@/modules/auth'
 import { ROLE_LABELS, type Role } from '@/modules/auth/permissions'
 import { FENSTER_MINUTEN, MAX_JE_ABSENDER, MAX_JE_KONTO } from '@/modules/auth/drossel'
 import {
@@ -33,6 +33,8 @@ const PFLICHT_TEXT: Record<ZweiFaktorPflicht, string> = {
 
 export default async function SicherheitPage() {
   await requireArea('einstellungen')
+  // Systemseite (Entscheidungslog 2026-12-01): nur der Systemadministrator.
+  await requireSystemadmin()
   const { zwei_faktor } = await sicherheitsEinstellung(sql)
   const konten = await sql<{ id: string; name: string; role: Role; totp_aktiv: boolean }[]>`
     select id, name, role, totp_aktiviert_at is not null as totp_aktiv

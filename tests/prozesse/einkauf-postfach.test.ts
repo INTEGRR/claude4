@@ -324,7 +324,7 @@ describe('Einkauf Stufe 2a: Postfach lesen und zuordnen', () => {
   test('abgelaufener Verlauf: Rückfall auf die letzten 7 Tage, ohne Doppel; Abgleich von Hand nur für Admins', async () => {
     fake.fakeVerlaufVerfallen()
     fake.fakeMailEinliefern({ threadId: 't-spaet', von: 'wei@pcbway.com', betreff: 'Tracking', text: 'DHL 123' })
-    await assert.rejects(aktionAusfuehrenGeprueft('integrationen.postfach_abgleichen', {}, TINO), /Administratoren/)
+    await assert.rejects(aktionAusfuehrenGeprueft('integrationen.postfach_abgleichen', {}, TINO), /Systemadministrator vorbehalten/)
     const r = await aktionAusfuehrenGeprueft('integrationen.postfach_abgleichen', {}, ADMIN)
     assert.match(r.text ?? '', /1 neue Nachricht/)
     assert.match(r.text ?? '', /Verlauf war abgelaufen/)

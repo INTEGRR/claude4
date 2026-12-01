@@ -1,6 +1,7 @@
 import test, { after, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { REGISTRY } from '../src/modules/prozesse/registry/index.ts'
+import type { RegistrierteAktion } from '../src/modules/prozesse/registry/typen.ts'
 import { aktionErlaubt } from '../src/modules/prozesse/torwaechter.ts'
 import { demodatenEinspielen } from '../src/modules/demo/daten.ts'
 import { closeDb, makeProduct, withRollback } from './helpers.ts'
@@ -20,15 +21,17 @@ describe('Einrichtung: Registry-Aktionen', () => {
     'einstellungen.einrichtung_abschliessen',
   ] as const
 
-  test('alle drei existieren, nurAdmin und prozessfrei', () => {
+  test('alle drei existieren, nur für den Systemadministrator und prozessfrei', () => {
     for (const name of AKTIONEN) {
-      const a = REGISTRY[name]
+      const a = REGISTRY[name] as unknown as RegistrierteAktion
       assert.ok(a, `${name} fehlt in der Registry`)
-      assert.equal(a.nurAdmin, true, `${name} muss nurAdmin sein`)
+      assert.ok(a.nurAdmin || a.nurSystem, `${name} muss Administratoren vorbehalten sein`)
       assert.equal(a.prozessfrei, true)
       assert.equal(a.bindung, 'frei')
       assert.equal(aktionErlaubt(a, 'admin', []), true)
       assert.equal(aktionErlaubt(a, 'mitarbeiter', []), false, `${name}: kein Mitarbeiter-Zugriff`)
+      // Firmendaten pflegt auch der Administrator ohne System; Beispieldaten und Abschluss der Einrichtung nicht.
+      assert.equal(aktionErlaubt(a, 'verwaltung', []), name === 'einstellungen.firma_speichern', `${name}: Administrator ohne System`)
     }
   })
 

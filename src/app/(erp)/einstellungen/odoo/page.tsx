@@ -1,5 +1,5 @@
 import { sql } from '@/db/client'
-import { requireArea } from '@/modules/auth'
+import { requireArea, requireSystemadmin } from '@/modules/auth'
 import { Card, TableWrap } from '@/components/ui'
 import { ActionButton, ActionForm } from '@/components/action-button'
 import { fertigbestandKandidaten, fertigungsLuecken } from '@/modules/migration/odoo/fertigbestand'
@@ -40,6 +40,8 @@ async function zusammenfuehren(formData: FormData) {
  */
 export default async function OdooPage() {
   await requireArea('einstellungen')
+  // Systemseite (Entscheidungslog 2026-12-01): nur der Systemadministrator.
+  await requireSystemadmin()
   const angebunden = odooKonfiguriert()
   const [kandidaten, luecken, doppelte] = await Promise.all([
     fertigbestandKandidaten(),

@@ -153,3 +153,99 @@ describe('Mehrere Rollen, Benutzername statt E-Mail', () => {
     }
   })
 })
+
+/**
+ * Zwei Administratoren (Migration 0153, Entscheidungslog 2026-12-01): der
+ * Administrator ohne System verwaltet Benutzer — aber keine
+ * Systemadministratoren, und er vergibt deren Rolle nicht.
+ */
+describe('Administrator ohne System', () => {
+  const VERWALTUNG = { name: 'rollen-verwaltung', role: 'verwaltung' as const }
+  const als = (nutzer: Parameters<typeof aktionAusfuehrenGeprueft>[2]) =>
+    (name: string, recordId: string | undefined, parameter: Record<string, unknown> = {}) =>
+      aktionAusfuehrenGeprueft(name, { recordId, parameter }, nutzer)
+  const system = als(ADMIN)
+  const verwaltung = als(VERWALTUNG)
+  const rolle = async (id: string) =>
+    (await h.sql<{ r: string }[]>`select role::text as r from users where id = ${id}`)[0].r
+
+  test('die Rolle lässt sich vergeben; Zusatzrollen entfallen wie beim Systemadministrator', async () => {
+    const r = await system('einstellungen.benutzer_anlegen', undefined, {
+      benutzername: 'vera.v', name: 'Vera Verwaltung', password: 'verwaltung-geheim-1', role: 'verwaltung', zusatz_rollen: ['lager'],
+    })
+    ids.vera = r.recordId!
+    const [u] = await h.sql<{ role: string; zusatz_rollen: string[] }[]>`
+      select role::text, zusatz_rollen::text[] as zusatz_rollen from users where id = ${ids.vera}`
+    assert.deepEqual({ ...u }, { role: 'verwaltung', zusatz_rollen: [] })
+    // Als Zusatzrolle gibt es sie nicht — weder über die Aktion noch an der Datenbank vorbei.
+    await assert.rejects(system('einstellungen.benutzer_rolle', ids.max, { role: 'lager', zusatz_rollen: ['verwaltung'] }))
+    await assert.rejects(
+      h.sql`update users set zusatz_rollen = array['verwaltung']::user_role[] where id = ${ids.max}`,
+      /users_zusatz_rollen_ohne_verwaltung/,
+    )
+    const sys = await system('einstellungen.benutzer_anlegen', undefined, {
+      benutzername: 'sys.zwei', name: 'Zweiter Systemadmin', password: 'system-geheim-1', role: 'admin', zusatz_rollen: [],
+    })
+    ids.sys = sys.recordId!
+  })
+
+  test('er verwaltet Benutzer — legt an, ändert Rollen, auch zum Administrator ohne System', async () => {
+    const r = await verwaltung('einstellungen.benutzer_anlegen', undefined, {
+      benutzername: 'neu.buero', name: 'Neu im Büro', password: 'buero-geheim-1', role: 'mitarbeiter', zusatz_rollen: [],
+    })
+    ids.neu = r.recordId!
+    await verwaltung('einstellungen.benutzer_rolle', ids.neu, { role: 'verwaltung' })
+    assert.equal(await rolle(ids.neu), 'verwaltung')
+    await verwaltung('einstellungen.benutzer_rolle', ids.neu, { role: 'lager', zusatz_rollen: ['fertigung'] })
+    await verwaltung('einstellungen.benutzer_befugnisse', ids.neu, { befugnisse: ['einkauf:freigabe'] })
+    await verwaltung('einstellungen.benutzer_passwort', ids.neu, { password: 'buero-geheim-2' })
+    await verwaltung('einstellungen.benutzer_aktiv', ids.neu, { active: false })
+    const [u] = await h.sql<{ role: string; active: boolean }[]>`select role::text, active from users where id = ${ids.neu}`
+    assert.deepEqual({ ...u }, { role: 'lager', active: false })
+  })
+
+  test('die Rolle Systemadministrator vergibt er nicht — auch nicht an sich selbst', async () => {
+    await assert.rejects(
+      verwaltung('einstellungen.benutzer_anlegen', undefined, {
+        benutzername: 'hinter.tuer', name: 'Hintertür', password: 'hintertuer-1', role: 'admin', zusatz_rollen: [],
+      }),
+      /Systemadministrator vergibt nur ein Systemadministrator/,
+    )
+    await assert.rejects(verwaltung('einstellungen.benutzer_rolle', ids.neu, { role: 'admin' }), /vergibt nur ein Systemadministrator/)
+    await assert.rejects(
+      aktionAusfuehrenGeprueft('einstellungen.benutzer_rolle', { recordId: ids.vera, parameter: { role: 'admin' } }, { ...VERWALTUNG, id: ids.vera }),
+      /vergibt nur ein Systemadministrator/,
+    )
+    assert.equal(await rolle(ids.vera), 'verwaltung')
+    const [n] = await h.sql<{ n: number }[]>`select count(*)::int as n from users where benutzername = 'hinter.tuer'`
+    assert.equal(n.n, 0)
+  })
+
+  test('das Konto eines Systemadministrators ändert er nicht', async () => {
+    const muster = /Konto eines Systemadministrators ändert nur ein Systemadministrator/
+    await assert.rejects(verwaltung('einstellungen.benutzer_rolle', ids.sys, { role: 'lager' }), muster)
+    await assert.rejects(verwaltung('einstellungen.benutzer_passwort', ids.sys, { password: 'uebernahme-1' }), muster)
+    await assert.rejects(verwaltung('einstellungen.benutzer_zweifaktor_zuruecksetzen', ids.sys), muster)
+    await assert.rejects(verwaltung('einstellungen.benutzer_aktiv', ids.sys, { active: false }), muster)
+    await assert.rejects(verwaltung('einstellungen.benutzer_befugnisse', ids.sys, { befugnisse: [] }), muster)
+    await assert.rejects(verwaltung('einstellungen.benutzer_loeschen', ids.sys), muster)
+    const [u] = await h.sql<{ role: string; active: boolean }[]>`select role::text, active from users where id = ${ids.sys}`
+    assert.deepEqual({ ...u }, { role: 'admin', active: true })
+    // Der Systemadministrator selbst kann es — nur den letzten Systemadministrator stuft auch er nicht herab.
+    await system('einstellungen.benutzer_passwort', ids.sys, { password: 'system-geheim-2' })
+    await assert.rejects(system('einstellungen.benutzer_rolle', ids.sys, { role: 'verwaltung' }), /letzte aktive Administrator/)
+    assert.equal(await rolle(ids.sys), 'admin')
+  })
+
+  test('Integrationen und Systemaktionen sind zu, Finanzen sind offen', async () => {
+    for (const name of ['einstellungen.dienste_pruefen', 'einstellungen.telegram_test', 'integrationen.versand_abgleichen']) {
+      await assert.rejects(verwaltung(name, undefined, {}), RechteFehler, name)
+    }
+    await assert.rejects(
+      verwaltung('integrationen.webhooks_registrieren', undefined, { url: 'https://erp.example.com' }),
+      (e: unknown) => e instanceof RechteFehler && /dem Systemadministrator vorbehalten/.test(e.message),
+    )
+    const r = await verwaltung('finanzen.planprodukt_anlegen', undefined, { name: 'Rollentest pauschal', art: 'pauschal' })
+    assert.ok(r.recordId, 'Finanzen ohne eigene Befugnis')
+  })
+})

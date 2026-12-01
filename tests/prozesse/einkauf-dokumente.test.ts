@@ -85,7 +85,7 @@ describe('Einkauf Stufe 1: Ablage, Dokumente, Lieferantenakte', () => {
   })
 
   test('Ablage einrichten: vier Hauptordner, zweiter Lauf ohne Doppel; nur Admin', async () => {
-    await assert.rejects(aktionAusfuehrenGeprueft('einkauf.ablage_einrichten', {}, TINO), /Administratoren/)
+    await assert.rejects(aktionAusfuehrenGeprueft('einkauf.ablage_einrichten', {}, TINO), /Systemadministrator vorbehalten/)
     await aktionAusfuehrenGeprueft('einkauf.ablage_einrichten', {}, ADMIN)
     await h.sql`delete from drive_ordner` // wie nach „Betriebsdaten löschen"
     const r = await aktionAusfuehrenGeprueft('einkauf.ablage_einrichten', {}, ADMIN)

@@ -111,7 +111,7 @@ describe('Bearbeitung läuft über die Registry', () => {
   test('einstellungen.registrierung_status ist registriert und nur für Admins', () => {
     const a = REGISTRY['einstellungen.registrierung_status']
     assert.ok(a, 'Aktion fehlt in der Registry')
-    assert.equal(a.nurAdmin, true)
+    assert.equal(a.nurSystem, true)
     assert.equal(a.prozessfrei, true)
     assert.equal(a.bindung, 'beleg', 'sie arbeitet an einem konkreten Eingang')
     assert.equal(aktionErlaubt(a, 'admin', []), true)

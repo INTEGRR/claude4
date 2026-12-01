@@ -9,14 +9,15 @@ import { EINSTELLUNGS_BEREICHE, GRUPPEN, aktiverBereich } from '@/modules/einste
  * Telefon eine waagerechte Chip-Leiste. Die Einträge kommen aus
  * modules/einstellungen/bereiche.ts — keine zweite Liste.
  */
-export function EinstellungenNav() {
+export function EinstellungenNav({ system }: { /** Systemadministrator: sieht auch die Systemseiten. */ system: boolean }) {
   const aktiv = aktiverBereich(usePathname())
+  const sichtbar = EINSTELLUNGS_BEREICHE.filter((b) => system || !b.system)
   return (
     <nav className="einstellungen-nav" aria-label="Einstellungen">
-      {GRUPPEN.map((gruppe) => (
+      {GRUPPEN.filter((gruppe) => sichtbar.some((b) => b.gruppe === gruppe)).map((gruppe) => (
         <div key={gruppe} className="einstellungen-gruppe">
           <div className="mono-label">{gruppe}</div>
-          {EINSTELLUNGS_BEREICHE.filter((b) => b.gruppe === gruppe).map((b) => (
+          {sichtbar.filter((b) => b.gruppe === gruppe).map((b) => (
             <Link
               key={b.href}
               href={b.href}

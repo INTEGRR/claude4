@@ -1,5 +1,5 @@
 import { sql } from '@/db/client'
-import { requireArea } from '@/modules/auth'
+import { requireArea, requireSystemadmin } from '@/modules/auth'
 import { ActionButton, ActionForm } from '@/components/action-button'
 import { Card, TableWrap, Zustand } from '@/components/ui'
 import { EinstellungenKopf } from '@/components/einstellungen-kopf'
@@ -33,6 +33,8 @@ const STATUS_TON = { gesendet: 'ok', offen: 'warn', fehlgeschlagen: 'on', uebers
 
 export default async function BenachrichtigungenPage() {
   await requireArea('einstellungen')
+  // Systemseite (Entscheidungslog 2026-12-01): nur der Systemadministrator.
+  await requireSystemadmin()
   const telegram = telegramConfigured()
   const schalter = await benachrichtigungsSchalter(sql)
   const meldungen = await letzteBenachrichtigungen(sql, 12)

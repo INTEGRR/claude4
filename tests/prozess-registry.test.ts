@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { REGISTRY, alleAktionen } from '../src/modules/prozesse/registry/index.ts'
 import { aktionsFelder, repository } from '../src/modules/prozesse/introspektion.ts'
 import { AktionsFehler, RechteFehler, aktionErlaubt, aktionPruefen } from '../src/modules/prozesse/torwaechter.ts'
-import { ALL_ROLES, canWrite } from '../src/modules/auth/permissions.ts'
+import { ALL_ROLES, canWrite, istAdmin } from '../src/modules/auth/permissions.ts'
 import { JOB_KATALOG } from '../src/modules/prozesse/jobs-katalog.ts'
 
 describe('Aktions-Registry: Katalog', () => {
@@ -60,9 +60,13 @@ describe('Aktions-Registry: Katalog', () => {
       assert.equal(aktionErlaubt(a, 'admin'), true, `${name}: Admin muss dürfen`)
       for (const rolle of ALL_ROLES) {
         // Bereich UND — wo gesetzt — der feine Bereich (Werker-Sicht, 2026-11-29).
-        const erwartet = a.nurAdmin
+        // Systemaktionen nur der Systemadministrator; Verwaltungsaktionen beide
+        // Administratoren, soweit sie den Bereich haben (2026-12-01).
+        const erwartet = a.nurSystem
           ? rolle === 'admin'
-          : canWrite(rolle, a.bereich) && (!a.verlangt || canWrite(rolle, a.verlangt))
+          : a.nurAdmin
+            ? istAdmin(rolle) && canWrite(rolle, a.bereich)
+            : canWrite(rolle, a.bereich) && (!a.verlangt || canWrite(rolle, a.verlangt))
         assert.equal(aktionErlaubt(a, rolle), erwartet, `${name} / ${rolle}`)
       }
     }

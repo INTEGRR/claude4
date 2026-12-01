@@ -1,6 +1,6 @@
 import { sql } from '@/db/client'
 import { istAbbruch } from './statusleiste.ts'
-import { type Rollen, hatRolle, schrittRollenErfuellt } from '../auth/permissions.ts'
+import { type Rollen, schrittRollenErfuellt, istAdmin } from '../auth/permissions.ts'
 import { registrierteAktion } from './registry/index.ts'
 import { formularFelder } from './schema-felder.ts'
 import { aktionErlaubt } from './torwaechter.ts'
@@ -283,7 +283,7 @@ export async function naechsteAngebote(
     const befugnis = schrittInfo.get(s.code)?.befugnis ?? null
     const erlaubt =
       aktionErlaubt(eintrag, rolle, befugnisse) &&
-      (hatRolle(rolle, 'admin') ||
+      (istAdmin(rolle) ||
         (schrittRollenErfuellt(rolle, s.rollen) &&
           (!befugnis || befugnisse.includes(befugnis))))
     angebote.push({

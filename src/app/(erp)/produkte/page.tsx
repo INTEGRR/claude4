@@ -1,5 +1,5 @@
 import { requireArea } from '@/modules/auth'
-import { canAccess, canWrite } from '@/modules/auth/permissions'
+import { canAccess, canWrite, istAdmin } from '@/modules/auth/permissions'
 import Link from 'next/link'
 import { sql } from '@/db/client'
 import { ActionForm } from '@/components/action-button'
@@ -8,7 +8,6 @@ import { Schublade } from '@/components/schublade'
 import { money, qty } from '@/modules/shared/format'
 import { createProduct, restoreProduct, setShopProjekt } from './actions'
 import { ActionButton } from '@/components/action-button'
-import { hatRolle } from '@/modules/auth/permissions'
 import { Auswahl } from '@/components/auswahl'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { GroesseBehalten, Seiten } from '@/components/seiten'
@@ -29,7 +28,7 @@ export default async function ProduktePage({
   const darf = canWrite(user.rollen, 'produkte', user.befugnisse)
   // Archiv-Ansicht (2026-11-27): archivierte Produkte ansehen und wiederherstellen.
   const archiv = params.archiv === '1'
-  const admin = hatRolle(user.rollen, 'admin')
+  const admin = istAdmin(user.rollen)
   const [{ archiviert }] = await sql<{ archiviert: number }[]>`
     select count(*)::int as archiviert from product_templates where not active`
 

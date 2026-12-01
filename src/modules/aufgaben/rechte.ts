@@ -18,7 +18,7 @@ export interface NutzerSicht {
   rollen: readonly string[]
 }
 
-export const istBuero = (n: NutzerSicht) => n.rollen.some((r) => r === 'admin' || r === 'mitarbeiter')
+export const istBuero = (n: NutzerSicht) => n.rollen.some((r) => r === 'admin' || r === 'verwaltung' || r === 'mitarbeiter')
 
 export function darfAbhaken(a: AufgabeRechteSicht, n: NutzerSicht): boolean {
   return (

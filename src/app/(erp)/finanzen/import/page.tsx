@@ -1,5 +1,5 @@
 import { requireArea } from '@/modules/auth'
-import { hatRolle } from '@/modules/auth/permissions'
+import { istAdmin } from '@/modules/auth/permissions'
 import { sql } from '@/db/client'
 import { PageHeader } from '@/components/ui'
 import { FINANZ_FELDER } from '@/modules/einstellungen/finanz-parameter'
@@ -63,7 +63,7 @@ export default async function FinanzImportSeite() {
       />
       <FinanzImport
         bestand={bestand}
-        darfUebernehmen={hatRolle(user.rollen, 'admin')}
+        darfUebernehmen={istAdmin(user.rollen)}
         uebernehmen={importZeileUebernehmen}
       />
     </>

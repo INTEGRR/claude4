@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { sql } from '@/db/client'
 import type { Kurzanlage } from '@/components/kurzanlage-typen'
 import type { User } from '@/modules/auth'
-import { canWrite, hatRolle } from '@/modules/auth/permissions'
+import { canWrite, istAdmin } from '@/modules/auth/permissions'
 import { artikelKurzAnlegen, kategorieKurzAnlegen, kontaktKurzAnlegen } from './kurzanlage-actions'
 
 /**
@@ -103,7 +103,7 @@ export function kurzArtikel(
 }
 
 export function kurzKategorie(user: User): Kurzanlage | undefined {
-  if (!hatRolle(user.rollen, 'admin')) return undefined
+  if (!istAdmin(user.rollen)) return undefined
   return {
     titel: 'Neue Kategorie',
     was: 'Kategorie',

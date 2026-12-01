@@ -48,8 +48,17 @@ export interface RegistrierteAktion<S extends AktionsSchema = AktionsSchema> {
   uebergang?: { von: string[]; nach: string[] }
   /** Ausdrücklich keinem Prozess zugeordnet — der Vollständigkeitstest verlangt sonst einen Schritt. */
   prozessfrei?: true
-  /** Verwaltungsaktion: nur Administratoren (statt canWrite auf den Bereich). */
+  /**
+   * Verwaltungsaktion: nur Administratoren — der Systemadministrator und der
+   * Administrator ohne System, sofern er den Bereich der Aktion hat.
+   */
   nurAdmin?: true
+  /**
+   * Systemaktion (Entscheidungslog 2026-12-01): nur der Systemadministrator —
+   * Integrationen, Abgleiche, Schnittstellen, Systemzustand, Prozess-Design.
+   * Die geschlossene Liste hält tests/rollen-system.test.ts fest.
+   */
+  nurSystem?: true
   /**
    * Feiner Bereich, den die Aktion ZUSÄTZLICH zum Bereich verlangt
    * (Werker-Sicht, Entscheidungslog 2026-11-29): wer eine Seite nicht sieht

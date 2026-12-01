@@ -4,14 +4,46 @@ Querschnittsfunktionen, die im Ausbau nach dem ersten Praxistest dazukamen.
 
 ## Rollen & Benutzer
 
-Vier Rollen (`user_role`-Enum, Matrix in `src/modules/auth/permissions.ts`):
+Fünf Rollen (`user_role`-Enum, Matrix in `src/modules/auth/permissions.ts`):
 
 | Rolle | Sichtbar & bearbeitbar | Nur lesend |
 |---|---|---|
-| `admin` | alles | — |
+| `admin` (Systemadministrator) | alles | — |
+| `verwaltung` (Administrator ohne System, seit 0153) | alles außer Integrationen und Systemaktionen | — |
 | `mitarbeiter` (Büro) | alles außer Integrationen/Einstellungen | — |
 | `lager` | Lager, Versand, Reparatur, Scanner | Produkte |
 | `fertigung` | Fertigung (inkl. Stücklisten), Reparatur, Scanner | Produkte |
+
+### Zwei Administratoren (seit 2026-12-01, Migration 0153)
+
+Der **Systemadministrator** (`admin`) darf alles. Der **Administrator (ohne
+System)** (`verwaltung`) führt das Tagesgeschäft mit vollen Rechten — alle
+Bereiche inklusive Finanzen (ohne eigene Befugnis), Benutzer, Stammdaten,
+fachliche Einstellungen, Löschen und Wiederherstellen von Produkten. Ihm
+verschlossen bleibt, was das System mit der Außenwelt verbindet oder seinen
+Zustand ändert:
+
+- **der ganze Bereich Integrationen** — Shopify, Odoo, Abgleiche, Webhooks,
+  Einkaufspostfach, Protokoll der Schnittstellen;
+- **Systemaktionen** (`nurSystem` in der Registry): Shopify-Modus und
+  -Meldung, 17TRACK, Telegram, KI-Anbindung und Einkaufs-Agent, Druckbrücke
+  und Druckweg, Dienste prüfen, Peak-Modus, Sicherheit (zweiter Faktor),
+  Registrierungen, Prozess-Design, Daten löschen/Werkszustand/Einrichtung,
+  Einkaufsablage, Varianten als eigene Shop-Produkte herauslösen;
+- **Systemseiten der Einstellungen** (`system` in
+  `einstellungen/bereiche.ts`): Sicherheit, Anbindungen, Odoo,
+  Benachrichtigungen, KI, Nutzung, Registrierungen, Produktivgang,
+  Gefahrenzone — in der Navigation ausgeblendet, beim Aufruf Umleitung auf
+  die Übersicht (`requireSystemadmin()`).
+- **Konten von Systemadministratoren:** er sieht sie, ändert sie aber nicht
+  (Rolle, Befugnisse, Passwort, zweiter Faktor, deaktivieren, löschen) und
+  vergibt die Rolle Systemadministrator nicht — auch nicht an sich selbst.
+
+Regel im Code: `istAdmin()` meint beide, `istSystemadmin()` nur `admin`.
+Was nicht ausdrücklich für beide geöffnet wurde, bleibt beim
+Systemadministrator — ein vergessener Fall ist zu streng, nie zu offen.
+Wächter: `tests/rollen-system.test.ts` (geschlossene Liste der
+Systemaktionen und Systemseiten), `tests/prozesse/rollen-benutzer.test.ts`.
 
 Durchsetzung an drei Stellen:
 
@@ -20,7 +52,7 @@ Durchsetzung an drei Stellen:
 - **Server Actions**: `requireWrite('<bereich>')` wirft eine Fehlermeldung.
 - **Sidebar/Dashboard**: zeigen nur erlaubte Bereiche (`canAccess`).
 
-Benutzerverwaltung unter **Einstellungen → Benutzer** (nur Admin): anlegen,
+Benutzerverwaltung unter **Einstellungen → Benutzer** (beide Administratoren): anlegen,
 Rollen ändern, deaktivieren (beendet laufende Sitzungen), Passwort
 zurücksetzen, **löschen** (seit 2026-10-01, `einstellungen.benutzer_loeschen`).
 Der letzte aktive Administrator lässt sich weder herabstufen noch

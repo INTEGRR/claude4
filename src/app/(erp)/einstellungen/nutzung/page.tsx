@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { sql } from '@/db/client'
-import { requireAdmin, requireArea } from '@/modules/auth'
+import { requireSystemadmin, requireArea } from '@/modules/auth'
 import { Card, TableWrap } from '@/components/ui'
 import { EinstellungenKopf } from '@/components/einstellungen-kopf'
 import { ColumnChart } from '@/components/charts'
@@ -19,7 +19,7 @@ export default async function NutzungPage({
   searchParams: Promise<{ monate?: string }>
 }) {
   await requireArea('einstellungen')
-  await requireAdmin()
+  await requireSystemadmin()
 
   const params = await searchParams
   const monate = params.monate === '12' ? 12 : 6

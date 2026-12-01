@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
 import { sql } from '@/db/client'
-import { requireAdmin, requireArea } from '@/modules/auth'
+import { requireSystemadmin, requireArea } from '@/modules/auth'
 import { ActionButton, ActionForm } from '@/components/action-button'
 import { Card, Empty, PageHeader, Stat, TableWrap } from '@/components/ui'
 import { date, dateTime, label, plural, qty, tone } from '@/modules/shared/format'
@@ -26,7 +26,7 @@ async function pruefeDienste() {
 
 async function runJobs() {
   'use server'
-  await requireAdmin()
+  await requireSystemadmin()
   const r = await runDueJobs()
   revalidatePath('/integrationen')
   return actionInfo(
@@ -38,7 +38,7 @@ async function runJobs() {
 
 async function processWebhooks() {
   'use server'
-  await requireAdmin()
+  await requireSystemadmin()
   const r = await processPendingWebhooks()
   revalidatePath('/integrationen')
   return actionInfo(
@@ -50,7 +50,7 @@ async function processWebhooks() {
 
 async function runReconcile() {
   'use server'
-  await requireAdmin()
+  await requireSystemadmin()
   try {
     await reconcileOrders()
   } catch (err) {
@@ -66,7 +66,7 @@ async function versandAbgleichenJetzt() {
 
 async function pushInventarJetzt() {
   'use server'
-  await requireAdmin()
+  await requireSystemadmin()
   try {
     const { inventarAbgleichen } = await import('@/modules/integrationen/inventar')
     const r = await inventarAbgleichen()
@@ -96,7 +96,7 @@ async function produktbilderHolen() {
 
 async function starteProduktUebernahme() {
   'use server'
-  await requireAdmin()
+  await requireSystemadmin()
   try {
     await sql`insert into shopify_sync_state (key, value)
               values ('backfill_products', ${sql.json({ verknuepft: 0, angelegt: 0, fertig: false })})
@@ -128,7 +128,7 @@ async function produkteBereit(): Promise<boolean> {
 /** Erstübernahme anstoßen: Kunden und/oder Bestellungen ab Zeitraum. */
 async function starteUebernahme(formData: FormData) {
   'use server'
-  await requireAdmin()
+  await requireSystemadmin()
   const was = String(formData.get('was') ?? 'beides')
   const tage = Number(formData.get('tage') ?? 365)
   const seit = new Date(Date.now() - tage * 24 * 60 * 60 * 1000).toISOString()
@@ -169,21 +169,21 @@ async function starteUebernahme(formData: FormData) {
 
 async function retry(jobId: string) {
   'use server'
-  await requireAdmin()
+  await requireSystemadmin()
   await retryJob(jobId)
   revalidatePath('/integrationen')
 }
 
 async function resetRunning(jobId: string) {
   'use server'
-  await requireAdmin()
+  await requireSystemadmin()
   await resetRunningJob(jobId)
   revalidatePath('/integrationen')
 }
 
 async function retryWebhook(eventId: string) {
   'use server'
-  await requireAdmin()
+  await requireSystemadmin()
   await retryWebhookEvent(eventId)
   revalidatePath('/integrationen')
 }

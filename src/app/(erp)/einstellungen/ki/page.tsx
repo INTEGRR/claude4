@@ -1,4 +1,4 @@
-import { requireArea } from '@/modules/auth'
+import { requireArea, requireSystemadmin } from '@/modules/auth'
 import { ActionForm } from '@/components/action-button'
 import { Card, TableWrap, Zustand } from '@/components/ui'
 import { EinstellungenKopf } from '@/components/einstellungen-kopf'
@@ -32,6 +32,8 @@ const tausend = (n: number) => Math.round(n).toLocaleString('de-DE')
 
 export default async function KiModellePage() {
   await requireArea('einstellungen')
+  // Systemseite (Entscheidungslog 2026-12-01): nur der Systemadministrator.
+  await requireSystemadmin()
   const modelle = await einstellung<Record<string, unknown>>('ki_modelle')
   const region = kiRegionAufloesen(await einstellung<Record<string, unknown>>('ki_region'))
   const regionBereit = kiPfadBereit(region)

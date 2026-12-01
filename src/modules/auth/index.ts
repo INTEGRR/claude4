@@ -38,7 +38,7 @@ import {
 } from './zweifaktor'
 import { geheimnisErzeugen, istTotpCode, totpPruefen } from './totp'
 import { MAX_JE_KONTO, FENSTER_MINUTEN } from './drossel'
-import { ROLE_LABELS } from './permissions'
+import { ROLE_LABELS, istAdmin, istSystemadmin } from './permissions'
 import {
   FEHLVERSUCH_VERZOEGERUNG_MINUTEN,
   einreihen,
@@ -322,11 +322,23 @@ export async function requireUser(): Promise<User> {
   return user
 }
 
+/** Beide Administratoren: der Systemadministrator und der Administrator ohne System. */
 export async function requireAdmin(): Promise<User> {
   const user = await requireUser()
-  if (user.role !== 'admin') {
+  if (!istAdmin(user.rollen)) {
     throw new Error('Diese Aktion ist Administratoren vorbehalten')
   }
+  return user
+}
+
+/**
+ * Nur der Systemadministrator (Entscheidungslog 2026-12-01): Integrationen,
+ * Abgleiche, Schnittstellen, Systemzustand. Seiten leiten andere auf die
+ * Übersicht um, statt einen Fehler zu zeigen.
+ */
+export async function requireSystemadmin(): Promise<User> {
+  const user = await requireUser()
+  if (!istSystemadmin(user.rollen)) redirect('/?verweigert=system')
   return user
 }
 

@@ -116,7 +116,7 @@ describe('KI: Modellwahl je Ebene (Einstellung vor Env vor Standard)', () => {
     const { REGISTRY } = await import('../src/modules/prozesse/registry/index.ts')
     const aktion = REGISTRY['einstellungen.ki_modelle_setzen']
     assert.ok(aktion)
-    assert.equal(aktion.nurAdmin, true)
+    assert.equal(aktion.nurSystem, true)
     const gut = aktion.schema.safeParse({
       auswertung: 'claude-sonnet-5',
       prozess: 'claude-opus-5',

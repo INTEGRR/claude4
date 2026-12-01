@@ -1,5 +1,5 @@
 import { sql } from '@/db/client'
-import { requireAdmin, requireArea } from '@/modules/auth'
+import { requireSystemadmin, requireArea } from '@/modules/auth'
 import { Card } from '@/components/ui'
 import { EinstellungenKopf } from '@/components/einstellungen-kopf'
 import { Liste, type Registrierung } from './liste'
@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic'
  */
 export default async function RegistrierungenPage() {
   await requireArea('einstellungen')
-  await requireAdmin()
+  await requireSystemadmin()
 
   const zeilen = await sql<Registrierung[]>`
     select id, firma, ansprechpartner, email, telefon, nutzer, heutiges_system,

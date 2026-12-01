@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { sql } from '@/db/client'
-import { requireArea } from '@/modules/auth'
+import { requireArea, requireSystemadmin } from '@/modules/auth'
 import { ActionForm } from '@/components/action-button'
 import { Card, TableWrap, Zustand } from '@/components/ui'
 import { EinstellungenKopf } from '@/components/einstellungen-kopf'
@@ -122,6 +122,8 @@ function Variablen({ stand }: { stand: AnbindungsStand }) {
 
 export default async function SchnittstellenPage() {
   await requireArea('einstellungen')
+  // Systemseite (Entscheidungslog 2026-12-01): nur der Systemadministrator.
+  await requireSystemadmin()
   const shopify = await einstellung<{ modus: string }>('shopify')
   const postfach = await einstellung<PostfachStand>(POSTFACH_SCHLUESSEL)
   const modus = shopify.modus === 'schreiben' ? 'schreiben' : shopify.modus === 'probe' ? 'probe' : 'lesen'

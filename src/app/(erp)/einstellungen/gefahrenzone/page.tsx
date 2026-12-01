@@ -1,5 +1,5 @@
 import { sql } from '@/db/client'
-import { requireArea } from '@/modules/auth'
+import { requireArea, requireSystemadmin } from '@/modules/auth'
 import { ActionForm } from '@/components/action-button'
 import { Card } from '@/components/ui'
 import { EinstellungenKopf } from '@/components/einstellungen-kopf'
@@ -27,6 +27,8 @@ async function werkszustandHerstellen(formData: FormData): Promise<ActionResult>
 
 export default async function GefahrenzonePage() {
   await requireArea('einstellungen')
+  // Systemseite (Entscheidungslog 2026-12-01): nur der Systemadministrator.
+  await requireSystemadmin()
   const [bestand] = await sql<{ produkte: number; partner: number; belege: number; bewegungen: number }[]>`
     select (select count(*) from product_templates)::int as produkte,
            (select count(*) from partners)::int          as partner,

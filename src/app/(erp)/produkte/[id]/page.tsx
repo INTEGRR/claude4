@@ -22,7 +22,7 @@ import {
   updateProduct,
 } from '../actions'
 import { ShopRegelKarte } from '@/components/shop-regel-karte'
-import { canAccess, canWrite, hatRolle } from '@/modules/auth/permissions'
+import { canAccess, canWrite, hatRolle, istAdmin } from '@/modules/auth/permissions'
 import { ArtikelAktionen, ArtikelBestand, BewegungenKarte, EtikettKarte, VerwendungKarte } from '@/components/artikel-karten'
 import { artikeletikettenDrucken } from '../../lager/actions'
 import { anlageLuecken } from '@/modules/shared/anlage-luecken'
@@ -237,7 +237,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             ) : tpl.route_manufacture ? (
               <Link className="btn" href="/fertigung/stuecklisten">Stückliste anlegen</Link>
             ) : null}
-            {hatRolle(user.rollen, 'admin') &&
+            {istAdmin(user.rollen) &&
               (tpl.active ? (
                 <ActionButton
                   action={deleteProduct.bind(null, id)}

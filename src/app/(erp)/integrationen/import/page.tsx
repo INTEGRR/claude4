@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
 import { sql } from '@/db/client'
-import { requireAdmin, requireArea } from '@/modules/auth'
+import { requireSystemadmin, requireArea } from '@/modules/auth'
 import { ActionButton, ActionForm } from '@/components/action-button'
 import { Card, Empty, PageHeader, TableWrap } from '@/components/ui'
 import { dateTime, money, plural } from '@/modules/shared/format'
@@ -47,7 +47,7 @@ function baueAnfrage(status: string, zeitraum: string, text: string): string {
 
 async function uebernehmen(gid: string) {
   'use server'
-  await requireAdmin()
+  await requireSystemadmin()
   try {
     const { importOrderByGid } = await import('@/modules/integrationen/import')
     const r = await importOrderByGid(gid)
@@ -60,7 +60,7 @@ async function uebernehmen(gid: string) {
 
 async function alleUebernehmen(formData: FormData) {
   'use server'
-  await requireAdmin()
+  await requireSystemadmin()
   const q = String(formData.get('q') ?? '')
   try {
     await sql`select enqueue_job('shopify_order_backfill',

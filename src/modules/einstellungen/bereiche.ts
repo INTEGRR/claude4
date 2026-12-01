@@ -23,6 +23,12 @@ export interface Bereich {
   beschreibung: string
   /** Destruktiv — in der Navigation rot abgesetzt. */
   gefahr?: true
+  /**
+   * Systemseite (Entscheidungslog 2026-12-01): Integrationen, Schnittstellen,
+   * Sicherheit, Systemzustand — nur der Systemadministrator sieht und öffnet
+   * sie. Der Wächter verlangt auf jeder dieser Seiten requireSystemadmin().
+   */
+  system?: true
 }
 
 export const EINSTELLUNGS_BEREICHE: readonly Bereich[] = [
@@ -43,6 +49,7 @@ export const EINSTELLUNGS_BEREICHE: readonly Bereich[] = [
     label: 'Sicherheit',
     gruppe: 'Organisation',
     beschreibung: 'Pflicht für den zweiten Faktor und die Regeln der Anmeldung.',
+    system: true,
   },
   {
     href: '/einstellungen/stammdaten',
@@ -92,6 +99,7 @@ export const EINSTELLUNGS_BEREICHE: readonly Bereich[] = [
     label: 'Schnittstellen',
     gruppe: 'Anbindungen',
     beschreibung: 'Shopify, DHL, E-Mail, KI und Telegram: Stand der Anbindung und ihr Verhalten.',
+    system: true,
   },
   {
     href: '/einstellungen/odoo',
@@ -99,36 +107,42 @@ export const EINSTELLUNGS_BEREICHE: readonly Bereich[] = [
     gruppe: 'Anbindungen',
     beschreibung:
       'Stücklisten, Komponenten, Lieferanten und Bestände aus Odoo — mit Vorschau, nur lesend, ohne Doppel.',
+    system: true,
   },
   {
     href: '/einstellungen/benachrichtigungen',
     label: 'Benachrichtigungen',
     gruppe: 'Anbindungen',
     beschreibung: 'Was als Telegram-Nachricht aufs Telefon geht — Anmeldungen, Fehlversuche, Störungen.',
+    system: true,
   },
   {
     href: '/einstellungen/ki',
     label: 'KI-Modelle',
     gruppe: 'Anbindungen',
     beschreibung: 'Welches Modell je KI-Ebene arbeitet — Kosten und Qualität abwägen.',
+    system: true,
   },
   {
     href: '/einstellungen/nutzung',
     label: 'Nutzung',
     gruppe: 'Verwaltung',
     beschreibung: 'Aktive Nutzer, Belege und KI-Nutzung je Monat — die Grundlage für Preisgespräche.',
+    system: true,
   },
   {
     href: '/einstellungen/registrierungen',
     label: 'Registrierungen',
     gruppe: 'Verwaltung',
     beschreibung: 'Interessenten von der öffentlichen Startseite.',
+    system: true,
   },
   {
     href: '/einstellungen/produktivgang',
     label: 'Produktivgang',
     gruppe: 'Verwaltung',
     beschreibung: 'Go-live-Checkliste, die sich selbst prüft — was vor dem Stichtag noch rot ist.',
+    system: true,
   },
   {
     href: '/einstellungen/gefahrenzone',
@@ -136,6 +150,7 @@ export const EINSTELLUNGS_BEREICHE: readonly Bereich[] = [
     gruppe: 'Verwaltung',
     beschreibung: 'Betriebsdaten löschen oder den Werkszustand herstellen — endgültig.',
     gefahr: true,
+    system: true,
   },
 ]
 
