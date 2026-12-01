@@ -1036,6 +1036,71 @@ könnte unter „Basis" liegen. Der Cashflow
 Monatssumme unten von Hand überschreibt, verliert sie mit der nächsten
 Änderung an einem Planprodukt dieses Monats.
 
+## Controlling: Ist, Fest, Plan — Phase 1 (Migration 0152, umgesetzt)
+
+Finanzen rechnete nur mit Plan; der Umsatz aus dem Verkauf stand nirgends
+(Entscheidungslog 2026-12-01). **Grundsatz:** jede Zahl ist **Ist** (aus
+Belegen), **Fest** (steht fest, kommt noch) oder **Plan** (Annahme).
+Vergangenheit ist Ist, der laufende Monat ist Ist bis heute plus Plan für
+den Rest, die Zukunft ist Fest plus Plan. Phase 1 macht das Ist sichtbar;
+die weiteren Phasen stehen im Entscheidungslog.
+
+**Ein Monatsbegriff.** `bestelltag(zeitstempel)` ist der Tag einer
+Bestellung in deutscher Zeit. Umsatz-Ist, USt-Vorschlag und das Ist je
+Planprodukt schneiden damit gleich. Umsatz zählt nach **Bestelldatum**
+(der Kunde zahlt bei der Bestellung), bestätigte Bestellungen, netto.
+
+**Finanzen → Umsatz** (vorher „Umsatzplan", `/finanzen/plan`):
+
+- **Ist und Plan (Basis)**: eine Zeitachse — sechs Monate zurück das Ist,
+  der laufende Monat mit beidem, zwölf Monate voraus der Plan.
+- **Ist aus dem Verkauf**: je Monat und Planprodukt (`umsatz_ist()`), bei
+  Stück-Produkten mit Stückzahl. Was keinem Planprodukt zugeordnet ist —
+  andere Artikel, Versand, Rabatte —, steht in **„Übriges"**; die Summe ist
+  damit immer der Umsatz des Verkaufs (`verkauf_ist_monate()`). Darunter
+  Bestellungen und Brutto. Eine aufklappbare Liste zeigt die größten nicht
+  zugeordneten Artikel — der Hinweis, welche Planprodukte fehlen.
+- **Laufender Monat**: Ist bis heute gegen den Plan anteilig bis heute
+  (nach Tagen), mit Abweichung in Euro und Prozent.
+- Planung je Produkt und Planwerte wie bisher darunter.
+
+**Finanzen → Cashflow** (`finanz_cashflow()`; `finanz_prognose()` und
+`finanz_prognose_kern()` rechnen mit denselben Regeln weiter):
+
+- **Verkauf (Ist)**: die letzten Monate mit Bestellungen, netto,
+  Umsatzsteuer, brutto — und was seit dem jüngsten Kontostand bestellt wurde.
+- **Feste Einzahlungen**: Bestellungen **nach dem Stichtag der
+  Kontostände** kommen mit dem Auszahlungsversatz (Shop-Zahlungen:
+  `shopify_versatz_tage`, PayPal und Shopify Payments wöchentlich = 7;
+  sonst `rechnung_versatz_tage`). Was bis zum Stichtag bestellt wurde,
+  steckt in den Kontoständen — dazu gehören das PayPal- und das
+  Shopify-Payments-Konto. Ohne Kontostand zählen Bestellungen ab heute. Die
+  Spalte Einzahlungen nennt „davon fest".
+- **Plan ab morgen**: bis heute zählt das Ist, der Planumsatz erst ab dem
+  Folgetag — nichts zählt doppelt.
+- **Umsatzsteuer aus dem Ist**: für Monate ohne USt-Termin (Vormonat,
+  laufender Monat) gilt bis heute die Umsatzsteuer der Bestellungen minus
+  Vorsteuer, für die Tage ab morgen die Quote auf den Plan. Vorher sprang
+  die Zahl am Monatsersten vom Plan auf das Ist.
+- **Versand und Gebühren** (Quote) fallen auch auf die festen Bestellungen
+  an.
+- **Warnungen**: überfällige, nicht abgehakte Steuertermine (sie zählen als
+  sofort fällig) und Kontostände, die älter als 14 Tage sind oder
+  unterschiedliche Stichtage haben.
+
+**Grenze:** Auszahlungen der Vergangenheit kennt KRNL nur aus dem
+Zahlungsregister — es gibt keinen Bankimport. Der Rückblick zeigt deshalb
+den Verkauf, keinen vollständigen Ist-Cashflow; der Anker bleibt der
+Kontostand.
+
+**Fehler behoben:** `ust_zahllast_vorschlag()` verglich den Zeitstempel der
+Bestellung mit dem Datum des Monatsletzten und ließ den letzten Tag des
+Monats aus. Die Migration rechnet offene, noch nicht fällige Vorschläge neu
+(mit Vermerk in der Notiz); fällige und bezahlte Termine bleiben.
+
+Rein und getestet: `finanzen/umsatz-ist.ts` (`tests/umsatz-ist.test.ts`),
+Datenbank `tests/prozesse/controlling-ist.test.ts`.
+
 ## Sprachmodus /sprechen: Echtzeit-Gespräch mit Sammel-Transaktion (0062, umgesetzt)
 
 Freisprech-Dialog wie mit einem Gaming-Assistenten — „Ich zähle 788 Switches

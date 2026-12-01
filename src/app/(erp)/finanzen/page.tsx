@@ -23,6 +23,10 @@ interface PrognoseZeile {
   aus_variable_quote: number
   auszahlungen: number
   endsaldo: number
+  /** Davon fest: aus Bestellungen, die schon da sind (0152). */
+  ein_fest: number
+  /** Davon Plan: aus dem Planumsatz ab morgen. */
+  ein_plan: number
   /** Periodengrenzen als Text (JJJJ-MM-TT) — für die Planungsfläche. */
   von: string
   bis: string
@@ -31,8 +35,12 @@ interface PrognoseZeile {
 /**
  * Finanzen-Cockpit: Kassenstand, Cashflow-Prognose (13 Wochen / 12 Monate,
  * Szenario-Band Best/Base/Worst), Fremdkapitalbedarf, fällige Zahlungen und
- * das Register. Die Prognose rechnet finanz_prognose() in der Datenbank —
+ * das Register. Die Prognose rechnet finanz_cashflow() in der Datenbank —
  * hier wird nur gezeichnet.
+ *
+ * Controlling Phase 1 (0152, Entscheidungslog 2026-12-01): oben steht das
+ * Ist aus dem Verkauf; die Einzahlungen zeigen, was davon fest ist (schon
+ * bestellt) und was Plan; Warnungen nennen, was die Prognose verfälscht.
  */
 export default async function FinanzenSeite({
   searchParams,
@@ -55,7 +63,7 @@ export default async function FinanzenSeite({
     from planbestellungen order by zahlung_am, created_at`
   const [base, best, worst, ohnePlanung] = await Promise.all([
     sql<PrognoseZeile[]>`
-      select *, periode_start::text as von, periode_ende::text as bis from finanz_prognose('base', ${raster})`,
+      select *, periode_start::text as von, periode_ende::text as bis from finanz_cashflow('base', ${raster}, null, true)`,
     sql<PrognoseZeile[]>`select endsaldo from finanz_prognose('best', ${raster})`,
     sql<PrognoseZeile[]>`select endsaldo from finanz_prognose('worst', ${raster})`,
     // Einkaufsplanung (0150): derselbe Verlauf ohne Planbestellungen — die
@@ -67,6 +75,31 @@ export default async function FinanzenSeite({
   ])
 
   const [{ heute }] = await sql<{ heute: string }[]>`select current_date::text as heute`
+
+  // --- Ist aus dem Verkauf (0152) --------------------------------------------
+  const verkaufIst = await sql<{ monat: string; bestellungen: number; netto: number; steuer: number; brutto: number }[]>`
+    select to_char(monat, 'YYYY-MM') as monat, bestellungen, netto, steuer, brutto
+    from verkauf_ist_monate(3) order by monat`
+  // Was seit dem jüngsten Kontostand bestellt wurde — das steht als feste Einzahlung in der Prognose.
+  const [seitStichtag] = await sql<{ stichtag: string | null; verschieden: boolean; alter_tage: number | null; n: number; brutto: number }[]>`
+    select st.tag::text as stichtag,
+           st.verschieden,
+           (current_date - st.tag)::int as alter_tage,
+           count(so.id)::int as n,
+           coalesce(sum(t.gross), 0) as brutto
+    from (select max(stichtag) as tag, count(distinct stichtag) > 1 as verschieden
+          from finanz_saldo() where bankkonto_id is not null) st
+    left join sales_orders so
+      on so.state = 'sale' and bestelltag(so.order_date) >= coalesce(st.tag + 1, current_date)
+    left join lateral sales_order_total(so.id) t on true
+    group by st.tag, st.verschieden`
+  // Steuertermine, die überfällig und nicht abgehakt sind — sie zählen in der Prognose als sofort fällig.
+  const steuerOffen = await sql<{ bezeichnung: string; betrag: number; faellig_am: string; quelle: string }[]>`
+    select bezeichnung, betrag, faellig_am::text as faellig_am, quelle
+    from steuerzahlungen
+    where bezahlt_am is null and betrag > 0 and faellig_am < current_date
+    order by faellig_am`
+  const [versatz] = await sql<{ shop: number }[]>`select finanz_einstellung('shopify_versatz_tage', 0)::int as shop`
   const stuecklisten = await sql<{ id: string; name: string }[]>`
     select b.id,
            pt.name || case when b.variant_id is not null
@@ -170,7 +203,7 @@ export default async function FinanzenSeite({
         actions={
           <>
             <Link className="btn small" href="/finanzen/plan">
-              Umsatzplan
+              Umsatz
             </Link>
             <Link className="btn small" href="/aktion/finanzen.bankkonto_anlegen">
               Bankkonto anlegen
@@ -216,6 +249,73 @@ export default async function FinanzenSeite({
           hint={ueberfaellig.length > 0 ? `${ueberfaellig.length} Posten` : 'nichts'}
         />
       </div>
+
+      {steuerOffen.length > 0 && (
+        <p className="notice warn">
+          <strong>
+            {steuerOffen.length === 1 ? 'Ein Steuertermin ist' : `${steuerOffen.length} Steuertermine sind`} überfällig und nicht abgehakt
+          </strong>{' '}
+          ({steuerOffen.map((t) => `${t.bezeichnung} ${money(t.betrag)}`).join(', ')}) — zusammen{' '}
+          {money(steuerOffen.reduce((x, t) => x + Number(t.betrag), 0))} zählen in der Prognose als sofort fällig. Bezahlt?
+          Dann unter <Link href="/finanzen/steuern">Steuern</Link> abhaken.
+        </p>
+      )}
+      {seitStichtag?.stichtag && (seitStichtag.verschieden || Number(seitStichtag.alter_tage ?? 0) > 14) && (
+        <p className="notice warn">
+          {seitStichtag.verschieden
+            ? 'Die Kontostände haben unterschiedliche Stichtage — gerechnet wird ab dem jüngsten. Am besten alle Konten am selben Tag erfassen.'
+            : `Die Kontostände sind vom ${date(seitStichtag.stichtag)} (${seitStichtag.alter_tage} Tage alt). Auszahlungen seither kennt die Prognose nur, wenn sie im Zahlungsregister stehen — ein neuer Kontostand macht sie wieder genau.`}
+        </p>
+      )}
+
+      <Card
+        title="Verkauf (Ist)"
+        actions={<Link className="small" href="/finanzen/plan">je Produkt</Link>}
+        tight
+      >
+        {verkaufIst.length === 0 ? (
+          <Empty>Noch keine bestätigten Bestellungen.</Empty>
+        ) : (
+          <TableWrap>
+            <table>
+              <thead>
+                <tr>
+                  <th>Monat</th>
+                  <th style={{ textAlign: 'right' }}>Bestellungen</th>
+                  <th style={{ textAlign: 'right' }}>Umsatz netto</th>
+                  <th style={{ textAlign: 'right' }}>Umsatzsteuer</th>
+                  <th style={{ textAlign: 'right' }}>Brutto (Geld vom Kunden)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {verkaufIst.map((v, i) => (
+                  <tr key={v.monat}>
+                    <td>
+                      {new Date(`${v.monat}-01T00:00:00Z`).toLocaleDateString('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' })}
+                      {i === verkaufIst.length - 1 && v.monat === heute.slice(0, 7) && <span className="muted small"> · bis heute</span>}
+                    </td>
+                    <td className="mono" style={{ textAlign: 'right' }}>{v.bestellungen.toLocaleString('de-DE')}</td>
+                    <td className="mono" style={{ textAlign: 'right' }}>{money(v.netto)}</td>
+                    <td className="mono" style={{ textAlign: 'right' }}>{money(v.steuer)}</td>
+                    <td className="mono" style={{ textAlign: 'right' }}>{money(v.brutto)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        )}
+        <p className="small muted" style={{ margin: 0, padding: '8px 12px' }}>
+          {seitStichtag?.stichtag ? (
+            <>
+              Was bis zum Kontostand vom {date(seitStichtag.stichtag)} bestellt wurde, steckt in den Kontoständen. Seither:{' '}
+              <strong>{seitStichtag.n.toLocaleString('de-DE')} {seitStichtag.n === 1 ? 'Bestellung' : 'Bestellungen'}, {money(seitStichtag.brutto)} brutto</strong>{' '}
+              — sie stehen unten als feste Einzahlung, {versatz.shop} Tage nach der Bestellung.
+            </>
+          ) : (
+            <>Ohne Kontostand rechnet die Prognose nur mit Bestellungen ab heute. Ein Kontostand je Konto ist der Anker.</>
+          )}
+        </p>
+      </Card>
 
       <Card
         title={`Cashflow-Prognose (${raster === 'woche' ? '13 Wochen' : '12 Monate'})`}
@@ -273,7 +373,14 @@ export default async function FinanzenSeite({
                   <td className="mono muted">
                     {date(z.periode_start)} – {date(z.periode_ende)}
                   </td>
-                  <td className="mono" style={{ textAlign: 'right' }}>{money(z.einzahlungen)}</td>
+                  <td className="mono" style={{ textAlign: 'right' }}>
+                    {money(z.einzahlungen)}
+                    {Number(z.ein_fest) > 0 && (
+                      <div className="muted small" title="Aus Bestellungen, die schon da sind — der Rest ist Plan">
+                        davon fest {money(z.ein_fest)}
+                      </div>
+                    )}
+                  </td>
                   <td className="mono" style={{ textAlign: 'right' }}>{money(z.aus_bestellungen)}</td>
                   <td className="mono" style={{ textAlign: 'right' }}>{money(z.aus_vertraegen)}</td>
                   <td className="mono" style={{ textAlign: 'right' }}>{money(z.aus_darlehen)}</td>

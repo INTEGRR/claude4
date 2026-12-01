@@ -7,6 +7,7 @@ import { isoDatum, money } from '@/modules/shared/format'
 import { Auswahl } from '@/components/auswahl'
 import { Schublade } from '@/components/schublade'
 import type { IstMonat, PlanArt, Planprodukt } from '@/modules/finanzen/produktplan'
+import { type IstZeile, istMatrix, monatKurz, monatsListe } from '@/modules/finanzen/umsatz-ist'
 import {
   planVorschlaegeAktualisieren,
   planZeileSetzen,
@@ -17,6 +18,7 @@ import {
   planproduktPreisSetzen,
 } from '../actions'
 import { ProduktPlan } from './produkt-plan'
+import { UmsatzIst } from './umsatz-ist'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,10 +26,11 @@ const SZENARIEN = ['worst', 'base', 'best'] as const
 const SZENARIO_LABEL: Record<string, string> = { worst: 'Worst', base: 'Basis', best: 'Best' }
 
 /**
- * Umsatzplan-Editor: 13 Monate (laufender + 12) × drei Szenarien. Die
+ * Umsatz: oben das Ist aus dem Verkauf (0152, Entscheidungslog 2026-12-01) —
+ * je Monat und Planprodukt, netto, nach Bestelldatum —, darunter der Plan:
+ * je Produkt (0151) und der Editor mit 13 Monaten × drei Szenarien. Die
  * Vorschläge kommen aus umsatzplan_vorschlag() (Vorjahresmonat × Trend);
  * jede Zelle ist von Hand übersteuerbar und bleibt dann dauerhaft manuell.
- * Der Vorjahres-Ist daneben macht die Vorschläge nachrechenbar.
  */
 export default async function PlanSeite() {
   await requireWrite('finanzen')
@@ -60,7 +63,31 @@ export default async function PlanSeite() {
 
   const label = (monat: string) =>
     new Date(monat).toLocaleDateString('de-DE', { month: 'short', year: '2-digit' })
-  const gefuellt = zeilen.length > 0
+
+  // --- Ist aus dem Verkauf (0152) --------------------------------------------
+  const IST_MONATE = 6
+  const [zeit] = await sql<{ laufend: string; tag: number; tage: number }[]>`
+    select to_char(bestelltag(now()), 'YYYY-MM') as laufend,
+           extract(day from bestelltag(now()))::int as tag,
+           extract(day from (date_trunc('month', bestelltag(now())) + interval '1 month' - interval '1 day'))::int as tage`
+  const verkaufIst = await sql<{ monat: string; bestellungen: number; netto: number; brutto: number }[]>`
+    select to_char(monat, 'YYYY-MM') as monat, bestellungen, netto, brutto from verkauf_ist_monate(${IST_MONATE})`
+  const umsatzIst = await sql<{ monat: string; planprodukt_id: string | null; stueck: number | null; netto: number }[]>`
+    select to_char(monat, 'YYYY-MM') as monat, planprodukt_id, stueck, netto from umsatz_ist(${IST_MONATE})`
+  // Was in „Übriges" steckt: die größten Artikel ohne Planprodukt, letzte drei Monate und der laufende.
+  const unzugeordnet = await sql<{ name: string; stueck: number; netto: number }[]>`
+    select coalesce(pt.name, l.name) as name, sum(l.qty) as stueck, round(sum(sale_line_subtotal(l)), 2) as netto
+    from sales_orders so
+    join sales_order_lines l on l.order_id = so.id and l.display_type is null
+    left join product_variants pv on pv.id = l.variant_id
+    left join product_templates pt on pt.id = pv.template_id
+    left join planprodukt_artikel pa on pa.template_id = pv.template_id
+    where so.state = 'sale' and pa.planprodukt_id is null
+      and bestelltag(so.order_date) >= (date_trunc('month', bestelltag(now())) - interval '3 months')::date
+    group by 1
+    having sum(sale_line_subtotal(l)) <> 0
+    order by 3 desc
+    limit 12`
 
   // --- Umsatzplan je Produkt (0151) ------------------------------------------
   const produktZeilen = await sql<
@@ -106,6 +133,24 @@ export default async function PlanSeite() {
   for (const z of produktIst) {
     ;(istJeProdukt[z.planprodukt_id] ??= []).push({ monat: z.monat, stueck: Number(z.stueck), netto: Number(z.netto) })
   }
+  const istMonate = monatsListe(zeit.laufend, IST_MONATE)
+  const istZeilen: IstZeile[] = umsatzIst.map((z) => ({
+    monat: z.monat,
+    planproduktId: z.planprodukt_id,
+    stueck: z.stueck === null ? null : Number(z.stueck),
+    netto: Number(z.netto),
+  }))
+  const matrix = istMatrix(istMonate, istZeilen, planprodukte)
+  const istNetto = new Map(verkaufIst.map((v) => [v.monat, Number(v.netto)]))
+  const planBasis = (monat: string) => {
+    const z = plan.get(`${monat}-01|base`)
+    return z ? Number(z.umsatz_netto) : null
+  }
+  // Eine Zeitachse: sechs Monate zurück (Ist), der laufende (Ist bis heute und Plan), zwölf voraus (Plan).
+  const achse = monatsListe(zeit.laufend, IST_MONATE, 12)
+  const hatIst = verkaufIst.length > 0
+  const hatPlan = zeilen.length > 0
+
   /** Artikel, die ein Planprodukt wählen darf: freie und die eigenen. */
   const waehlbar = (planproduktId: string | null) =>
     artikelWahl.filter((a) => a.planprodukt_id === null || a.planprodukt_id === planproduktId)
@@ -114,8 +159,8 @@ export default async function PlanSeite() {
     <>
       <PageHeader
         kicker="Finanzen"
-        title="Umsatzplan"
-        subtitle="Monat × Szenario, netto — Vorschlag aus Vorjahr und Trend, jede Zelle übersteuerbar"
+        title="Umsatz"
+        subtitle="Ist aus dem Verkauf und Plan — netto, nach Bestelldatum"
         actions={
           <ActionButton className="small" action={planVorschlaegeAktualisieren}>
             Vorschläge aktualisieren
@@ -123,24 +168,41 @@ export default async function PlanSeite() {
         }
       />
 
-      {gefuellt && (
-        <Card title="Plan (Basis) gegen Vorjahres-Ist">
+      {(hatIst || hatPlan) && (
+        <Card title="Ist und Plan (Basis)" actions={<span className="muted small">zurück das Ist aus dem Verkauf, voraus der Plan</span>}>
           <ColumnChart
-            categories={monate.map((m) => label(m.monat))}
+            categories={achse.map(monatKurz)}
             series={[
-              {
-                name: 'Plan (Basis)',
-                values: monate.map((m) => Number(plan.get(`${m.monat}|base`)?.umsatz_netto ?? 0)),
-              },
-              {
-                name: 'Vorjahr (Ist)',
-                values: monate.map((m) => vorjahr(m.monat) ?? 0),
-              },
+              { name: 'Ist', values: achse.map((m) => (m <= zeit.laufend ? istNetto.get(m) ?? 0 : 0)) },
+              { name: 'Plan (Basis)', values: achse.map((m) => (m >= zeit.laufend ? planBasis(m) ?? 0 : 0)) },
             ]}
             unit="€"
           />
         </Card>
       )}
+
+      <Card
+        title="Ist aus dem Verkauf"
+        actions={<span className="muted small">bestätigte Bestellungen · automatisch, nichts einzutragen</span>}
+        tight
+      >
+        {!hatIst ? (
+          <Empty>Noch keine bestätigten Bestellungen in den letzten Monaten.</Empty>
+        ) : (
+          <div style={{ padding: '0 12px 12px' }}>
+            <UmsatzIst
+              monate={istMonate}
+              zeilen={matrix.zeilen}
+              summe={matrix.summe}
+              verkauf={verkaufIst.map((v) => ({ monat: v.monat, bestellungen: v.bestellungen, netto: Number(v.netto), brutto: Number(v.brutto) }))}
+              planMonat={planBasis(zeit.laufend)}
+              tag={zeit.tag}
+              tageImMonat={zeit.tage}
+              unzugeordnet={unzugeordnet.map((u) => ({ name: u.name, stueck: Number(u.stueck), netto: Number(u.netto) }))}
+            />
+          </div>
+        )}
+      </Card>
 
       <Card
         title="Planung je Produkt"
@@ -248,7 +310,7 @@ export default async function PlanSeite() {
       </Card>
 
       <Card title="Planwerte" tight>
-        {!gefuellt ? (
+        {!hatPlan ? (
           <Empty>
             Noch kein Plan — „Vorschläge aktualisieren" füllt alle drei Szenarien aus der
             Verkaufshistorie (und läuft danach täglich im Hintergrund mit).

@@ -9,6 +9,53 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-01 — Controlling neu: jede Zahl ist Ist, Fest oder Plan (Plan in vier Phasen, Phase 1 umgesetzt)
+
+Befund des Betreibers: die Umsätze aus dem Verkauf tauchen in Finanzen
+nirgends auf, das Ganze wirkt zufällig. Nachgeprüft an den echten Daten:
+November mit 586 Bestellungen und 111.746 € netto stand nirgends; der
+Umsatzplan zeigte für November 7.690 € („Vorschlag") und verglich mit einem
+Vorjahr, das es nicht gibt; die Steuern in der Dezember-Prognose sprangen
+über Nacht von 1.461 € auf 21.970 €, weil die USt des Vormonats erst am
+Monatsersten aus dem Ist kommt; der Wareneinsatz ergab praktisch 0 €; drei
+Planquellen standen nebeneinander (Vorschlag, Handwerte, Produktplan).
+
+- **Grundsatz:** jede Zahl ist Ist (aus Belegen), Fest (steht fest, kommt
+  noch) oder Plan (Annahme) — überall gleich gekennzeichnet. Vergangenheit
+  ist Ist, der laufende Monat Ist bis heute plus Plan für den Rest, die
+  Zukunft Fest plus Plan.
+- **Zielbild, vier Seiten unter Finanzen:** Übersicht · Umsatz · Cashflow ·
+  Kosten & Annahmen.
+- **Reihenfolge (vom Betreiber bestätigt):** 1 Ist sichtbar · 2 ein Planweg
+  (Produktplan als einzige Planquelle, der alte Vorschlag entfällt) ·
+  3 Wareneinsatz aus Planstück × Stückliste gegen Bestand, mit
+  Bestellvorschlägen · 4 Übersicht, Menü und Monatsergebnis. Jede Phase wird
+  einzeln vorgelegt.
+- **Entscheidungen des Betreibers:** Umsatz-Ist nach **Bestelldatum**;
+  PayPal und Shopify Payments zahlen **wöchentlich** aus (gerechnet mit
+  7 Tagen Versatz, der vorhandene Parameter); die USt-Termine 09 und 10/2026
+  sind ungeklärt und zählen weiter als überfällig, bis sie abgehakt sind.
+- **Phase 1 (Migration 0152):** ein Monatsbegriff (`bestelltag`, deutsche
+  Zeit); Umsatz-Ist je Monat und Planprodukt mit „Übriges", sodass die Summe
+  immer dem Verkauf entspricht; feste Einzahlungen aus Bestellungen nach dem
+  Stichtag der Kontostände; Plan erst ab morgen; USt für Monate ohne Termin
+  aus dem Ist; Versand/Gebühren auch auf feste Bestellungen; Warnungen zu
+  überfälligen Steuerterminen und alten Kontoständen.
+- **Was bis zum Stichtag bestellt wurde, steckt in den Kontoständen** — weil
+  PayPal und Shopify Payments als eigene Konten mit Saldo geführt werden.
+  Deshalb zählt als „fest" nur, was danach bestellt wurde; sonst zählte Geld
+  doppelt.
+- **Kein Ist-Cashflow der Vergangenheit:** Auszahlungen kennt KRNL nur aus
+  dem Zahlungsregister (kein Bankimport). Ein Rückblick mit echten
+  Einzahlungen und fehlenden Auszahlungen wäre falsch — gezeigt wird der
+  Verkauf, der Anker bleibt der Kontostand.
+- **Fehler gefunden und behoben:** der USt-Vorschlag ließ den letzten Tag
+  des Monats aus (Zeitstempel gegen Datum verglichen). Für 11/2026 standen
+  19.483,69 €, nach Bestellungen sind es 20.647,58 €. Offene, noch nicht
+  fällige Vorschläge rechnet die Migration neu; ältere bleiben unberührt.
+- Doku: [prozesse.md](prozesse.md) (Controlling: Ist, Fest, Plan); Tests:
+  `tests/umsatz-ist.test.ts`, `tests/prozesse/controlling-ist.test.ts`.
+
 ## 2026-12-01 — Produktdaten gehen nicht mehr an Shopify: der Abgleich beim Speichern entfällt
 
 Beim Ändern der Gewichte von sieben Produkten meldete das Protokoll sieben
