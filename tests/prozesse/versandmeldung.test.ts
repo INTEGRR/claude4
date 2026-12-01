@@ -14,7 +14,14 @@ import test, { after, before, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { type Harness, harnessEnde, harnessStart } from './harness.ts'
 import { aktionAusfuehrenGeprueft } from '../../src/modules/prozesse/torwaechter.ts'
-import { fakeAufrufZahl, fakeFulfillments, fakeLetzterAufruf, fakePositionenHinterlegen } from '../../src/modules/integrationen/shopify-fake.ts'
+import {
+  fakeAufrufZahl,
+  fakeFulfillments,
+  fakeHaltSetzen,
+  fakeLetzterAufruf,
+  fakeOrderHinterlegen,
+  fakePositionenHinterlegen,
+} from '../../src/modules/integrationen/shopify-fake.ts'
 
 const DATENBANK = 'erp_versandmeldung_check'
 const ADMIN = { name: 'versandmeldung-test', role: 'admin' as const }
@@ -204,5 +211,98 @@ describe('Versandmeldung an Shopify', () => {
     assert.equal(j.status, 'done')
     assert.match(j.last_result ?? '', /keine offenen Fulfillments/)
     assert.equal(fakeFulfillments(l.orderGid).length, 0)
+  })
+})
+
+/**
+ * Versand-Wächter (0155): die unabhängige Gegenprobe. Sie verlässt sich
+ * nicht auf das Ergebnis des Meldejobs — am 2026-12-01 hatten sich sieben
+ * Meldungen als „erledigt" abgemeldet, ohne etwas gemeldet zu haben.
+ */
+describe('Versand-Wächter: versendet in KRNL, im Shop gegengeprüft', () => {
+  let tester: string
+
+  before(async () => {
+    tester = (await h.sql<{ id: string }[]>`select id from product_variants where sku = 'VM-TESTER'`)[0].id
+    // Alles Bisherige gilt als geprüft — die Tests hier zählen nur ihre eigenen Sendungen.
+    await h.sql`update shipments set shop_meldung_geprueft_at = now()`
+  })
+
+  /** Versendet eine Bestellung; `vorMinuten` schiebt Ausbuchen und Label in die Vergangenheit. */
+  async function versendet(shopStatus: string, vorMinuten = 20) {
+    const l = await lieferung([tester])
+    fakePositionenHinterlegen(l.orderGid, [
+      { id: 'li-tester', remainingQuantity: 1, lineItem: { id: 'l1', sku: 'VM-TESTER', title: 'Switch Tester', variant: { id: shopVariante(59608) } } },
+    ])
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: l.picking }, ADMIN)
+    await jobsLaufen()
+    fakeOrderHinterlegen({ id: l.orderGid, displayFulfillmentStatus: shopStatus } as never)
+    await h.sql`update stock_pickings set date_done = now() - make_interval(mins => ${vorMinuten}) where id = ${l.picking}`
+    await h.sql`update shipments set created_at = now() - make_interval(mins => ${vorMinuten}) where picking_id = ${l.picking}`
+    return l
+  }
+  const pruefen = async () => (await import('../../src/modules/integrationen/versand-waechter.ts')).versandMeldungenPruefen()
+  const sendung = async (picking: string) =>
+    (await h.sql<{ id: string; geprueft: boolean; fid: string | null }[]>`
+      select id, shop_meldung_geprueft_at is not null as geprueft, shopify_fulfillment_id as fid from shipments where picking_id = ${picking}`)[0]
+  const meldungen = async (shipmentId: string) =>
+    h.sql<{ text: string }[]>`select text from benachrichtigungen where schluessel = ${`versand-ungemeldet:${shipmentId}`}`
+
+  test('gemeldet und der Shop zeigt „versendet": abgehakt, keine Meldung', async () => {
+    const l = await versendet('FULFILLED')
+    assert.deepEqual(await pruefen(), { geprueft: 1, gemeldet: 0, fehler: 0 })
+    const s = await sendung(l.picking)
+    assert.equal(s.geprueft, true)
+    assert.equal((await meldungen(s.id)).length, 0)
+    // Jede Sendung genau einmal.
+    assert.deepEqual(await pruefen(), { geprueft: 0, gemeldet: 0, fehler: 0 })
+  })
+
+  test('der Fall vom 2026-12-01: Meldung „erledigt", aber nichts im Shop — der Wächter meldet sich', async () => {
+    const l = await versendet('UNFULFILLED')
+    // So stand es in Produktion: Job erledigt, keine Fulfillment-Kennung an der Sendung.
+    await h.sql`update shipments set shopify_fulfillment_id = null where picking_id = ${l.picking}`
+    await h.sql`
+      update integration_jobs set last_result = 'Keine passenden Positionen zum Fulfillment gefunden'
+      where kind = 'shopify_fulfillment_create' and payload ->> 'shipment_id' = (select id::text from shipments where picking_id = ${l.picking})`
+    assert.deepEqual(await pruefen(), { geprueft: 1, gemeldet: 1, fehler: 0 })
+    const s = await sendung(l.picking)
+    const [m] = await meldungen(s.id)
+    assert.match(m.text, /^🚨 Versendet, aber nicht im Shop gemeldet: #88/)
+    assert.match(m.text, /Shopify zeigt „nicht versendet"\. Der Kunde hat keine Versandmail bekommen\./)
+    assert.match(m.text, /Stand der Meldung: Keine passenden Positionen zum Fulfillment gefunden/)
+    // Nur einmal — auch wenn der Zustand bleibt.
+    assert.deepEqual(await pruefen(), { geprueft: 0, gemeldet: 0, fehler: 0 })
+    assert.equal((await meldungen(s.id)).length, 1)
+  })
+
+  test('gemeldet, Auftrag in KRNL komplett geliefert, Shop nur teilweise: Meldung „unvollständig"', async () => {
+    const l = await versendet('PARTIALLY_FULFILLED')
+    assert.deepEqual(await pruefen(), { geprueft: 1, gemeldet: 1, fehler: 0 })
+    const [m] = await meldungen((await sendung(l.picking)).id)
+    assert.match(m.text, /^🚨 Versand im Shop unvollständig: #88\d+ ist in KRNL komplett versendet/)
+    assert.match(m.text, /„nur teilweise versendet"/)
+  })
+
+  test('zu frisch, storniert, Shop nicht erreichbar, Probelauf: es wird nichts abgehakt und nichts gemeldet', async () => {
+    const frisch = await versendet('UNFULFILLED', 5)
+    assert.deepEqual(await pruefen(), { geprueft: 0, gemeldet: 0, fehler: 0 }, 'unter 15 Minuten wartet der Wächter')
+
+    // Shop antwortet nicht: nicht abhaken — der nächste Lauf prüft wieder.
+    await h.sql`update stock_pickings set date_done = now() - interval '20 minutes' where id = ${frisch.picking}`
+    await h.sql`update shipments set created_at = now() - interval '20 minutes' where picking_id = ${frisch.picking}`
+    fakeHaltSetzen(frisch.orderGid, null)
+    assert.deepEqual(await pruefen(), { geprueft: 0, gemeldet: 0, fehler: 1 })
+    assert.equal((await sendung(frisch.picking)).geprueft, false)
+
+    // Probelauf: es wird nichts gemeldet, also auch nichts gegengeprüft.
+    fakeHaltSetzen(frisch.orderGid, undefined)
+    await aktionAusfuehrenGeprueft('einstellungen.shopify_modus_setzen', { parameter: { modus: 'probe' } }, ADMIN)
+    assert.deepEqual(await pruefen(), { geprueft: 0, gemeldet: 0, fehler: 0 })
+    await aktionAusfuehrenGeprueft('einstellungen.shopify_modus_setzen', { parameter: { modus: 'schreiben' } }, ADMIN)
+
+    // Storniertes Label zählt nicht.
+    await h.sql`update shipments set state = 'cancelled' where picking_id = ${frisch.picking}`
+    assert.deepEqual(await pruefen(), { geprueft: 0, gemeldet: 0, fehler: 0 })
   })
 })

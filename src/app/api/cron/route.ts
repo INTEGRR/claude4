@@ -10,6 +10,7 @@ import {
   fehlgeschlageneJobsMelden,
 } from '@/modules/integrationen/benachrichtigungen'
 import { benachrichtigungenVersenden } from '@/modules/integrationen/benachrichtigungen-versand'
+import { versandMeldungenPruefen } from '@/modules/integrationen/versand-waechter'
 import { datenbankAusfallMelden, wacheAusfuehren } from '@/modules/integrationen/wache-sonden'
 import { pruneTrackingData, syncTracking } from '@/modules/versand/service'
 import { track17Konfiguriert } from '@/modules/versand/track17'
@@ -94,6 +95,12 @@ export async function GET(request: Request) {
         // Telegram: endgültig gescheiterte Jobs melden, dann die Outbox der
         // Benachrichtigungen senden (Anmeldungen, Fehlversuche, Dienste).
         const gemeldet = await fehlgeschlageneJobsMelden(sql)
+        // Versand-Wächter (0155): was in KRNL versendet ist, muss im Shop als
+        // versendet stehen — unabhängige Gegenprobe zur Meldung. Im Peak ruht
+        // er (nur lesend, aber Shop-Aufrufe) und holt danach nach. Nie blockierend.
+        const versandWaechter = (await peakAktiv().catch(() => null))
+          ? null
+          : await versandMeldungenPruefen().catch(() => null)
         // Fällige Aufgaben der Verwaltung: eine Telegram-Nachricht am Fälligkeitstag (0140).
         const aufgaben = await faelligeAufgabenMelden(
           sql,
@@ -101,7 +108,7 @@ export async function GET(request: Request) {
             (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null),
         ).catch(() => 0)
         const benachrichtigungen = await benachrichtigungenVersenden()
-        return NextResponse.json({ task, ...jobs, auflage_nummern: auflage?.vergeben ?? 0, jobs_gemeldet: gemeldet, aufgaben_gemeldet: aufgaben, benachrichtigungen })
+        return NextResponse.json({ task, ...jobs, auflage_nummern: auflage?.vergeben ?? 0, jobs_gemeldet: gemeldet, versand_waechter: versandWaechter, aufgaben_gemeldet: aufgaben, benachrichtigungen })
       }
 
       case 'mail': {

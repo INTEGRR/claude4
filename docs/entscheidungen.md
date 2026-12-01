@@ -9,6 +9,31 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-01 — Versand-Wächter: jede Sendung wird im Shop gegengeprüft
+
+Sieben Sendungen gingen hinaus, ohne dass der Shop davon erfuhr — und
+niemand wurde benachrichtigt. Der Betreiber: „gar nicht gemeldet ist
+kritisch". Benachrichtigt wurde nur, wenn ein Job *scheitert*; die
+Versandmeldung hatte sich aber als „erledigt" abgemeldet.
+
+- **Gegenprobe statt Vertrauen:** was in KRNL versendet ist, muss im Shop
+  als versendet stehen. 15 Minuten nach dem Ausbuchen fragt der Wächter den
+  Shop und meldet sich, wenn nicht — egal, was der Meldejob von sich sagt.
+  Er hätte alle sieben Fälle binnen 15 Minuten gemeldet, und er fängt auch
+  künftige Fehler ab, die heute noch niemand kennt.
+- **Zwei Meldungen:** „Versendet, aber nicht im Shop gemeldet" (der Kunde
+  hat keine Versandmail) und „Versand im Shop unvollständig" (Auftrag in
+  KRNL komplett geliefert, Shop zeigt einen Teil offen).
+- **Jede Sendung genau einmal**, nur lesend, ein kleiner Shop-Aufruf je
+  Sendung; im Peak ruht er und holt nach. Nach dem Einspielen prüft er die
+  Sendungen der letzten drei Tage einmalig nach.
+- **Grundsatz für Jobs:** „konnte nichts tun, obwohl etwas zu tun war" ist
+  ein Fehler und kein Ergebnis. Die Versandmeldung scheitert in dem Fall
+  jetzt (Eintrag darunter); der Wächter ist das Netz für alles, was
+  trotzdem durchrutscht.
+- Migration 0155 (`shipments.shop_meldung_geprueft_at`). Doku:
+  [module/integrationen.md](module/integrationen.md) (Versand-Rückmeldung).
+
 ## 2026-12-01 — Versandmeldung an Shopify ordnet über die Verknüpfung zu, nicht nur über die Artikelnummer
 
 Bestellung #45270: KRNL hatte beide Artikel geliefert, Shopify zeigte

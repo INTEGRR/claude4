@@ -102,6 +102,7 @@ describe('Zustandstabelle', () => {
       ['modules/prozesse/registry/einkauf-bemusterung-ausfuehren.ts', 'Satzform in Fehlermeldungen („ist schon zum Nachbessern zurück")'],
       ['modules/prozesse/registry/einkauf-projekte-ausfuehren.ts', 'Satzform in Fehlermeldungen („ist im Bedarf")'],
       ['modules/versand/track17-logik.ts', 'Abbildung und Texte externer 17TRACK-Codes, keine eigenen Zustände'],
+      ['modules/integrationen/versand-waechter-logik.ts', 'Worte für externe Shopify-Status in der Benachrichtigung, keine eigenen Zustände'],
       ['modules/einkauf/bemusterung.ts', 'Logik: Prüfergebnis → Status, keine Beschriftung'],
       ['components/nutze-gespraech.tsx', 'Zustände des Sprachdialogs im Browser, keine Belegzustände'],
       ['app/(erp)/einstellungen/benachrichtigungen/page.tsx', 'LED-Ton für <Zustand>, Beschriftung aus LABELS'],

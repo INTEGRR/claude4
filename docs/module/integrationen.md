@@ -110,6 +110,23 @@ Die Rückmeldung, die bei Sendcloud die Integration übernommen hätte, machen w
   Positionsliste. Eine unveränderte Sendungsnummer wird nicht erneut
   gesendet (keine zweite Versandmail).
 - Korrekturen (Label neu erstellt) ⇒ `fulfillmentTrackingInfoUpdate`.
+- **Versand-Wächter** (seit 2026-12-01, Migration 0155,
+  `versand-waechter.ts`): die unabhängige Gegenprobe. Jede Minute sucht er
+  Sendungen von Shop-Bestellungen, die seit mindestens 15 Minuten
+  ausgebucht sind, und fragt den Shop (nur lesend, ein kleiner Aufruf je
+  Sendung), ob die Bestellung dort als **versendet** steht. Geprüft wird,
+  - was **keine Meldung** an der Sendung trägt, und
+  - was gemeldet ist, sobald der Auftrag in KRNL **vollständig geliefert**
+    ist (eine Teillieferung wartet auf den Rest).
+
+  Zeigt der Shop etwas anderes als „versendet", geht eine Benachrichtigung
+  hinaus: „Versendet, aber nicht im Shop gemeldet" bzw. „Versand im Shop
+  unvollständig" — mit Bestellung, Sendungsnummer, Shop-Status und dem
+  letzten Stand der Meldung. Jede Sendung wird genau einmal geprüft
+  (`shipments.shop_meldung_geprueft_at`); ist der Shop nicht erreichbar,
+  bleibt sie offen. Der Wächter verlässt sich bewusst nicht auf das
+  Ergebnis des Meldejobs. Im Probelauf und bei „lesen" ruht er (es wird
+  nichts gemeldet), im Peak-Modus ebenfalls — er holt bis zu drei Tage nach.
 - Fehlerbilder (Out-of-Stock `nonFulfillableQuantity`, fehlende Location, Rate-Limits) ⇒ Retry mit Backoff, nach 10 Versuchen Fehler-Aktivität am Auftrag.
 - Der frühere `ready-to-ship`-Tag entfällt als Trigger (war nur für Sendcloud nötig); optional konfigurierbarer Info-Tag, Default aus.
 
