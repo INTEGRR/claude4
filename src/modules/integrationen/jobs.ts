@@ -1,14 +1,17 @@
 import 'server-only'
 import { sql } from '@/db/client'
 import {
+  type FulfillmentOrderInfo,
   ShopifyError,
   ShopifyNurLesen,
   ShopifyProbelauf,
   addOrderTags,
   createFulfillment,
   fetchFulfillmentOrders,
+  fetchFulfillments,
   updateTrackingInfo,
 } from './shopify'
+import { type Gemeldet, fulfillmentZuordnen, gemeldetesAbziehen } from './fulfillment-zuordnung'
 import { htmlSicher, sendMail } from './mail'
 import { type JobKind, KI_SPUR_JOBS, PEAK_PAUSE_JOBS, VORRANG_JOBS } from '@/modules/prozesse/jobs-katalog'
 import { plural } from '@/modules/shared/format'
@@ -46,10 +49,12 @@ const handlers = {
         shopify_order_id: string | null
         shopify_fulfillment_id: string | null
         picking_id: string
+        bestellung: string | null
       }[]
     >`
       select s.id, s.shipment_number, s.tracking_url, s.carrier,
-             so.shopify_order_id, s.shopify_fulfillment_id, s.picking_id
+             so.shopify_order_id, s.shopify_fulfillment_id, s.picking_id,
+             coalesce(so.shopify_order_name, so.number) as bestellung
       from shipments s
       left join sales_orders so on so.id = s.sales_order_id
       where s.id = ${shipmentId}`
@@ -64,10 +69,24 @@ const handlers = {
       url: shipment.tracking_url,
     }
 
-    // Bereits gemeldet: nur die Trackingdaten aktualisieren.
+    // Bereits gemeldet (Ersatz-Label oder wiederholte Meldung): die neue
+    // Sendungsnummer nachreichen — und merken, was der Shop zu dieser Sendung
+    // schon kennt, damit unten nur ein fehlender Rest nachgemeldet wird.
+    const nachmeldung = Boolean(shipment.shopify_fulfillment_id)
+    let gemeldet: Gemeldet[] = []
+    let trackingNachgereicht = false
     if (shipment.shopify_fulfillment_id) {
-      await updateTrackingInfo(shipment.shopify_fulfillment_id, tracking)
-      return 'Trackingdaten in Shopify aktualisiert'
+      const bestehende = (await fetchFulfillments(shipment.shopify_order_id)).filter((f) => f.status !== 'CANCELLED')
+      const stamm = bestehende.find((f) => f.id === shipment.shopify_fulfillment_id)
+      // Unveränderte Nummer nicht noch einmal senden — der Kunde bekäme eine zweite Versandmail.
+      if (!stamm?.trackingInfo.some((t) => t.number === shipment.shipment_number)) {
+        await updateTrackingInfo(shipment.shopify_fulfillment_id, tracking)
+        trackingNachgereicht = true
+      }
+      gemeldet = bestehende
+        .filter((f) => f.id === shipment.shopify_fulfillment_id || f.trackingInfo.some((t) => t.number === shipment.shipment_number))
+        .flatMap((f) => f.fulfillmentLineItems.nodes)
+        .map((n) => ({ sku: n.lineItem.sku, variante: n.lineItem.variant?.id ?? null, titel: n.lineItem.title ?? null, menge: n.quantity }))
     }
 
     const fulfillmentOrders = await fetchFulfillmentOrders(shipment.shopify_order_id)
@@ -75,6 +94,9 @@ const handlers = {
       fo.supportedActions.some((a) => a.action === 'CREATE_FULFILLMENT'),
     )
     if (open.length === 0) {
+      if (nachmeldung) {
+        return trackingNachgereicht ? 'Trackingdaten in Shopify aktualisiert' : 'Im Shop schon vollständig gemeldet — nichts nachzureichen'
+      }
       // Angehalten (0134): das Paket ist raus, der Shop hält das Fulfillment
       // noch. Nicht still überspringen — melden und wiederholen; sobald der
       // Halt im Shop aufgehoben ist, geht die Versandmeldung durch.
@@ -88,39 +110,101 @@ const handlers = {
       return 'Shopify hat keine offenen Fulfillments - übersprungen'
     }
 
-    // Welche Mengen wurden tatsächlich geliefert? Danach richtet sich, ob es
-    // ein Voll- oder Teil-Fulfillment wird.
-    const delivered = await sql<{ sku: string | null; qty: number }[]>`
-      select pv.sku, sum(m.qty_done) as qty
-      from stock_moves m
-      join product_variants pv on pv.id = m.variant_id
-      where m.picking_id = ${shipment.picking_id} and m.state = 'done'
-      group by pv.sku`
-    const deliveredBySku = new Map(delivered.map((d) => [d.sku, Number(d.qty)]))
+    // Was wurde geliefert — mit allen Kennungen, unter denen der Artikel im
+    // Shop läuft: die Verknüpfung (Shop-Variante), Zweitangebote, von Hand
+    // aufgelöste Klärfälle dieser Bestellung, zuletzt die Artikelnummer.
+    // Vorher verband nur die Artikelnummer; eine Shop-Position ohne sie blieb
+    // unerfüllt (2026-12-01, Bestellung #45270).
+    const lieferung = await sql<
+      { name: string; sku: string | null; shop_varianten: string[]; skus: string[]; titel: string[]; qty: number }[]
+    >`
+      select coalesce(nullif(pv.display_name, ''), pv.sku, 'Artikel') as name, pv.sku,
+             array_remove(array[pv.shopify_variant_id]::text[] || coalesce(z.gids, '{}'::text[]) || coalesce(k.gids, '{}'::text[]), null) as shop_varianten,
+             array_remove(array[pv.sku]::text[] || coalesce(z.skus, '{}'::text[]) || coalesce(k.skus, '{}'::text[]), null) as skus,
+             coalesce(k.titel, '{}'::text[]) as titel,
+             g.qty
+      from (
+        select m.variant_id, sum(m.qty_done) as qty
+        from stock_moves m
+        where m.picking_id = ${shipment.picking_id} and m.state = 'done' and m.qty_done > 0
+        group by m.variant_id
+      ) g
+      join product_variants pv on pv.id = g.variant_id
+      left join lateral (
+        select array_agg(z.shopify_variant_id) as gids, array_agg(z.sku) filter (where z.sku is not null) as skus
+        from shopify_zweitangebote z where z.variant_id = pv.id
+      ) z on true
+      left join lateral (
+        select array_agg(u.variant_gid) filter (where u.variant_gid is not null) as gids,
+               array_agg(u.sku) filter (where u.sku is not null) as skus,
+               array_agg(u.title) filter (where u.variant_gid is null and u.sku is null and u.title is not null) as titel
+        from shopify_unmatched_lines u
+        where u.shopify_order_id = ${shipment.shopify_order_id} and u.resolved_variant = pv.id
+      ) k on true
+      order by pv.sku nulls last, pv.id`
+    const geliefert = gemeldetesAbziehen(
+      lieferung.map((l) => ({
+        name: l.name, sku: l.sku, shopVarianten: l.shop_varianten, skus: l.skus, titel: l.titel, menge: Number(l.qty),
+      })),
+      gemeldet,
+    )
+
+    const alsAuftrag = (fo: FulfillmentOrderInfo) => ({
+      id: fo.id,
+      positionen: fo.lineItems.nodes.map((li) => ({
+        id: li.id,
+        offen: li.remainingQuantity,
+        sku: li.lineItem.sku,
+        variante: li.lineItem.variant?.id ?? null,
+        titel: li.lineItem.title ?? null,
+      })),
+    })
+    const zuordnung = fulfillmentZuordnen(geliefert, open.map(alsAuftrag), fulfillmentOrders.map(alsAuftrag))
+    const mitPositionen = new Set(open.filter((fo) => fo.lineItems.nodes.length > 0).map((fo) => fo.id))
 
     const ids: string[] = []
-    for (const fo of open) {
-      const lineItems = fo.lineItems.nodes
-        .map((li) => {
-          const available = deliveredBySku.get(li.lineItem.sku) ?? 0
-          const qty = Math.min(available, li.remainingQuantity)
-          return qty > 0 ? { id: li.id, quantity: qty } : null
-        })
-        .filter((x): x is { id: string; quantity: number } => x !== null)
-
-      // Deckt die Lieferung alles ab, ohne Positionsangabe fulfillen.
-      const isFull = fo.lineItems.nodes.every(
-        (li) => (deliveredBySku.get(li.lineItem.sku) ?? 0) >= li.remainingQuantity,
-      )
-      if (!isFull && lineItems.length === 0) continue
-
-      ids.push(await createFulfillment(fo.id, tracking, isFull ? undefined : lineItems))
+    for (const a of zuordnung.auftraege) {
+      // Ohne zugeordnete Position gibt es nichts zu melden — außer der Shop
+      // nennt gar keine Positionen und es ist die erste Meldung (dann alles).
+      if (a.positionen.length === 0 && (nachmeldung || !a.voll || mitPositionen.has(a.id))) continue
+      // Deckt die Lieferung alles Offene, ohne Positionsangabe melden; eine
+      // Nachmeldung nennt ihre Positionen immer ausdrücklich.
+      ids.push(await createFulfillment(a.id, tracking, a.voll && !nachmeldung ? undefined : a.positionen))
     }
 
-    if (ids.length === 0) return 'Keine passenden Positionen zum Fulfillment gefunden'
+    if (ids.length > 0) {
+      await sql`update shipments set shopify_fulfillment_id = ${ids[0]} where id = ${shipmentId} and shopify_fulfillment_id is null`
+    }
 
-    await sql`update shipments set shopify_fulfillment_id = ${ids[0]} where id = ${shipmentId}`
-    return `Fulfillment in Shopify angelegt (${ids.length}), Kunde wurde benachrichtigt`
+    // Geliefert, aber im Shop keiner Position zuzuordnen, obwohl der Artikel
+    // dort läuft: laut melden und den Job scheitern lassen statt still zu
+    // überspringen — sonst bleibt die Position im Shop offen und der Kunde
+    // ohne Versandmail. Der Job versucht es von selbst erneut; nach
+    // berichtigter Verknüpfung meldet er nur den fehlenden Rest nach.
+    const liste = (verknuepft: boolean) =>
+      zuordnung.ohneZuordnung.filter((o) => o.verknuepft === verknuepft).map((o) => `${o.menge} × ${o.sku ?? o.name}`).join(', ')
+    const fehlend = liste(true)
+    const nurKrnl = liste(false)
+    if (fehlend) {
+      const { einreihen } = await import('./benachrichtigungen')
+      await einreihen(sql, 'job', `versand-ohne-zuordnung:${shipmentId}`,
+        `📦 Sendung ${shipment.shipment_number} (${shipment.bestellung ?? 'Bestellung'}): im Shop nicht zuzuordnen — ${fehlend}. ` +
+        'Die Position bleibt in Shopify unerfüllt. Bitte die Verknüpfung unter Produkte › Zuordnung prüfen; KRNL meldet den Rest dann nach.')
+      throw new Error(
+        `${ids.length > 0 ? 'Nur teilweise gemeldet — im' : 'Im'} Shop nicht zuzuordnen: ${fehlend}. Verknüpfung prüfen, dann erneut einreihen`,
+      )
+    }
+
+    const zusatz = nurKrnl ? ` — ohne Shop-Verknüpfung, nicht gemeldet: ${nurKrnl}` : ''
+    if (ids.length === 0) {
+      if (nachmeldung) {
+        return (trackingNachgereicht ? 'Trackingdaten in Shopify aktualisiert' : 'Im Shop schon vollständig gemeldet — nichts nachzureichen') + zusatz
+      }
+      return `Keine passenden Positionen zum Fulfillment gefunden${zusatz}`
+    }
+    return nachmeldung
+      ? `Rest in Shopify nachgemeldet (${ids.length}), Kunde wurde benachrichtigt${zusatz}`
+      : `Fulfillment in Shopify angelegt (${ids.length}), Kunde wurde benachrichtigt${zusatz}`
   },
 
   /** Optionaler Status-Tag an der Shopify-Order (Feature standardmäßig aus). */

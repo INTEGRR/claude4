@@ -90,6 +90,30 @@ export function fakeBestandLeeren(): void {
  */
 let FAKE_PRODUKTE: unknown[] = []
 
+/**
+ * Positionen der Fulfillment-Aufträge je Bestellung (remainingQuantity,
+ * Artikelnummer, Shop-Variante) — ohne Eintrag liefert der Fake einen
+ * offenen Auftrag ohne Positionsliste. Ein angelegtes Fulfillment zieht die
+ * gemeldeten Mengen ab und steht danach in `fulfillments`, wie im Shop.
+ */
+interface FakePosition {
+  id: string
+  remainingQuantity: number
+  lineItem: { id: string; sku: string | null; title?: string | null; variant?: { id: string } | null }
+}
+const FAKE_POSITIONEN = new Map<string, FakePosition[]>()
+const FAKE_FULFILLMENTS = new Map<string, { id: string; status: string; trackingInfo: { number: string | null }[]; fulfillmentLineItems: { nodes: { quantity: number; lineItem: FakePosition['lineItem'] }[] } }[]>()
+let fakeFulfillmentNr = 100
+
+export function fakePositionenHinterlegen(orderGid: string, positionen: FakePosition[]): void {
+  FAKE_POSITIONEN.set(orderGid, positionen.map((p) => ({ ...p })))
+  FAKE_FULFILLMENTS.delete(orderGid)
+}
+
+export function fakeFulfillments(orderGid: string) {
+  return FAKE_FULFILLMENTS.get(orderGid) ?? []
+}
+
 /** Letzte Variablen je Operation — damit Tests prüfen können, was angefragt wurde. */
 const FAKE_AUFRUFE = new Map<string, Record<string, unknown>>()
 
@@ -171,33 +195,75 @@ export async function fakeShopifyGraphQL<T>(
       // die Jobs werten das als Voll-Fulfillment (every() über leer = true).
       // Angehalten (0134): wie im echten Shop ohne CREATE_FULFILLMENT.
       const gehalten = Boolean(FAKE_HALT.get(String(variables.id))?.length)
+      const positionen = FAKE_POSITIONEN.get(String(variables.id))
+      // Mit hinterlegten Positionen wie im Shop: ist nichts mehr offen, ist
+      // der Auftrag geschlossen und lässt kein Fulfillment mehr zu.
+      const erledigt = positionen !== undefined && positionen.every((p) => p.remainingQuantity <= 0)
       return {
         order: {
           fulfillmentOrders: {
             nodes: [
               {
-                id: 'gid://shopify/FulfillmentOrder/1',
-                status: gehalten ? 'ON_HOLD' : 'OPEN',
-                supportedActions: [{ action: gehalten ? 'RELEASE_HOLD' : 'CREATE_FULFILLMENT' }],
-                lineItems: { nodes: [] },
+                // Mit Positionen trägt die Kennung die Bestellung — fulfillmentCreate findet so zurück.
+                id: positionen ? `gid://shopify/FulfillmentOrder/${String(variables.id).split('/').pop()}` : 'gid://shopify/FulfillmentOrder/1',
+                status: gehalten ? 'ON_HOLD' : erledigt ? 'CLOSED' : 'OPEN',
+                supportedActions: erledigt ? [] : [{ action: gehalten ? 'RELEASE_HOLD' : 'CREATE_FULFILLMENT' }],
+                lineItems: { nodes: positionen ?? [] },
               },
             ],
           },
         },
       }
     }
+    if (query.includes('fulfillmentLineItems(')) {
+      // fetchFulfillments: was zu dieser Bestellung schon gemeldet ist
+      // (fetchOrder fragt ebenfalls `fulfillments` ab — aber ohne deren Positionen).
+      return { order: { fulfillments: FAKE_FULFILLMENTS.get(String(variables.id)) ?? [] } }
+    }
     if (op === 'order' && query.includes('lineItems')) {
       // fetchOrder: die von der Fixture hinterlegte Bestellung (oder null).
       return { order: FAKE_BESTELLUNGEN.get(String(variables.id)) ?? null }
     }
     switch (op) {
-      case 'fulfillmentCreate':
-        return {
-          fulfillmentCreate: {
-            fulfillment: { id: 'gid://shopify/Fulfillment/1', status: 'SUCCESS' },
-            userErrors: [],
-          },
+      case 'fulfillmentCreate': {
+        // Mit hinterlegten Positionen bucht der Fake wie der Shop: die
+        // gemeldeten Mengen (ohne Liste: alles Offene) gehen von
+        // remainingQuantity ab, das Fulfillment steht danach an der Bestellung.
+        const eingabe = (variables.fulfillment ?? {}) as {
+          lineItemsByFulfillmentOrder?: { fulfillmentOrderId: string; fulfillmentOrderLineItems?: { id: string; quantity: number }[] }[]
+          trackingInfo?: { number?: string }
         }
+        const teil = eingabe.lineItemsByFulfillmentOrder?.[0]
+        const orderGid = `gid://shopify/Order/${String(teil?.fulfillmentOrderId ?? '').split('/').pop()}`
+        const positionen = FAKE_POSITIONEN.get(orderGid)
+        if (!positionen) {
+          return {
+            fulfillmentCreate: {
+              fulfillment: { id: 'gid://shopify/Fulfillment/1', status: 'SUCCESS' },
+              userErrors: [],
+            },
+          }
+        }
+        const gemeldet: { quantity: number; lineItem: FakePosition['lineItem'] }[] = []
+        for (const p of positionen) {
+          const wunsch = teil?.fulfillmentOrderLineItems
+            ? (teil.fulfillmentOrderLineItems.find((l) => l.id === p.id)?.quantity ?? 0)
+            : p.remainingQuantity
+          if (wunsch > p.remainingQuantity) {
+            return { fulfillmentCreate: { fulfillment: null, userErrors: [{ field: ['fulfillment'], message: 'Quantity exceeds remaining quantity' }] } }
+          }
+          if (wunsch > 0) {
+            p.remainingQuantity -= wunsch
+            gemeldet.push({ quantity: wunsch, lineItem: p.lineItem })
+          }
+        }
+        const id = `gid://shopify/Fulfillment/${++fakeFulfillmentNr}`
+        FAKE_FULFILLMENTS.set(orderGid, [
+          ...(FAKE_FULFILLMENTS.get(orderGid) ?? []),
+          { id, status: 'SUCCESS', trackingInfo: [{ number: eingabe.trackingInfo?.number ?? null }], fulfillmentLineItems: { nodes: gemeldet } },
+        ])
+        return { fulfillmentCreate: { fulfillment: { id, status: 'SUCCESS' }, userErrors: [] } }
+      }
       case 'fulfillmentTrackingInfoUpdate':
         return { fulfillmentTrackingInfoUpdate: { userErrors: [] } }
       case 'inventorySetQuantities': {

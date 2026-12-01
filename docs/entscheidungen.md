@@ -9,6 +9,39 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-01 — Versandmeldung an Shopify ordnet über die Verknüpfung zu, nicht nur über die Artikelnummer
+
+Bestellung #45270: KRNL hatte beide Artikel geliefert, Shopify zeigte
+„partially fulfilled". Die Keycaps haben im Shop keine Artikelnummer; die
+Versandmeldung verband gelieferte Mengen aber ausschließlich über die
+Artikelnummer — obwohl der Artikel sauber mit der Shop-Variante verknüpft
+ist. Elf Bestellungen waren betroffen: vier nur teilweise gemeldet, sieben
+gar nicht (keine Versandmail). Der Betreiber hat sie von Hand erfüllt.
+
+- **Die Verknüpfung führt** — wie beim Import: erst die Shop-Variante
+  (auch Zweitangebote und aufgelöste Klärfälle), dann die Artikelnummer,
+  zuletzt der Titel einer eigenen Shop-Position. Pure Logik in
+  `integrationen/fulfillment-zuordnung.ts`.
+- **Nicht still überspringen:** findet ein Artikel, der im Shop läuft,
+  keine Position, scheitert der Job sichtbar und meldet sich. Vorher
+  endete er „erledigt" mit „Keine passenden Positionen" — niemand sah es.
+- **Wiederholung ist ungefährlich:** sie zieht ab, was der Shop zu dieser
+  Sendung schon kennt, meldet nur den Rest und sendet eine unveränderte
+  Sendungsnummer nicht noch einmal. Damit heilt ein neu eingereihter Job
+  eine Teilmeldung, ohne den Kunden doppelt anzuschreiben.
+- **Jede gelieferte Einheit höchstens einmal:** zwei Shop-Positionen
+  desselben Artikels teilen sich die Menge (vorher konnte dieselbe Menge
+  zweimal angerechnet werden).
+- **Warum es nicht auffiel:** der Test-Shop lieferte Fulfillment-Aufträge
+  ohne Positionen — die Zuordnung lief im Test nie. Er führt jetzt
+  Positionen und bucht gemeldete Mengen ab; der Prozesstest
+  `tests/prozesse/versandmeldung.test.ts` stellt #45270 nach.
+- **Geprüft, wo sonst nur die Artikelnummer verbindet:** Import,
+  Bestelländerungen, Bestandsabgleich und Produktübernahme nutzen die
+  Verknüpfung zuerst. Die Versandmeldung war die eine Stelle.
+- Doku: [module/integrationen.md](module/integrationen.md)
+  (Versand-Rückmeldung).
+
 ## 2026-12-01 — Tooltips: jeder Knopf und jeder Haken erklärt sich
 
 Der Betreiber will an allen Knöpfen und Haken eine Erklärung beim

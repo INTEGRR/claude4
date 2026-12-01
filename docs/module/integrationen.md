@@ -86,6 +86,29 @@ Die Rückmeldung, die bei Sendcloud die Integration übernommen hätte, machen w
 
 - Nach **Validierung der Lieferung** (DHL-Label existiert): Outbox-Job `shopify_fulfillment_create` → `fulfillmentCreate` mit `trackingInfo { company: "DHL", number, url }` und `notifyCustomer: true` — die Order wird „fulfilled", **Shopify verschickt die Versandbestätigung an den Kunden**.
 - Teillieferungen ⇒ Teil-Fulfillments über die Line-Item-Zuordnung.
+- **Zuordnung gelieferter Artikel zu Shop-Positionen** (seit 2026-12-01,
+  `fulfillment-zuordnung.ts`) — dieselbe Reihenfolge wie beim Import:
+  1. die **Verknüpfung** (Shop-Variante des Artikels, auch Zweitangebote und
+     von Hand aufgelöste Klärfälle der Bestellung),
+  2. die **Artikelnummer** (ohne Groß/Klein),
+  3. der **Titel** einer eigenen Shop-Position ohne Variante und
+     Artikelnummer (aufgelöster Klärfall).
+
+  Vorher verband nur die Artikelnummer: eine Shop-Position ohne sie blieb
+  „unfulfilled", der Kunde ohne Versandmail (Bestellung #45270).
+- **Nicht zuzuordnen** — ein Artikel, der im Shop läuft, findet in der
+  Bestellung keine Position (anderer Artikel geliefert als bestellt,
+  falsche Verknüpfung): der Job meldet das Zuordenbare, **scheitert dann
+  sichtbar** („Nur teilweise gemeldet — im Shop nicht zuzuordnen: …") und
+  reiht eine Benachrichtigung ein. Er versucht es von selbst erneut; unter
+  Integrationen lässt er sich neu einreihen. Eine reine KRNL-Beigabe ohne
+  Shop-Verknüpfung ist kein Fehler und steht nur im Ergebnis.
+- **Wiederholte Meldung reicht nur den Rest nach:** hat die Sendung schon
+  ein Fulfillment, liest KRNL die Fulfillments der Bestellung, zieht ab,
+  was der Shop zu dieser Sendung kennt (gleiche Fulfillment-ID oder
+  Sendungsnummer), und meldet nur Fehlendes — mit ausdrücklicher
+  Positionsliste. Eine unveränderte Sendungsnummer wird nicht erneut
+  gesendet (keine zweite Versandmail).
 - Korrekturen (Label neu erstellt) ⇒ `fulfillmentTrackingInfoUpdate`.
 - Fehlerbilder (Out-of-Stock `nonFulfillableQuantity`, fehlende Location, Rate-Limits) ⇒ Retry mit Backoff, nach 10 Versuchen Fehler-Aktivität am Auftrag.
 - Der frühere `ready-to-ship`-Tag entfällt als Trigger (war nur für Sendcloud nötig); optional konfigurierbarer Info-Tag, Default aus.

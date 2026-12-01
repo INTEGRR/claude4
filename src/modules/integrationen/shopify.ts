@@ -546,7 +546,12 @@ export interface FulfillmentOrderInfo {
   status: string
   supportedActions: { action: string }[]
   lineItems: {
-    nodes: { id: string; remainingQuantity: number; lineItem: { id: string; sku: string | null } }[]
+    nodes: {
+      id: string
+      remainingQuantity: number
+      /** `variant` und `title`: die Versandmeldung ordnet über die Verknüpfung zu, nicht nur über die Artikelnummer. */
+      lineItem: { id: string; sku: string | null; title?: string | null; variant?: { id: string } | null }
+    }[]
   }
 }
 
@@ -561,7 +566,7 @@ export async function fetchFulfillmentOrders(orderGid: string): Promise<Fulfillm
              id status
              supportedActions { action }
              lineItems(first: 100) {
-               nodes { id remainingQuantity lineItem { id sku } }
+               nodes { id remainingQuantity lineItem { id sku title variant { id } } }
              }
            }
          }
@@ -612,6 +617,36 @@ export async function fetchOrderHalt(orderGid: string): Promise<{
       fulfillmentHolds: n.fulfillmentHolds ?? [],
     })),
   }
+}
+
+/** Ein im Shop bereits angelegtes Fulfillment: Sendungsnummern und gemeldete Positionen. */
+export interface FulfillmentInfo {
+  id: string
+  /** STORNIERTE Fulfillments zählen nicht als gemeldet. */
+  status: string
+  trackingInfo: { number: string | null }[]
+  fulfillmentLineItems: {
+    nodes: { quantity: number; lineItem: { id: string; sku: string | null; title?: string | null; variant?: { id: string } | null } }[]
+  }
+}
+
+/** Was der Shop zu einer Bestellung schon als versendet kennt — für das Nachmelden einer Sendung. */
+export async function fetchFulfillments(orderGid: string): Promise<FulfillmentInfo[]> {
+  const data = await shopifyGraphQL<{ order: { fulfillments: FulfillmentInfo[] } | null }>(
+    `query($id: ID!) {
+       order(id: $id) {
+         fulfillments(first: 50) {
+           id status
+           trackingInfo(first: 5) { number }
+           fulfillmentLineItems(first: 100) {
+             nodes { quantity lineItem { id sku title variant { id } } }
+           }
+         }
+       }
+     }`,
+    { id: orderGid },
+  )
+  return data.order?.fulfillments ?? []
 }
 
 /** Zu welcher Bestellung gehört ein Fulfillment-Auftrag? (Halt-Webhooks nennen nur ihn.) */

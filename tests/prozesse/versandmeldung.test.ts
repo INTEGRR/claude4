@@ -1,0 +1,208 @@
+/**
+ * Versandmeldung an Shopify (Entscheidungslog 2026-12-01) gegen die echte
+ * Datenbank und den Test-Shop. Anlass: Bestellung #45270 — die Keycaps
+ * hatten im Shop keine Artikelnummer, die Meldung verband nur über die
+ * Artikelnummer, also blieb die Position „unfulfilled".
+ *
+ * Geprüft: die Verknüpfung (Shop-Variante) verbindet auch ohne
+ * Artikelnummer; ein verknüpfter Artikel ohne passende Shop-Position lässt
+ * den Job scheitern und meldet sich; die Wiederholung reicht nur den
+ * fehlenden Rest nach und nichts doppelt.
+ */
+import './spur.ts'
+import test, { after, before, describe } from 'node:test'
+import assert from 'node:assert/strict'
+import { type Harness, harnessEnde, harnessStart } from './harness.ts'
+import { aktionAusfuehrenGeprueft } from '../../src/modules/prozesse/torwaechter.ts'
+import { fakeAufrufZahl, fakeFulfillments, fakeLetzterAufruf, fakePositionenHinterlegen } from '../../src/modules/integrationen/shopify-fake.ts'
+
+const DATENBANK = 'erp_versandmeldung_check'
+const ADMIN = { name: 'versandmeldung-test', role: 'admin' as const }
+let h: Harness
+let nr = 0
+
+before(async () => {
+  h = await harnessStart(DATENBANK)
+  await aktionAusfuehrenGeprueft('einstellungen.shopify_modus_setzen', { parameter: { modus: 'schreiben' } }, ADMIN)
+})
+
+after(async () => {
+  await harnessEnde(h, DATENBANK)
+})
+
+const shopVariante = (n: number) => `gid://shopify/ProductVariant/${n}`
+
+/** Ein Artikel mit Bestand; `shop` = verknüpfte Shop-Variante. */
+async function artikel(sku: string, shop: number | null): Promise<string> {
+  const sql = h.sql
+  const [stueck] = await sql<{ id: string }[]>`select id from uoms where name = 'Stück'`
+  const [tpl] = await sql<{ id: string }[]>`
+    insert into product_templates (name, uom_id, weight_g) values (${`Versandmeldung ${sku}`}, ${stueck.id}, 300) returning id`
+  await sql`select generate_variants(${tpl.id})`
+  const [variante] = await sql<{ id: string }[]>`
+    update product_variants set sku = ${sku}, shopify_variant_id = ${shop === null ? null : shopVariante(shop)}
+    where template_id = ${tpl.id} returning id`
+  const [ort] = await sql<{ id: string }[]>`select id from stock_locations where full_path = 'WH/Stock'`
+  const [zaehlung] = await sql<{ id: string }[]>`
+    insert into inventory_counts (location_id, variant_id, counted_qty, book_qty)
+    values (${ort.id}, ${variante.id}, 20, 0) returning id`
+  await sql`select inventory_apply(${zaehlung.id}, 'test')`
+  return variante.id
+}
+
+/** Eine versandbereite Lieferung zu einer Shop-Bestellung mit den genannten Artikeln. */
+async function lieferung(varianten: string[]): Promise<{ picking: string; orderGid: string }> {
+  const sql = h.sql
+  const [kunde] = await sql<{ id: string }[]>`
+    insert into partners (name, is_customer, street, house_number, zip, city, country_code)
+    values (${`Kunde ${++nr}`}, true, 'Hauptstraße', '1', '10115', 'Berlin', 'DE') returning id`
+  const angelegt = await aktionAusfuehrenGeprueft('verkauf.auftrag_anlegen', { parameter: { partner_id: kunde.id } }, ADMIN)
+  const auftrag = angelegt.recordId!
+  for (const variant_id of varianten) {
+    await aktionAusfuehrenGeprueft('verkauf.position_hinzufuegen', { recordId: auftrag, parameter: { variant_id, qty: 1, price_unit: 10 } }, ADMIN)
+  }
+  await aktionAusfuehrenGeprueft('verkauf.bestaetigen', { recordId: auftrag }, ADMIN)
+  const orderGid = `gid://shopify/Order/88${nr}00`
+  await sql`update sales_orders set shopify_order_id = ${orderGid}, shopify_order_name = ${`#88${nr}`} where id = ${auftrag}`
+  const [p] = await sql<{ id: string; state: string }[]>`
+    select id, state from stock_pickings where origin_model = 'sales_order' and origin_id = ${auftrag}`
+  assert.equal(p.state, 'assigned', 'die Lieferung muss versandbereit sein')
+  return { picking: p.id, orderGid }
+}
+
+async function jobsLaufen(): Promise<void> {
+  const { runDueJobs } = await import('../../src/modules/integrationen/jobs.ts')
+  await h.sql`update integration_jobs set next_run_at = now() where kind = 'shopify_fulfillment_create' and status = 'pending'`
+  await runDueJobs(20)
+}
+
+const job = async (picking: string) =>
+  (await h.sql<{ status: string; last_result: string | null; last_error: string | null }[]>`
+    select j.status::text as status, j.last_result, j.last_error from integration_jobs j
+    join shipments s on s.id = (j.payload ->> 'shipment_id')::uuid
+    where j.kind = 'shopify_fulfillment_create' and s.picking_id = ${picking}
+    order by j.created_at desc limit 1`)[0]
+
+describe('Versandmeldung an Shopify', () => {
+  const v: Record<string, string> = {}
+
+  before(async () => {
+    v.keycaps = await artikel('VM-KEYCAPS', 59432)
+    v.tester = await artikel('VM-TESTER', 59608)
+    v.anders = await artikel('VM-ANDERS', 70001)
+    v.beigabe = await artikel('VM-STICKER', null)
+  })
+
+  test('#45270: Shop-Position ohne Artikelnummer — über die Verknüpfung wird alles gemeldet', async () => {
+    const l = await lieferung([v.keycaps, v.tester])
+    fakePositionenHinterlegen(l.orderGid, [
+      { id: 'li-keycaps', remainingQuantity: 1, lineItem: { id: 'l1', sku: null, title: 'Meinungsmache Keycaps', variant: { id: shopVariante(59432) } } },
+      { id: 'li-tester', remainingQuantity: 1, lineItem: { id: 'l2', sku: 'VM-TESTER', title: 'Switch Tester', variant: { id: shopVariante(59608) } } },
+    ])
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: l.picking }, ADMIN)
+    await jobsLaufen()
+
+    const j = await job(l.picking)
+    assert.equal(j.status, 'done')
+    assert.match(j.last_result ?? '', /^Fulfillment in Shopify angelegt \(1\), Kunde wurde benachrichtigt$/)
+    const gemeldet = fakeFulfillments(l.orderGid)
+    assert.equal(gemeldet.length, 1)
+    assert.deepEqual(
+      gemeldet[0].fulfillmentLineItems.nodes.map((n) => [n.lineItem.id, n.quantity]).sort(),
+      [['l1', 1], ['l2', 1]],
+      'beide Positionen sind im Shop erfüllt — auch die ohne Artikelnummer',
+    )
+    // Alles Offene gedeckt → ohne Positionsliste gemeldet.
+    const eingabe = fakeLetzterAufruf('fulfillmentCreate') as { fulfillment: { lineItemsByFulfillmentOrder: { fulfillmentOrderLineItems?: unknown }[] } }
+    assert.equal(eingabe.fulfillment.lineItemsByFulfillmentOrder[0].fulfillmentOrderLineItems, undefined)
+  })
+
+  test('nur der Artikel ohne Artikelnummer im Paket: er wird gemeldet (vorher: gar nichts, keine Versandmail)', async () => {
+    const l = await lieferung([v.keycaps])
+    fakePositionenHinterlegen(l.orderGid, [
+      { id: 'li-keycaps', remainingQuantity: 1, lineItem: { id: 'l1', sku: null, title: 'Meinungsmache Keycaps', variant: { id: shopVariante(59432) } } },
+    ])
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: l.picking }, ADMIN)
+    await jobsLaufen()
+    assert.match((await job(l.picking)).last_result ?? '', /Fulfillment in Shopify angelegt/)
+    assert.equal(fakeFulfillments(l.orderGid).length, 1)
+  })
+
+  test('verknüpfter Artikel ohne passende Shop-Position: Teilmeldung, Job scheitert und meldet sich — die Wiederholung reicht den Rest nach', async () => {
+    // Geliefert sind „Tester" und „Anders"; der Shop führt zur zweiten Position eine andere Variante.
+    const l = await lieferung([v.tester, v.anders])
+    fakePositionenHinterlegen(l.orderGid, [
+      { id: 'li-tester', remainingQuantity: 1, lineItem: { id: 'l1', sku: 'VM-TESTER', title: 'Switch Tester', variant: { id: shopVariante(59608) } } },
+      { id: 'li-fremd', remainingQuantity: 1, lineItem: { id: 'l2', sku: null, title: 'Unbekannt', variant: { id: shopVariante(99999) } } },
+    ])
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: l.picking }, ADMIN)
+    await jobsLaufen()
+
+    let j = await job(l.picking)
+    assert.equal(j.status, 'pending', 'der Job gilt nicht als erledigt — er versucht es erneut')
+    assert.match(j.last_error ?? '', /Nur teilweise gemeldet — im Shop nicht zuzuordnen: 1 × VM-ANDERS/)
+    assert.deepEqual(fakeFulfillments(l.orderGid).map((f) => f.fulfillmentLineItems.nodes.map((n) => n.lineItem.id)), [['l1']])
+    const [{ n, text }] = await h.sql<{ n: number; text: string | null }[]>`
+      select count(*)::int as n, max(text) as text from benachrichtigungen where schluessel like 'versand-ohne-zuordnung:%'`
+    assert.equal(n, 1, 'Meldung eingereiht')
+    assert.match(text ?? '', /im Shop nicht zuzuordnen — 1 × VM-ANDERS/)
+
+    // Wiederholung ohne Korrektur: nichts doppelt, keine zweite Tracking-Mail.
+    const vorher = { anlegen: fakeAufrufZahl('fulfillmentCreate'), tracking: fakeAufrufZahl('fulfillmentTrackingInfoUpdate') }
+    await jobsLaufen()
+    assert.equal(fakeAufrufZahl('fulfillmentCreate'), vorher.anlegen, 'kein zweites Fulfillment für schon Gemeldetes')
+    assert.equal(fakeAufrufZahl('fulfillmentTrackingInfoUpdate'), vorher.tracking, 'unveränderte Sendungsnummer wird nicht erneut gesendet')
+    assert.equal(fakeFulfillments(l.orderGid).length, 1)
+
+    // Verknüpfung berichtigt → die Wiederholung meldet genau den fehlenden Rest.
+    await h.sql`update product_variants set shopify_variant_id = ${shopVariante(99999)} where id = ${v.anders}`
+    await jobsLaufen()
+    j = await job(l.picking)
+    assert.equal(j.status, 'done')
+    assert.match(j.last_result ?? '', /^Rest in Shopify nachgemeldet \(1\), Kunde wurde benachrichtigt$/)
+    assert.deepEqual(fakeFulfillments(l.orderGid).map((f) => f.fulfillmentLineItems.nodes.map((n) => n.lineItem.id)), [['l1'], ['l2']])
+    const eingabe = fakeLetzterAufruf('fulfillmentCreate') as { fulfillment: { lineItemsByFulfillmentOrder: { fulfillmentOrderLineItems?: unknown }[] } }
+    assert.deepEqual(eingabe.fulfillment.lineItemsByFulfillmentOrder[0].fulfillmentOrderLineItems, [{ id: 'li-fremd', quantity: 1 }])
+    await h.sql`update product_variants set shopify_variant_id = ${shopVariante(70001)} where id = ${v.anders}`
+  })
+
+  test('eine reine KRNL-Beigabe ohne Shop-Verknüpfung ist kein Fehler — der Rest wird gemeldet', async () => {
+    const l = await lieferung([v.tester, v.beigabe])
+    fakePositionenHinterlegen(l.orderGid, [
+      { id: 'li-tester', remainingQuantity: 1, lineItem: { id: 'l1', sku: 'VM-TESTER', title: 'Switch Tester', variant: { id: shopVariante(59608) } } },
+    ])
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: l.picking }, ADMIN)
+    await jobsLaufen()
+    const j = await job(l.picking)
+    assert.equal(j.status, 'done')
+    assert.match(j.last_result ?? '', /Fulfillment in Shopify angelegt \(1\).* — ohne Shop-Verknüpfung, nicht gemeldet: 1 × VM-STICKER$/)
+  })
+
+  test('von Hand aufgelöster Klärfall: die Zuordnung der Bestellung verbindet', async () => {
+    const l = await lieferung([v.beigabe])
+    // Eigene Shop-Position ohne Variante und Artikelnummer, als Klärfall auf den Artikel gelegt.
+    await h.sql`
+      insert into shopify_unmatched_lines (shopify_order_id, order_name, sku, title, variant_gid, qty, resolved_at, resolved_variant)
+      values (${l.orderGid}, '#klaerfall', null, 'Sticker-Set (eigene Position)', null, 1, now(), ${v.beigabe})`
+    fakePositionenHinterlegen(l.orderGid, [
+      { id: 'li-eigen', remainingQuantity: 1, lineItem: { id: 'l1', sku: null, title: 'Sticker-Set (eigene Position)', variant: null } },
+    ])
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: l.picking }, ADMIN)
+    await jobsLaufen()
+    assert.match((await job(l.picking)).last_result ?? '', /^Fulfillment in Shopify angelegt \(1\), Kunde wurde benachrichtigt$/)
+    assert.equal(fakeFulfillments(l.orderGid).length, 1)
+  })
+
+  test('im Shop von Hand schon erfüllt: nichts zu melden, kein Fehler', async () => {
+    const l = await lieferung([v.tester])
+    fakePositionenHinterlegen(l.orderGid, [
+      { id: 'li-tester', remainingQuantity: 0, lineItem: { id: 'l1', sku: 'VM-TESTER', title: 'Switch Tester', variant: { id: shopVariante(59608) } } },
+    ])
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: l.picking }, ADMIN)
+    await jobsLaufen()
+    const j = await job(l.picking)
+    assert.equal(j.status, 'done')
+    assert.match(j.last_result ?? '', /keine offenen Fulfillments/)
+    assert.equal(fakeFulfillments(l.orderGid).length, 0)
+  })
+})
