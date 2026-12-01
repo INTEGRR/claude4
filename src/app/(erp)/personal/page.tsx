@@ -67,9 +67,9 @@ export default async function PersonalPage() {
         subtitle="Mitarbeiterstamm, erfasste Zeit und Personalkosten des laufenden Monats"
         actions={
           <>
-            <Link className="btn" href="/zeiterfassung">Stempeluhr</Link>
-            <Link className="btn" href="/personal/schichtplan">Schichtplan</Link>
-            <Link className="btn" href="/personal/abwesenheiten">
+            <Link title="Öffnet die Zeiterfassung mit der Stempeluhr." className="btn" href="/zeiterfassung">Stempeluhr</Link>
+            <Link title="Öffnet den Schichtplan." className="btn" href="/personal/schichtplan">Schichtplan</Link>
+            <Link title="Öffnet die Abwesenheiten mit den offenen Anträgen." className="btn" href="/personal/abwesenheiten">
               Abwesenheiten
               {offeneAntraege[0].c > 0 && <span className="badge warn"> {offeneAntraege[0].c}</span>}
             </Link>
@@ -211,7 +211,7 @@ export default async function PersonalPage() {
               <input type="date" name="hire_date" />
             </label>
             <div className="shrink">
-              <button className="primary" type="submit">Anlegen</button>
+              <button title="Legt den Mitarbeiter an und öffnet seine Seite." className="primary" type="submit">Anlegen</button>
             </div>
           </div>
         </ActionForm>

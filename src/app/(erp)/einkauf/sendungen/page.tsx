@@ -85,7 +85,7 @@ export default async function SendungenPage({ searchParams }: { searchParams: Pr
         title="Sendungen & Zoll"
         subtitle="Sammelfracht mit mehreren Bestellungen — Verschiffung, Zoll, Kosten als Landed Costs auf die Wareneingänge, EUSt getrennt"
         actions={
-          <Link className="btn" href="/einkauf/cockpit">
+          <Link title="Öffnet das Einkaufs-Cockpit — was heute ansteht." className="btn" href="/einkauf/cockpit">
             Cockpit
           </Link>
         }
@@ -93,7 +93,7 @@ export default async function SendungenPage({ searchParams }: { searchParams: Pr
       <Card tight>
         <div className="actions" style={{ padding: 12 }}>
           {ANSICHTEN.map((a) => (
-            <Link
+            <Link title="Zeigt nur die Sendungen dieser Ansicht."
               key={a.key}
               href={`/einkauf/sendungen?ansicht=${a.key}`}
               className="btn small"
@@ -244,7 +244,7 @@ export default async function SendungenPage({ searchParams }: { searchParams: Pr
               ) : (
                 <div className="row" style={{ flexWrap: 'wrap', gap: '4px 16px' }}>
                   {bestellungen.map((b) => (
-                    <label key={b.id} className="small" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <label title="Nimmt diese Bestellung in die neue Sendung auf." key={b.id} className="small" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <input type="checkbox" name="bestellung" value={b.id} /> {b.label}
                     </label>
                   ))}
@@ -255,7 +255,7 @@ export default async function SendungenPage({ searchParams }: { searchParams: Pr
                 <input name="bestellnummern" className="mono" placeholder="P00042, P00043" />
               </label>
             </fieldset>
-            <button className="primary" type="submit">
+            <button title="Legt die Eingangssendung mit den gewählten Bestellungen an und öffnet sie." className="primary" type="submit">
               Sendung anlegen
             </button>
             <p className="small muted" style={{ margin: '8px 0 0' }}>

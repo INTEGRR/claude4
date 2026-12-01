@@ -67,7 +67,7 @@ export default async function MusterPage({ searchParams }: { searchParams: Promi
       <Card tight>
         <div className="actions" style={{ padding: 12 }}>
           {ANSICHTEN.map((a) => (
-            <Link
+            <Link title="Zeigt nur die Muster dieser Ansicht."
               key={a.key}
               href={`/einkauf/muster?ansicht=${a.key}`}
               className="btn small"

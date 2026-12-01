@@ -30,7 +30,7 @@ export default async function NewOrderPage() {
               ))}
             </Auswahl>
           </label>
-          <button className="primary" type="submit">Auftrag anlegen</button>
+          <button title="Legt ein Angebot für den gewählten Kunden an und öffnet es." className="primary" type="submit">Auftrag anlegen</button>
         </ActionForm>
         {partners.length === 0 && (
           <div className="notice" style={{ marginTop: 12 }}>
@@ -57,7 +57,7 @@ export default async function NewOrderPage() {
               <span>Nachname</span>
               <input name="nachname" placeholder="bei Personen" />
             </label>
-            <label className="shrink field" style={{ alignSelf: 'end' }}>
+            <label title="Legt den neuen Kunden als Firma an; dann ist der Firmenname Pflicht." className="shrink field" style={{ alignSelf: 'end' }}>
               <input type="checkbox" name="is_company" /> Firma
             </label>
           </div>
@@ -93,7 +93,7 @@ export default async function NewOrderPage() {
               <input className="mono" name="country_code" defaultValue="DE" maxLength={2} />
             </label>
           </div>
-          <button className="primary" type="submit">Kunde anlegen &amp; Auftrag starten</button>
+          <button title="Legt Kunde und Angebot in einem Zug an und öffnet das Angebot." className="primary" type="submit">Kunde anlegen &amp; Auftrag starten</button>
         </ActionForm>
       </Card>
     </>

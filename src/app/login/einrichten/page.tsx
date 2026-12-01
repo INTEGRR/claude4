@@ -106,12 +106,12 @@ export default async function EinrichtenSeite({
             placeholder="123 456"
           />
         </label>
-        <button className="primary" type="submit" style={{ width: '100%', justifyContent: 'center' }}>
+        <button title="Prüft den Code, aktiviert den zweiten Faktor und zeigt die Backup-Codes." className="primary" type="submit" style={{ width: '100%', justifyContent: 'center' }}>
           Einrichtung abschließen
         </button>
       </form>
       <form action={abbrechen} style={{ marginTop: 10 }}>
-        <button className="small" type="submit" style={{ width: '100%', justifyContent: 'center' }}>
+        <button title="Bricht die Anmeldung ab und meldet ab." className="small" type="submit" style={{ width: '100%', justifyContent: 'center' }}>
           Abbrechen und abmelden
         </button>
       </form>

@@ -88,7 +88,7 @@ export default async function ProduktivgangPage() {
             ? 'Alle automatischen Prüfungen sind grün — es bleibt die Handarbeit unten.'
             : `${plural(offen, 'Punkt ist', 'Punkte sind')} vor dem Stichtag noch offen.`
         }
-        actions={<ActionButton action={pruefeDienste}>Dienste jetzt prüfen</ActionButton>}
+        actions={<ActionButton title="Lässt den Dienste-Wächter sofort laufen und prüft alle externen Dienste." action={pruefeDienste}>Dienste jetzt prüfen</ActionButton>}
       />
 
       {gruppen.map((gruppe) => (

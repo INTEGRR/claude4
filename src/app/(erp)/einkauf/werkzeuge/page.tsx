@@ -210,7 +210,7 @@ export default async function WerkzeugePage({
                 <span>Notiz</span>
                 <textarea name="notiz" rows={2} placeholder="z. B. Werkzeugnummer des Lieferanten, Kavitäten, Material" />
               </label>
-              <button className="primary" type="submit">
+              <button title="Legt das Werkzeug an und öffnet es." className="primary" type="submit">
                 Werkzeug anlegen
               </button>
               <p className="small muted" style={{ margin: '8px 0 0' }}>
@@ -226,7 +226,7 @@ export default async function WerkzeugePage({
       <Card tight>
         <div className="actions" style={{ padding: 12 }}>
           {ANSICHTEN.map((a) => (
-            <Link
+            <Link title="Zeigt nur die Werkzeuge dieser Ansicht."
               key={a.key}
               href={`/einkauf/werkzeuge?ansicht=${a.key}`}
               className="btn small"

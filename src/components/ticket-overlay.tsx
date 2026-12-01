@@ -51,7 +51,7 @@ export function TicketOverlay({ ticketsSichtbar = true }: {
 
   return (
     <>
-      <button type="button" className="small ticket-tab fehler-knopf" popoverTarget="fehler-panel">
+      <button title="Öffnet das Formular zum Melden eines Fehlers." type="button" className="small ticket-tab fehler-knopf" popoverTarget="fehler-panel">
         Fehler melden
       </button>
 
@@ -70,7 +70,7 @@ export function TicketOverlay({ ticketsSichtbar = true }: {
       >
         <div className="ticket-panel-head">
           <span>Fehler melden</span>
-          <button
+          <button title="Schließt das Fenster."
             type="button"
             className="small"
             popoverTarget="fehler-panel"
@@ -108,7 +108,7 @@ export function TicketOverlay({ ticketsSichtbar = true }: {
             <span>Was ist passiert, was hast du erwartet?</span>
             <textarea name="beschreibung" rows={4} maxLength={4000} />
           </label>
-          <button className="primary" type="submit" disabled={pending}>
+          <button title="Legt ein Ticket mit der Fehlermeldung an." className="primary" type="submit" disabled={pending}>
             {pending && <span className="led" style={{ background: 'currentColor' }} />}
             Melden
           </button>

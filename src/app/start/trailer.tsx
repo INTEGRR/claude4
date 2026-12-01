@@ -486,7 +486,7 @@ export function Trailer() {
             </div>
             <div className="tr-ende-knoepfe">
               <a className="tr-cta" href="#anmelden" tabIndex={ende ? 0 : -1}>Erstgespräch anfragen →</a>
-              <button type="button" className="tr-nochmal" tabIndex={ende ? 0 : -1} onClick={() => springen(0)}>
+              <button title="Spielt den Trailer von vorn ab." type="button" className="tr-nochmal" tabIndex={ende ? 0 : -1} onClick={() => springen(0)}>
                 Nochmal ansehen ↺
               </button>
             </div>
@@ -503,7 +503,7 @@ export function Trailer() {
             anzeigen(DAUER)
           }
         }} /></div>
-        <button
+        <button title="Hält den Trailer an oder spielt ihn weiter."
           type="button"
           className="tr-taste tr-spielen"
           onClick={umschalten}
@@ -521,7 +521,7 @@ export function Trailer() {
         <div className="tr-faden" role="group" aria-label="Kapitel">
           <div className="tr-faden-linie"><i /></div>
           {KAPITEL.map((k, i) => (
-            <button
+            <button title="Springt zu diesem Kapitel des Trailers."
               key={k.name}
               type="button"
               className="tr-kapitel"
@@ -535,7 +535,7 @@ export function Trailer() {
           ))}
         </div>
         <span className="tr-zeitangabe" aria-hidden>{zeitText(sekunde)} / {zeitText(DAUER)}</span>
-        <button
+        <button title="Springt ans Ende des Trailers; am Ende startet er von vorn."
           type="button"
           className="tr-taste tr-weiter"
           onClick={() => springen(ende ? 0 : DAUER)}

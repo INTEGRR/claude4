@@ -86,7 +86,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
                   <input name="beschreibung" maxLength={2000} placeholder="optional" />
                 </label>
                 <div className="field shrink">
-                  <button className="primary" type="submit">
+                  <button title="Legt die Aufgabe an; sie erscheint beim Zuständigen in der Übersicht." className="primary" type="submit">
                     Anlegen
                   </button>
                 </div>
@@ -100,7 +100,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
       <Card tight>
         <div className="actions" style={{ padding: 12 }}>
           {FILTER.map((f) => (
-            <Link
+            <Link title="Filtert die Aufgaben nach dieser Auswahl."
               key={f.wert}
               className="btn small"
               href={f.wert === 'meine' ? '/aufgaben' : `/aufgaben?filter=${f.wert}`}

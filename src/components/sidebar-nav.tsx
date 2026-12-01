@@ -85,7 +85,7 @@ export function SidebarNav({ groups, offen: gespeichert }: { groups: NavGroup[];
         const enthaeltAktiv = g.items.some((item) => isActive(item.href))
         return (
           <div key={g.label ?? i} className="nav-group">
-            <button
+            <button title="Klappt diese Gruppe auf oder zu — der Zustand wird gemerkt."
               type="button"
               className={`nav-group-head${isClosed && enthaeltAktiv ? ' aktiv' : ''}`}
               onClick={() => toggle(g.label!)}

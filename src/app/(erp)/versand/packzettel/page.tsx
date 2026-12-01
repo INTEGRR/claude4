@@ -38,8 +38,8 @@ export default async function PackzettelSammeldruck({
         </div>
       ))}
       <div className="print-actions no-print">
-        <PrintButton />
-        <a className="btn" href="/versand">Zurück zum Versand</a>
+        <PrintButton title="Öffnet den Druckdialog des Browsers für alle Packzettel." />
+        <a title="Öffnet wieder die Versandübersicht." className="btn" href="/versand">Zurück zum Versand</a>
       </div>
     </>
   )

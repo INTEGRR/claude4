@@ -105,11 +105,11 @@ export default async function KontaktePage({
                 </label>
               </div>
               <div className="row" style={{ alignItems: 'center', marginBottom: 12 }}>
-                <label className="shrink field"><input type="checkbox" name="is_company" defaultChecked /> Firma</label>
-                <label className="shrink field"><input type="checkbox" name="is_customer" defaultChecked /> Kunde</label>
-                <label className="shrink field"><input type="checkbox" name="is_vendor" /> Lieferant</label>
+                <label title="Kennzeichnet den Kontakt als Firma statt als Person." className="shrink field"><input type="checkbox" name="is_company" defaultChecked /> Firma</label>
+                <label title="Führt den Kontakt als Kunden." className="shrink field"><input type="checkbox" name="is_customer" defaultChecked /> Kunde</label>
+                <label title="Führt den Kontakt als Lieferanten." className="shrink field"><input type="checkbox" name="is_vendor" /> Lieferant</label>
               </div>
-              <button className="primary" type="submit">Kontakt anlegen</button>
+              <button title="Legt den Kontakt mit diesen Angaben an." className="primary" type="submit">Kontakt anlegen</button>
             </ActionForm>
 
           </Schublade>
@@ -126,7 +126,7 @@ export default async function KontaktePage({
             // Aktiver Filter: Akzentkante statt oranger Fläche.
             const aktiv = art === f.key
             return (
-              <Link
+              <Link title="Filtert die Kontakte nach dieser Art."
                 key={f.label}
                 href={f.key ? `/kontakte?art=${f.key}` : '/kontakte'}
                 className="btn small"

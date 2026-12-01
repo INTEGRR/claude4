@@ -115,7 +115,7 @@ export default async function OdooPage() {
             Halbfabrikate, die selbst Komponente sind (3D-Druck des Switch-Testers), und Zubehör ohne Stückliste
             bleiben. Alles in einer Buchung; erscheint im Lagerverlauf als Inventurkorrektur.
           </p>
-          <ActionButton
+          <ActionButton title="Setzt Fertigprodukt-Bestände per Inventur auf 0 und legt Fertigungsaufträge an."
             action={fertigbestandZuruecknehmen}
             className="danger"
             confirm={`${plural(zuruecknehmen.length, 'Fertigprodukt-Variante', 'Fertigprodukt-Varianten')} (${menge} Stück) auf 0 setzen und ${plural(luecken.length, 'Fertigungsauftrag', 'Fertigungsaufträge')} nachziehen?`}
@@ -172,7 +172,7 @@ export default async function OdooPage() {
                             </Auswahl>
                           </label>
                           <div className="shrink field">
-                            <button type="submit" className="small">
+                            <button title="Führt die Odoo-Kopie in den gewählten Shop-Artikel zusammen und archiviert sie." type="submit" className="small">
                               Zusammenführen
                             </button>
                           </div>

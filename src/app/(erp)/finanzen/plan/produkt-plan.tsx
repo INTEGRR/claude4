@@ -166,7 +166,7 @@ export function ProduktPlan({
         <span className="mono-label">Annahme</span>
         <span className="produktplan-szenarien" role="group" aria-label="Szenario">
           {SZENARIEN.map((s) => (
-            <button
+            <button title="Schaltet die Mengentabelle auf dieses Szenario um."
               key={s}
               type="button"
               className={`small${s === szenario ? ' primary' : ''}`}
@@ -284,7 +284,7 @@ export function ProduktPlan({
                       </button>
                     </span>
                     {schnitt !== null && (
-                      <button
+                      <button title="Füllt die Annahmen mit dem Ist-Schnitt vor; gespeichert wird noch nichts."
                         type="button"
                         className="produktplan-link small"
                         disabled={laeuft}

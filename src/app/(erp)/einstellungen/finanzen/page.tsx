@@ -48,7 +48,7 @@ export default async function FinanzenEinstellungenPage() {
               </label>
             ))}
           </div>
-          <button className="primary" type="submit">Speichern</button>
+          <button title="Speichert die Stellschrauben der Cashflow-Prognose — gilt sofort." className="primary" type="submit">Speichern</button>
         </ActionForm>
         <p className="small muted" style={{ margin: '10px 0 0' }}>
           Diese Werte steuern die Cashflow-Prognose unter <Link href="/finanzen">Finanzen</Link>: die

@@ -112,7 +112,7 @@ export default async function VariantPage({
                   <span>Name des neuen Produkts</span>
                   <input name="name" required maxLength={200} placeholder="z. B. Cherry MX2A Silent Red" />
                 </label>
-                <button className="primary" type="submit">Herauslösen</button>
+                <button title="Macht die Variante zum eigenen Produkt; Bestand und Belege bleiben daran." className="primary" type="submit">Herauslösen</button>
               </ActionForm>
             </Schublade>
           ) : undefined
@@ -178,7 +178,7 @@ export default async function VariantPage({
                 placeholder="gid://shopify/ProductVariant/…"
               />
             </label>
-            <button className="primary" type="submit">Speichern</button>
+            <button title="Speichert Artikelnummer, Barcode und Shopify-Verknüpfung der Variante." className="primary" type="submit">Speichern</button>
           </ActionForm>
         </Card>
 

@@ -211,7 +211,7 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
           </>
         }
         actions={
-          <Link className="btn" href="/einkauf/sendungen">
+          <Link title="Öffnet die Liste der Eingangssendungen." className="btn" href="/einkauf/sendungen">
             Alle Sendungen
           </Link>
         }
@@ -255,7 +255,7 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
                   <input name="container" className="mono" defaultValue={s.container ?? ''} />
                 </label>
                 <div className="field shrink">
-                  <button type="submit" className="primary small">
+                  <button title="Meldet die Sendung als verschifft — Raten bei Verschiffung werden fällig." type="submit" className="primary small">
                     Verschifft
                   </button>
                 </div>
@@ -274,7 +274,7 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
                     <input type="date" name="verzollt_am" defaultValue={heute} />
                   </label>
                   <div className="field shrink">
-                    <button type="submit" className="small primary">
+                    <button title="Meldet die Sendung zum angegebenen Datum als verzollt." type="submit" className="small primary">
                       Verzollt
                     </button>
                   </div>
@@ -290,7 +290,7 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
                   <input type="date" name="angekommen_am" defaultValue={heute} />
                 </label>
                 <div className="field shrink">
-                  <button type="submit" className="small primary">
+                  <button title="Meldet die Sendung als angekommen — danach die Wareneingänge buchen." type="submit" className="small primary">
                     Angekommen
                   </button>
                 </div>
@@ -304,7 +304,7 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
           )}
           {s.status === 'angekommen' && (
             <div style={{ marginBottom: 12 }}>
-              <ActionButton
+              <ActionButton title="Schließt die Sendung ab — offene Kosten gehen anteilig auf die Wareneingänge."
                 className="primary"
                 action={sendungAbrechnen.bind(null, id)}
                 disabled={eingaengeOffen.length > 0 || eingaengeGebucht.length === 0}
@@ -331,7 +331,7 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
                     <input name="grund" required minLength={3} placeholder="z. B. Buchung beim Spediteur entfallen" />
                   </label>
                   <div className="field shrink">
-                    <button type="submit" className="small">
+                    <button title="Storniert die Sendung mit dem Grund — ihre Wareneingänge lösen sich." type="submit" className="small">
                       Sendung stornieren
                     </button>
                   </div>
@@ -487,7 +487,7 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
                 <span>Notiz</span>
                 <textarea name="notiz" rows={2} defaultValue={s.notiz ?? ''} />
               </label>
-              <button type="submit" className="small">
+              <button title="Speichert die Sendungsdaten — ETA und Tracking gehen an die Bestellungen." type="submit" className="small">
                 Speichern
               </button>
             </ActionForm>
@@ -542,7 +542,7 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
                       <td className="small nowrap">{date(b.eta)}</td>
                       {darf && laufend && (
                         <td className="num">
-                          <ActionButton
+                          <ActionButton title="Nimmt die Bestellung wieder aus der Sendung."
                             className="small"
                             action={sendungBestellungLoesen.bind(null, id, b.id)}
                             confirm={`${b.number} aus ${s.nummer} nehmen?`}
@@ -583,7 +583,7 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
                 <input name="bestellnummern" className="mono" placeholder="P00042, P00043" />
               </label>
               <div className="field shrink">
-                <button type="submit" className="small">
+                <button title="Nimmt die Bestellung in die Sendung auf — ihre Wareneingänge hängen dann daran." type="submit" className="small">
                   Aufnehmen
                 </button>
               </div>
@@ -599,11 +599,11 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
           darf && s.status !== 'storniert' ? (
             <>
               {s.status !== 'abgerechnet' && (
-                <ActionButton className="small" action={sendungSchaetzen.bind(null, id)}>
+                <ActionButton title="Legt Schätzungen für Fracht und Zoll an, wo noch keine Kosten stehen." className="small" action={sendungSchaetzen.bind(null, id)}>
                   Fracht und Zoll schätzen
                 </ActionButton>
               )}
-              <ActionButton
+              <ActionButton title="Verteilt die noch offenen Kosten anteilig auf die gebuchten Wareneingänge."
                 className="small"
                 action={sendungVerteilen.bind(null, id)}
                 disabled={offenVerteilen.length === 0 || eingaengeGebucht.length === 0 || eingaengeOffen.length > 0}
@@ -663,7 +663,7 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
                     {darf && (
                       <td className="num">
                         {!k.storniert_am && !k.ersetzt_durch_id && s.status !== 'storniert' && (
-                          <ActionButton
+                          <ActionButton title="Storniert die Kostenposition — gebuchte Landed Costs werden zurückgenommen."
                             className="small"
                             action={sendungKostenEntfernen.bind(null, id, k.id)}
                             confirm={`${KOSTEN_ARTEN[k.art]} ${money(k.betrag, k.waehrung)} stornieren? Gebuchte Landed Costs werden zurückgenommen.`}
@@ -744,12 +744,12 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
                   ))}
                 </Auswahl>
               </label>
-              <label className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <label title="Erfasst den Betrag als Schätzung statt als Rechnung." className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <input type="checkbox" name="schaetzung" />
                 <span>Schätzung</span>
               </label>
               <div className="field shrink">
-                <button type="submit" className="small primary">
+                <button title="Erfasst die Kostenposition — eine Rechnung ersetzt Schätzungen gleicher Art." type="submit" className="small primary">
                   Kosten erfassen
                 </button>
               </div>
@@ -867,7 +867,7 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
                 </Auswahl>
               </label>
               <div className="field shrink">
-                <button type="submit" className="small primary">
+                <button title="Erfasst den Zollbescheid — ergibt Zoll und EUSt, ersetzt einen früheren." type="submit" className="small primary">
                   Zollbescheid erfassen
                 </button>
               </div>
@@ -900,12 +900,12 @@ export default async function SendungPage({ params }: { params: Promise<{ id: st
         {darf && fehlend.length > 0 && (
           <div className="actions" style={{ padding: '10px 12px' }}>
             {fehlendSendung.length > 0 && s.spediteur_id && (
-              <ActionButton className="small" action={pflichtdokumenteNachfragen.bind(null, 'eingangs_sendung', id)}>
+              <ActionButton title="Legt einen Mail-Entwurf an den Spediteur zu den fehlenden Dokumenten an." className="small" action={pflichtdokumenteNachfragen.bind(null, 'eingangs_sendung', id)}>
                 Beim Spediteur nachfragen
               </ActionButton>
             )}
             {fehlendBestellungen.map(([poId, nummer]) => (
-              <ActionButton key={poId} className="small" action={pflichtdokumenteNachfragen.bind(null, 'purchase_order', poId)}>
+              <ActionButton title="Legt einen Mail-Entwurf an den Lieferanten zu den fehlenden Dokumenten an." key={poId} className="small" action={pflichtdokumenteNachfragen.bind(null, 'purchase_order', poId)}>
                 {nummer}: beim Lieferanten nachfragen
               </ActionButton>
             ))}

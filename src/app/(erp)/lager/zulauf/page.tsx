@@ -202,11 +202,11 @@ export default async function ZulaufPage({
         subtitle="Erwartete Wareneingänge und Reparatur-Rücksendungen — Termine kommen von der Bestellung (bestätigte ETA vor Schätzung)"
         actions={
           <>
-            <Link className="btn" href={`/lager/zulauf?w=${offset - 1}`}>← Vorwoche</Link>
-            <Link className="btn" href="/lager/zulauf" aria-current={offset === 0 ? 'page' : undefined}>
+            <Link title="Zeigt den Zulauf der Vorwoche." className="btn" href={`/lager/zulauf?w=${offset - 1}`}>← Vorwoche</Link>
+            <Link title="Zeigt den Zulauf der aktuellen Woche." className="btn" href="/lager/zulauf" aria-current={offset === 0 ? 'page' : undefined}>
               Heute
             </Link>
-            <Link className="btn" href={`/lager/zulauf?w=${offset + 1}`}>Folgewoche →</Link>
+            <Link title="Zeigt den Zulauf der Folgewoche." className="btn" href={`/lager/zulauf?w=${offset + 1}`}>Folgewoche →</Link>
           </>
         }
       />

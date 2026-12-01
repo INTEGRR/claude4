@@ -36,7 +36,7 @@ export function MengenWahl({
               key={o.label}
               type="button"
               className="small"
-              title={o.hinweis}
+              title={o.hinweis ?? 'Trägt diese Menge ins Feld ein.'}
               onClick={() => {
                 if (feld.current) feld.current.value = String(o.menge)
               }}

@@ -93,8 +93,8 @@ export default async function BestandsabgleichPage({
         subtitle="Was KRNL an Shopify melden würde, neben dem, was der Shop gerade zeigt."
         actions={
           <>
-            <Link className="btn" href="/integrationen">Integrationen</Link>
-            <Link className="btn" href="/verkauf/shop-verfuegbarkeit">Shop-Verfügbarkeit</Link>
+            <Link title="Öffnet den Ereignis-Monitor der Integrationen." className="btn" href="/integrationen">Integrationen</Link>
+            <Link title="Öffnet die Shop-Verfügbarkeit — was Shopify je Artikel bekommt." className="btn" href="/verkauf/shop-verfuegbarkeit">Shop-Verfügbarkeit</Link>
           </>
         }
       />
@@ -128,7 +128,7 @@ export default async function BestandsabgleichPage({
             <input id="bestandsabgleich-q" name="q" defaultValue={q} placeholder="Produkt, Variante, Artikelnummer, Engpass …" />
           </label>
           <div className="shrink field">
-            <button type="submit">Suchen</button>
+            <button title="Sucht in der Liste nach dem eingegebenen Begriff." type="submit">Suchen</button>
           </div>
           <div className="small" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', paddingBottom: 8 }}>
             {FILTER.map((f) =>

@@ -179,7 +179,7 @@ export default async function SchnittstellenPage() {
     <>
       <EinstellungenKopf
         href="/einstellungen/anbindungen"
-        actions={<Link className="btn" href="/integrationen">Ereignis-Monitor</Link>}
+        actions={<Link title="Öffnet den Ereignis-Monitor der Integrationen." className="btn" href="/integrationen">Ereignis-Monitor</Link>}
       />
 
       <Card title="Shopify">
@@ -213,7 +213,7 @@ export default async function SchnittstellenPage() {
               </span>
             </label>
           </fieldset>
-          <button className="primary" type="submit">Speichern</button>
+          <button title="Speichert den Shopify-Modus — gilt sofort; Schreiben meldet an den Shop zurück." className="primary" type="submit">Speichern</button>
         </ActionForm>
         <p className="small muted" style={{ margin: '10px 0 16px' }}>
           Gilt sofort. Schreibjobs aus der Lesezeit werden als „übersprungen" abgehakt und laufen
@@ -248,7 +248,7 @@ export default async function SchnittstellenPage() {
               <input type="url" name="url" placeholder="https://erp.example.com" defaultValue={process.env.ERP_PUBLIC_URL ?? ''} />
             </label>
             <div className="shrink field">
-              <button type="submit" disabled={!stand.shopify.vollstaendig || stand.shopify.fake}>
+              <button title="Legt die Webhook-Abos im Shop an oder zieht sie auf diese Adresse um." type="submit" disabled={!stand.shopify.vollstaendig || stand.shopify.fake}>
                 Webhooks registrieren
               </button>
             </div>
@@ -306,7 +306,7 @@ export default async function SchnittstellenPage() {
               <input name="deckel" type="number" min={1} max={10000} defaultValue={mto.deckel} style={{ width: 90 }} />
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit">Speichern</button>
+              <button title="Speichert die Made-to-Order-Meldung und stößt sofort einen Bestandsabgleich an." className="primary" type="submit">Speichern</button>
             </div>
           </div>
         </ActionForm>
@@ -375,7 +375,7 @@ export default async function SchnittstellenPage() {
         )}
       </Card>
 
-      <Card title="DHL Parcel DE" actions={<Link className="btn small" href="/einstellungen/versand">Labelformat &amp; Druckweg</Link>}>
+      <Card title="DHL Parcel DE" actions={<Link title="Öffnet die Einstellungen zu Labelformat und Druckweg." className="btn small" href="/einstellungen/versand">Labelformat &amp; Druckweg</Link>}>
         <Stand stand={stand.dhl} wache={wache.dhl} />
         <p className="small muted" style={{ margin: 0 }}>
           Versand, Retouren und Sendungsverfolgung über die Parcel-DE-APIs. Das Passwort des
@@ -386,7 +386,7 @@ export default async function SchnittstellenPage() {
         <Variablen stand={stand.dhl} />
       </Card>
 
-      <Card title="17TRACK (Zulauf-Sendungsverfolgung)" actions={<Link className="btn small" href="/lager/zulauf">Zulauf</Link>}>
+      <Card title="17TRACK (Zulauf-Sendungsverfolgung)" actions={<Link title="Öffnet den Zulauf mit den erwarteten Wareneingängen." className="btn small" href="/lager/zulauf">Zulauf</Link>}>
         <Stand stand={stand.track17} wache={wache.track17} />
         <p className="small muted" style={{ margin: '0 0 10px' }}>
           Sendungen des Einkaufs — Tracking-Nummer der Bestellung, HBL/AWB der Eingangssendung — meldet KRNL
@@ -428,7 +428,7 @@ export default async function SchnittstellenPage() {
         <ActionForm action={track17Speichern}>
           <fieldset style={{ border: 0, padding: 0, margin: '0 0 12px' }}>
             <legend className="mono-label" style={{ marginBottom: 8 }}>Anmeldung bei 17TRACK</legend>
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 8 }}>
+            <label title="Meldet jede Sendungsnummer automatisch bei 17TRACK an — kostet Kontingent." style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 8 }}>
               <input type="checkbox" name="automatisch" defaultChecked={track17.automatisch} />
               <span>
                 <strong>Jede Sendungsnummer automatisch anmelden</strong> — kostet je Sendung eine vom
@@ -445,7 +445,7 @@ export default async function SchnittstellenPage() {
                 Unter dieser Restmenge meldet KRNL nicht mehr automatisch an — nur noch von Hand.
               </span>
               <div className="shrink field">
-                <button type="submit">Speichern</button>
+                <button title="Speichert Anmeldung und Reserve der 17TRACK-Sendungsverfolgung." type="submit">Speichern</button>
               </div>
             </div>
           </fieldset>
@@ -469,7 +469,7 @@ export default async function SchnittstellenPage() {
           <Variablen stand={stand.mail} />
         </Card>
 
-        <Card title="Telegram" actions={<Link className="btn small" href="/einstellungen/benachrichtigungen">Benachrichtigungen</Link>}>
+        <Card title="Telegram" actions={<Link title="Öffnet die Einstellungen der Telegram-Benachrichtigungen." className="btn small" href="/einstellungen/benachrichtigungen">Benachrichtigungen</Link>}>
           <Stand stand={stand.telegram} wache={wache.telegram} />
           <p className="small muted" style={{ margin: 0 }}>
             Push-Nachrichten an den Betreiber: Anmeldungen, Fehlversuche, gescheiterte Jobs, Störungen.
@@ -477,7 +477,7 @@ export default async function SchnittstellenPage() {
           <Variablen stand={stand.telegram} />
         </Card>
 
-        <Card title="KI (Anthropic)" actions={<Link className="btn small" href="/einstellungen/ki">KI-Modelle</Link>}>
+        <Card title="KI (Anthropic)" actions={<Link title="Öffnet die KI-Einstellungen mit Region und Modellwahl." className="btn small" href="/einstellungen/ki">KI-Modelle</Link>}>
           <Stand stand={stand.ki} wache={wache.ki} />
           <p className="small muted" style={{ margin: 0 }}>
             KI-Analyse, Prozess-Aufnahme und Interview. Ohne Schlüssel ist die KI aus; alle anderen
@@ -518,12 +518,12 @@ export default async function SchnittstellenPage() {
         </p>
         <div className="actions">
           <ActionForm action={einkaufsablageEinrichten}>
-            <button className="small" type="submit" disabled={!stand.google.vollstaendig && !stand.google.fake}>
+            <button title="Legt die Hauptordner in der Google-Ablage des Einkaufs an — wiederholbar." className="small" type="submit" disabled={!stand.google.vollstaendig && !stand.google.fake}>
               Ablage einrichten (Hauptordner anlegen)
             </button>
           </ActionForm>
           <ActionForm action={einkaufspostfachAbgleichen}>
-            <button className="small" type="submit" disabled={!postfachKonfiguriert()}>
+            <button title="Holt neue Mails sofort aus dem Einkaufspostfach statt im Minutenlauf." className="small" type="submit" disabled={!postfachKonfiguriert()}>
               Postfach jetzt abgleichen
             </button>
           </ActionForm>

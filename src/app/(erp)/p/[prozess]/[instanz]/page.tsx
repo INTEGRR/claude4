@@ -106,7 +106,7 @@ export default async function AssistentLaufPage({
             <span className={`badge ${laufend ? 'info' : 'neutral'}`}>
               {laufend ? 'läuft' : kopf.status}
             </span>
-            <Link className="btn" href={`/p/${code}`}>Alle Läufe</Link>
+            <Link title="Öffnet die Liste aller Läufe dieses Assistenten." className="btn" href={`/p/${code}`}>Alle Läufe</Link>
           </>
         }
       />
@@ -135,7 +135,7 @@ export default async function AssistentLaufPage({
                   )}
                   {ende && darfSchreiben && (
                     <div style={{ marginTop: 8 }}>
-                      <ActionButton
+                      <ActionButton title="Schließt diesen Lauf des Assistenten ab."
                         action={instanzAbschliessen.bind(null, kopf.id, ende.nach_code)}
                       >
                         Assistent abschließen

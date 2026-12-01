@@ -132,7 +132,7 @@ export async function LandedCosts({ pickingId }: { pickingId: string }) {
                   <td className="num">
                     <div className="actions">
                       {k.state === 'draft' && (
-                        <ActionButton
+                        <ActionButton title="Bucht die Nebenkosten und verteilt sie auf die Ware des Wareneingangs."
                           className="small primary"
                           action={postLandedCost.bind(null, k.id, pickingId)}
                         >
@@ -140,7 +140,7 @@ export async function LandedCosts({ pickingId }: { pickingId: string }) {
                         </ActionButton>
                       )}
                       {k.state === 'posted' && (
-                        <ActionButton
+                        <ActionButton title="Storniert die Nebenkosten nach Rückfrage und nimmt den verteilten Wert zurück."
                           className="small danger"
                           action={cancelLandedCost.bind(null, k.id, pickingId)}
                           confirm="Nebenkosten stornieren? Der verteilte Wert wird zurückgenommen."
@@ -199,12 +199,12 @@ export async function LandedCosts({ pickingId }: { pickingId: string }) {
                 ))}
               </Auswahl>
             </label>
-            <label className="shrink" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, paddingBottom: 7 }}>
+            <label title="Kennzeichnet den Betrag als Schätzung." className="shrink" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, paddingBottom: 7 }}>
               <input type="checkbox" name="is_estimate" />
               <span className="mono-label">geschätzt</span>
             </label>
             <div className="shrink field">
-              <button type="submit">Erfassen</button>
+              <button title="Erfasst die Nebenkosten als Entwurf — gebucht wird erst mit Buchen." type="submit">Erfassen</button>
             </div>
           </div>
         </ActionForm>

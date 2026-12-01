@@ -129,12 +129,12 @@ export default async function ProjektePage({ searchParams }: { searchParams: Pro
                   <input name="pos_zielpreis" inputMode="decimal" placeholder="0,85" />
                 </label>
                 <div className="shrink field">
-                  <button className="primary" type="submit">
+                  <button title="Legt das Einkaufsprojekt an und öffnet es." className="primary" type="submit">
                     Projekt anlegen
                   </button>
                 </div>
               </div>
-              <label className="small" style={{ display: 'block', marginTop: 6 }}>
+              <label title="Erlaubt die Bestellung erst mit freigegebenem Golden Sample." className="small" style={{ display: 'block', marginTop: 6 }}>
                 <input type="checkbox" name="muster_pflicht" /> <strong>Musterpflicht</strong> — bestellt wird erst, wenn ein
                 Golden Sample des gewählten Lieferanten freigegeben ist (Neuteile, Formen)
               </label>
@@ -151,7 +151,7 @@ export default async function ProjektePage({ searchParams }: { searchParams: Pro
       <Card tight>
         <div className="actions" style={{ padding: 12 }}>
           {ANSICHTEN.map((a) => (
-            <Link
+            <Link title="Zeigt nur die Projekte dieser Ansicht."
               key={a.key}
               href={`/einkauf/projekte?ansicht=${a.key}`}
               className="btn small"

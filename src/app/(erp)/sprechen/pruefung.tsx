@@ -55,7 +55,7 @@ export function Pruefung({
           Sammlung vom {datum} — {offen.length} offen
         </span>
         <span className="actions">
-          <ActionButton
+          <ActionButton title="Bucht alle offenen Vorgänge dieser Sammlung nacheinander."
             className="wichtig"
             action={sammlungBuchen.bind(null, protokollId)}
             confirm={`${offen.length} offene(n) Vorgang/Vorgänge jetzt buchen?`}
@@ -117,7 +117,7 @@ export function Pruefung({
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     {v.status === 'offen' && (
-                      <ActionButton className="small" action={vorgangVerwerfen.bind(null, v.id)}>
+                      <ActionButton title="Verwirft diesen Vorgang; er wird nicht gebucht." className="small" action={vorgangVerwerfen.bind(null, v.id)}>
                         Verwerfen
                       </ActionButton>
                     )}

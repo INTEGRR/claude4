@@ -152,7 +152,7 @@ export default async function VertraegePage({
                 <span>Notiz</span>
                 <textarea name="notiz" rows={2} />
               </label>
-              <button className="primary" type="submit">
+              <button title="Legt den Lieferantenvertrag an und öffnet ihn." className="primary" type="submit">
                 Vertrag anlegen
               </button>
               <p className="small muted" style={{ margin: '8px 0 0' }}>
@@ -168,7 +168,7 @@ export default async function VertraegePage({
       <Card tight>
         <div className="actions" style={{ padding: 12 }}>
           {ANSICHTEN.map((a) => (
-            <Link
+            <Link title="Zeigt nur die Verträge dieser Ansicht."
               key={a.key}
               href={`/einkauf/vertraege?ansicht=${a.key}${vorLieferant ? `&lieferant=${vorLieferant}` : ''}`}
               className="btn small"
@@ -179,7 +179,7 @@ export default async function VertraegePage({
             </Link>
           ))}
           {vorLieferant && (
-            <Link className="btn small" href={`/einkauf/vertraege?ansicht=${ansicht.key}`}>
+            <Link title="Hebt den Lieferantenfilter auf — zeigt die Verträge aller Lieferanten." className="btn small" href={`/einkauf/vertraege?ansicht=${ansicht.key}`}>
               alle Lieferanten
             </Link>
           )}

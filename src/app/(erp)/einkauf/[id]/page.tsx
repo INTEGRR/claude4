@@ -223,29 +223,32 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
               />
             )}
             {editable && (
-              <ActionButton action={sendPoEmail.bind(null, id)} title={order.vendor_email ?? undefined}>
+              <ActionButton
+                action={sendPoEmail.bind(null, id)}
+                title={`Erstellt die Bestell-Mail an ${order.vendor_email ?? 'den Lieferanten'} — mit Einkaufspostfach zuerst als Entwurf.`}
+              >
                 Per E-Mail senden
               </ActionButton>
             )}
             {editable && (
-              <ActionButton className="primary" action={confirmPo.bind(null, id)}>
+              <ActionButton title="Bestätigt die Bestellung — der Wareneingang entsteht." className="primary" action={confirmPo.bind(null, id)}>
                 Bestellung bestätigen
               </ActionButton>
             )}
             {order.state === 'done' && (
-              <ActionButton action={lockPo.bind(null, id, false)}>Entsperren</ActionButton>
+              <ActionButton title="Hebt die Sperre auf — die Bestellung lässt sich wieder bearbeiten." action={lockPo.bind(null, id, false)}>Entsperren</ActionButton>
             )}
             {(order.state === 'purchase' || order.state === 'done') && rechnungAktiv && (
-              <ActionButton action={createBill.bind(null, id)}>Rechnung erstellen</ActionButton>
+              <ActionButton title="Erstellt die Lieferantenrechnung als Entwurf und öffnet sie." action={createBill.bind(null, id)}>Rechnung erstellen</ActionButton>
             )}
             {/* Seltenes und Zerstörendes im ⋯-Menü (2026-10-18, M5). */}
             {order.state !== 'cancel' && (
               <MehrMenue>
                 {order.state === 'purchase' && (
-                  <ActionButton action={lockPo.bind(null, id, true)}>Bestellung sperren</ActionButton>
+                  <ActionButton title="Sperrt die bestätigte Bestellung gegen Änderungen." action={lockPo.bind(null, id, true)}>Bestellung sperren</ActionButton>
                 )}
                 {order.state !== 'cancel' && (
-                  <ActionButton className="danger" action={cancelPo.bind(null, id)} confirm="Bestellung stornieren?">
+                  <ActionButton title="Storniert die Bestellung samt offener Wareneingänge." className="danger" action={cancelPo.bind(null, id)} confirm="Bestellung stornieren?">
                     Stornieren …
                   </ActionButton>
                 )}
@@ -306,7 +309,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
               sich nicht bestellen. Positionsänderungen lassen eine Freigabe erlöschen.
             </div>
             <div className="shrink">
-              <ActionButton className="wichtig" action={approvePo.bind(null, id)}>
+              <ActionButton title="Gibt die Bestellung frei — über dem Limit lässt sich sonst nicht bestellen." className="wichtig" action={approvePo.bind(null, id)}>
                 Freigeben
               </ActionButton>
             </div>
@@ -353,10 +356,10 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                 ))}
               </Auswahl>
             </label>
-            <label className="shrink field">
+            <label title="Kennzeichnet die Bestellung als dringend." className="shrink field">
               <input type="checkbox" name="priority" defaultChecked={kopf.priority === '1'} /> Dringend
             </label>
-            <label className="shrink field">
+            <label title="Vermerkt eine Empfangserinnerung an der Bestellung — Vorlauf im Feld Tage vorher." className="shrink field">
               <input
                 type="checkbox"
                 name="receipt_reminder_email"
@@ -417,7 +420,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
               <input name="tracking_url" defaultValue={kopf.tracking_url ?? ''} placeholder="https://…" />
             </label>
             <div className="shrink field">
-              <button type="submit">Speichern</button>
+              <button title="Speichert die Details — Termine gehen an die offenen Wareneingänge." type="submit">Speichern</button>
             </div>
             {editable && (
               <div className="shrink field">
@@ -494,7 +497,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                       <td className="num">{money(l.subtotal, order.currency)}</td>
                       {editable && (
                         <td className="num">
-                          <ActionButton className="small danger" action={removePoLine.bind(null, id, l.id)}>
+                          <ActionButton title="Entfernt die Position aus der Bestellung." className="small danger" action={removePoLine.bind(null, id, l.id)}>
                             Entfernen
                           </ActionButton>
                         </td>
@@ -545,7 +548,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                   <input type="number" name="discount" step="0.1" min="0" max="100" placeholder="aus Preisliste" />
                 </label>
                 <div className="shrink field">
-                  <button className="primary" type="submit">Hinzufügen</button>
+                  <button title="Nimmt das Produkt in die Bestellung auf — Preis ohne Angabe aus der Preisliste." className="primary" type="submit">Hinzufügen</button>
                 </div>
               </div>
             </ActionForm>
@@ -596,10 +599,10 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                       <td style={{ textAlign: 'right' }}>
                         {!r.bezahlt_am && (
                           <span className="actions" style={{ justifyContent: 'flex-end' }}>
-                            <ActionButton className="small" action={rateZahlen.bind(null, r.id)}>
+                            <ActionButton title="Erfasst die Rate als heute bezahlt — Betrag laut Zahlplan." className="small" action={rateZahlen.bind(null, r.id)}>
                               Bezahlt
                             </ActionButton>
-                            <ActionButton className="small danger" action={zahlplanRateEntfernen.bind(null, r.id)}>
+                            <ActionButton title="Entfernt die unbezahlte Rate aus dem Zahlplan." className="small danger" action={zahlplanRateEntfernen.bind(null, r.id)}>
                               Entfernen
                             </ActionButton>
                           </span>
@@ -632,7 +635,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                     <input type="date" name="rest_termin" />
                   </label>
                   <div className="shrink field">
-                    <button className="small" type="submit">
+                    <button title="Setzt den Zahlplan aus Anzahlung und Rest — unbezahlte Raten werden ersetzt." className="small" type="submit">
                       {zahlplan.length > 0 ? 'Zahlplan neu setzen' : 'Zahlplan anlegen'}
                     </button>
                   </div>
@@ -654,7 +657,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                   />
                 </label>
                 <div className="shrink field">
-                  <button className="small" type="submit">Speichern</button>
+                  <button title="Speichert den Verschiffungstag — Auslöser für Raten bei Verschiffung." className="small" type="submit">Speichern</button>
                 </div>
               </div>
             </ActionForm>

@@ -202,16 +202,16 @@ export default async function FinanzenSeite({
         subtitle="Kassenstand, Cashflow-Prognose, fällige Zahlungen, Register"
         actions={
           <>
-            <Link className="btn small" href="/finanzen/plan">
+            <Link title="Öffnet Umsatz-Ist und Umsatzplan." className="btn small" href="/finanzen/plan">
               Umsatz
             </Link>
-            <Link className="btn small" href="/aktion/finanzen.bankkonto_anlegen">
+            <Link title="Öffnet das Formular für ein neues Bankkonto." className="btn small" href="/aktion/finanzen.bankkonto_anlegen">
               Bankkonto anlegen
             </Link>
-            <Link className="btn small" href="/aktion/finanzen.kontostand_erfassen">
+            <Link title="Öffnet das Formular für den Kontostand eines Bankkontos." className="btn small" href="/aktion/finanzen.kontostand_erfassen">
               Kontostand erfassen
             </Link>
-            <Link className="btn small" href="/aktion/finanzen.zahlung_erfassen">
+            <Link title="Öffnet das Formular für eine freie Ein- oder Auszahlung." className="btn small" href="/aktion/finanzen.zahlung_erfassen">
               Zahlung erfassen
             </Link>
           </>
@@ -321,13 +321,13 @@ export default async function FinanzenSeite({
         title={`Cashflow-Prognose (${raster === 'woche' ? '13 Wochen' : '12 Monate'})`}
         actions={
           <span style={{ display: 'inline-flex', gap: 6 }}>
-            <Link
+            <Link title="Zeigt die Cashflow-Prognose über 13 Wochen."
               className={`btn small${raster === 'woche' ? ' primary' : ''}`}
               href={`/finanzen?raster=woche${stueckliste ? `&stueckliste=${stueckliste}` : ''}`}
             >
               13 Wochen
             </Link>
-            <Link
+            <Link title="Zeigt die Cashflow-Prognose über 12 Monate."
               className={`btn small${raster === 'monat' ? ' primary' : ''}`}
               href={`/finanzen${stueckliste ? `?stueckliste=${stueckliste}` : ''}`}
             >

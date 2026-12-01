@@ -512,7 +512,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
           </>
         }
         actions={
-          <Link className="btn" href="/einkauf/projekte">
+          <Link title="Öffnet die Liste der Einkaufsprojekte." className="btn" href="/einkauf/projekte">
             Alle Projekte
           </Link>
         }
@@ -583,7 +583,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                               <span>Spezifikation</span>
                               <textarea name="spezifikation" rows={2} defaultValue={pos.spezifikation ?? ''} />
                             </label>
-                            <button type="submit" className="small">Speichern</button>
+                            <button title="Speichert die Änderungen an der Position." type="submit" className="small">Speichern</button>
                           </ActionForm>
                         </details>
                       )}
@@ -594,7 +594,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                     <td className="mono small">{pos.hs_code ?? '—'}</td>
                     {offen && darf && (
                       <td>
-                        <ActionButton action={positionEntfernen.bind(null, id, pos.id)} className="small" confirm={`„${pos.bezeichnung}" samt Angebotspreisen entfernen?`}>
+                        <ActionButton title="Entfernt die Position samt ihrer Angebotspreise." action={positionEntfernen.bind(null, id, pos.id)} className="small" confirm={`„${pos.bezeichnung}" samt Angebotspreisen entfernen?`}>
                           Entfernen
                         </ActionButton>
                       </td>
@@ -639,7 +639,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                 <span>Spezifikation (geht mit in die Anfrage)</span>
                 <textarea name="spezifikation" rows={2} placeholder="Material, Farbe, Profil …" />
               </label>
-              <button type="submit" className="small primary">Hinzufügen</button>
+              <button title="Fügt die Position dem Projekt hinzu." type="submit" className="small primary">Hinzufügen</button>
             </ActionForm>
           </details>
         )}
@@ -652,7 +652,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
         tight
         actions={
           darf && entwuerfeOffen > 0 && ['bedarf', 'angefragt'].includes(p.status) ? (
-            <ActionButton
+            <ActionButton title="Gibt alle Anfrage-Entwürfe frei und sendet sie über das Einkaufspostfach."
               action={anfragenFreigeben.bind(null, id)}
               className="small primary"
               confirm={`${plural(entwuerfeOffen, 'Anfrage', 'Anfragen')} freigeben und über das Einkaufspostfach senden?`}
@@ -746,14 +746,14 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                   <span className="feld-titel">Dateien anhängen</span>
                   <div>
                     {dokumente.map((d) => (
-                      <label key={d.id} className="small" style={{ display: 'block' }}>
+                      <label title="Hängt diese Datei an die Anfrage-Mails an." key={d.id} className="small" style={{ display: 'block' }}>
                         <input type="checkbox" name="dokument_id" value={d.id} /> {d.name}
                       </label>
                     ))}
                   </div>
                 </div>
               )}
-              <button type="submit" className="small">Anfragen vorbereiten</button>
+              <button title="Legt je Lieferant einen Anfrage-Entwurf an — gesendet wird erst nach Freigabe." type="submit" className="small">Anfragen vorbereiten</button>
               <p className="small muted" style={{ margin: '6px 0 0' }}>
                 Je Lieferant ein Entwurf in seiner Sprache (Deutsch zum Mitlesen) mit {p.nummer} im Betreff und den Positionen —
                 ohne Zielpreis. Gegenlesen, dann oben „Anfragen freigeben".
@@ -899,7 +899,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                           <ActionForm action={projektEntscheiden.bind(null, id)}>
                             <input type="hidden" name="angebot_id" value={a.id} />
                             <input name="begruendung" placeholder="Begründung (optional)" className="small" />
-                            <button type="submit" className="small primary" style={{ marginTop: 4 }}>
+                            <button title="Entscheidet das Projekt für dieses Angebot — ersetzt eine frühere Wahl." type="submit" className="small primary" style={{ marginTop: 4 }}>
                               Wählen
                             </button>
                           </ActionForm>
@@ -908,7 +908,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                           Ändern
                         </AufklappLink>
                         {a.id !== p.gewaehltes_angebot_id && (
-                          <ActionButton action={angebotVerwerfen.bind(null, id, a.id, true)} className="small">
+                          <ActionButton title="Nimmt das Angebot aus dem Vergleich." action={angebotVerwerfen.bind(null, id, a.id, true)} className="small">
                             Verwerfen
                           </ActionButton>
                         )}
@@ -931,7 +931,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                 {darf && offen && (
                   <>
                     {' '}
-                    <ActionButton action={angebotVerwerfen.bind(null, id, a.id, false)} className="small">
+                    <ActionButton title="Holt das verworfene Angebot zurück in den Vergleich." action={angebotVerwerfen.bind(null, id, a.id, false)} className="small">
                       zurückholen
                     </ActionButton>
                   </>
@@ -966,7 +966,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                   dokumente={dokumente}
                   nachrichten={nachrichten}
                 />
-                <button type="submit" className="small primary">
+                <button title="Speichert das Angebot neu — leere Felder werden geleert, Staffeln ersetzt." type="submit" className="small primary">
                   Änderungen speichern
                 </button>
               </ActionForm>
@@ -1016,7 +1016,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                 dokumente={dokumente}
                 nachrichten={nachrichten}
               />
-              <button type="submit" className="small primary">Angebot speichern</button>
+              <button title="Erfasst das Angebot — ein weiteres desselben Lieferanten wird neue Version." type="submit" className="small primary">Angebot speichern</button>
             </ActionForm>
           </details>
         )}
@@ -1028,7 +1028,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
           title="Entscheidung"
           actions={
             darf && p.status === 'entschieden' && !musterFehlt ? (
-              <ActionButton
+              <ActionButton title="Legt die Bestellung als Entwurf an — neue Teile bekommen einen Artikel."
                 action={projektBestellen.bind(null, id)}
                 className="small primary"
                 confirm={`Bestellung bei ${gewaehlt.lieferant} anlegen (Entwurf)? Neue Teile bekommen einen Artikel.`}
@@ -1165,7 +1165,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                       <input name="tracking" className="mono" placeholder="Sendungsnummer oder Link" />
                     </label>
                   </div>
-                  <button type="submit" className="small primary">Muster anfordern</button>
+                  <button title="Legt eine Muster-Runde bei diesem Lieferanten an." type="submit" className="small primary">Muster anfordern</button>
                   <p className="small muted" style={{ margin: '6px 0 0' }}>
                     Je Lieferant zählt KRNL die Runden; nach dem Eingang wird bewertet: freigeben (Golden Sample),
                     nachbessern lassen (nächste Runde) oder ablehnen.
@@ -1184,7 +1184,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
           tight
           actions={
             darf ? (
-              <Link
+              <Link title="Öffnet die Werkzeugliste — das Projekt ist im Formular vorbelegt."
                 className="btn small"
                 href={`/einkauf/werkzeuge?projekt=${id}${gewaehlt ? `&lieferant=${gewaehlt.partner_id}` : ''}`}
               >
@@ -1241,7 +1241,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
           tight
           actions={
             darf && p.status === 'bestellt' ? (
-              <ActionButton action={projektAbschliessen.bind(null, id)} className="small" confirm="Projekt von Hand abschließen?">
+              <ActionButton title="Schließt das Projekt von Hand ab." action={projektAbschliessen.bind(null, id)} className="small" confirm="Projekt von Hand abschließen?">
                 Abschließen
               </ActionButton>
             ) : undefined
@@ -1313,7 +1313,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                     </Auswahl>
                   </label>
                   <div className="shrink field">
-                    <button type="submit" className="small">Zuordnen</button>
+                    <button title="Hängt die bestehende Bestellung an das Projekt." type="submit" className="small">Zuordnen</button>
                   </div>
                 </div>
               </ActionForm>
@@ -1410,13 +1410,13 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                 <textarea name="beschreibung" rows={3} defaultValue={p.beschreibung ?? ''} />
               </label>
               {offen && (
-                <label className="small" style={{ display: 'block', marginBottom: 8 }}>
+                <label title="Erlaubt die Bestellung erst mit freigegebenem Golden Sample." className="small" style={{ display: 'block', marginBottom: 8 }}>
                   <input type="hidden" name="muster_pflicht_feld" value="1" />
                   <input type="checkbox" name="muster_pflicht" defaultChecked={p.muster_pflicht} /> <strong>Musterpflicht</strong>{' '}
                   — bestellt wird erst mit freigegebenem Golden Sample des gewählten Lieferanten
                 </label>
               )}
-              <button type="submit" className="small">Speichern</button>
+              <button title="Speichert Titel, Art, Zieltermin, Verantwortlichen und Beschreibung." type="submit" className="small">Speichern</button>
             </ActionForm>
           </details>
           <details style={{ marginTop: 8 }}>
@@ -1428,7 +1428,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
                   <input name="grund" required placeholder="z. B. Bedarf entfällt" />
                 </label>
                 <div className="shrink field">
-                  <button type="submit" className="small danger">Projekt abbrechen</button>
+                  <button title="Bricht das Projekt ab — offene Anfrage-Entwürfe werden verworfen." type="submit" className="small danger">Projekt abbrechen</button>
                 </div>
               </div>
               <p className="small muted" style={{ margin: '6px 0 0' }}>Offene Anfrage-Entwürfe werden verworfen; Bestellungen vorher stornieren.</p>

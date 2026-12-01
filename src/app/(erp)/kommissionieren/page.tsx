@@ -53,7 +53,7 @@ export default async function KommissionierenPage() {
                 {manuell ? 'ohne Scan erlaubt' : 'Scan-Pflicht'}
               </Zustand>
             </Link>
-            <Link className="btn" href="/scanner">
+            <Link title="Öffnet das Scannen: Packzettel scannen, packen und Label erstellen." className="btn" href="/scanner">
               Packen (Scannen)
             </Link>
           </>

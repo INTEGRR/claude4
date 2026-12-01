@@ -45,7 +45,7 @@ export default async function DarlehenDetail({ params }: { params: Promise<{ id:
         subtitle={`${money(d.betrag)} · ${Number(d.zinssatz_pct).toFixed(2)} % p. a. · ${d.laufzeit_monate} Monate · ${d.art}`}
         actions={
           d.status === 'geplant' ? (
-            <ActionButton
+            <ActionButton title="Bucht die Auszahlung als Einzahlung und setzt das Darlehen auf laufend."
               className="wichtig"
               action={darlehenAuszahlen.bind(null, d.id)}
             >
@@ -99,7 +99,7 @@ export default async function DarlehenDetail({ params }: { params: Promise<{ id:
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     {!r.bezahlt_am && d.status === 'laufend' && (
-                      <ActionButton className="small" action={darlehenRateZahlen.bind(null, r.id)}>
+                      <ActionButton title="Erfasst Zins und Tilgung dieser Rate als Zahlung im Register." className="small" action={darlehenRateZahlen.bind(null, r.id)}>
                         Bezahlt
                       </ActionButton>
                     )}

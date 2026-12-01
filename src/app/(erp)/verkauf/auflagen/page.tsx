@@ -74,7 +74,7 @@ export default async function AuflagenPage({
           {auflagen.length > 1 && (
             <div className="actions" style={{ marginBottom: 12 }}>
               {auflagen.map((a) => (
-                <Link key={a.id} href={`/verkauf/auflagen?auflage=${a.id}`} className="btn small" aria-current={a.id === aktiv.id ? 'true' : undefined}>
+                <Link title="Zeigt Nummern und Bestellungen dieser Auflage." key={a.id} href={`/verkauf/auflagen?auflage=${a.id}`} className="btn small" aria-current={a.id === aktiv.id ? 'true' : undefined}>
                   {a.name}
                 </Link>
               ))}

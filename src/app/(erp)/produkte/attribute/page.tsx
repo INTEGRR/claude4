@@ -36,7 +36,7 @@ export default async function AttributePage() {
               <input name="values" required placeholder="Weiß, Schwarz, Blau" />
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit">Anlegen</button>
+              <button title="Legt das Attribut mit seinen Werten an." className="primary" type="submit">Anlegen</button>
             </div>
           </div>
         </ActionForm>

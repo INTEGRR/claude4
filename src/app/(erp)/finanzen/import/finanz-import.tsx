@@ -193,11 +193,11 @@ export function FinanzImport({
           </div>
         </div>
         <div className="import-kopf-knoepfe">
-          <label className="import-schalter small">
+          <label title="Zeigt nur Zeilen, die noch offen sind." className="import-schalter small">
             <input type="checkbox" checked={nurOffene} onChange={(e) => setNurOffene(e.target.checked)} /> nur offene
             zeigen
           </label>
-          <button
+          <button title="Schließt die Importdatei; der gemerkte Prüfstand wird verworfen."
             type="button"
             className="small"
             onClick={() => {
@@ -272,7 +272,7 @@ export function FinanzImport({
                       <div className="import-knoepfe">
                         {vergleich?.erledigt ? (
                           // Steht schon so in KRNL (anderes Gerät, früherer Lauf): nur abhaken, nichts anlegen.
-                          <button
+                          <button title="Hakt die Zeile ab, ohne etwas anzulegen; sie steht schon so in KRNL."
                             type="button"
                             className="primary"
                             disabled={laeuft !== null}
@@ -283,7 +283,7 @@ export function FinanzImport({
                             Abhaken
                           </button>
                         ) : (
-                          <button
+                          <button title="Legt diese geprüfte Zeile in KRNL an."
                             type="button"
                             className="primary"
                             disabled={!darfUebernehmen || laeuft !== null}
@@ -292,7 +292,7 @@ export function FinanzImport({
                             {laeuft === z.schluessel ? 'Übernehme …' : 'Übernehmen'}
                           </button>
                         )}
-                        <button
+                        <button title="Lässt die Zeile aus; es wird nichts angelegt."
                           type="button"
                           disabled={laeuft !== null}
                           onClick={() => zeileSetzen(z.schluessel, (alt) => ({ ...alt, status: 'ausgelassen' }))}
@@ -307,7 +307,7 @@ export function FinanzImport({
                         {s.status === 'uebernommen' ? s.meldung : 'Nicht übernommen.'}{' '}
                         {s.status === 'uebernommen' && s.link && <Link href={s.link}>ansehen</Link>}
                       </span>
-                      <button
+                      <button title="Stellt die Zeile wieder auf offen; bereits Angelegtes bleibt bestehen."
                         type="button"
                         className="small"
                         onClick={() =>

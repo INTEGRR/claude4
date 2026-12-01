@@ -195,7 +195,7 @@ export function EkPreise({
       </TableWrap>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <button
+        <button title="Speichert die geänderten Einkaufspreise und bewertet den Bestand neu."
           type="button"
           className="primary"
           disabled={!darfSpeichern || laeuft || aenderungen.length === 0}
@@ -208,7 +208,7 @@ export function EkPreise({
               : `${aenderungen.length} ${aenderungen.length === 1 ? 'Preis' : 'Preise'} speichern`}
         </button>
         {aenderungen.length > 0 && (
-          <button type="button" disabled={laeuft} onClick={() => setEingaben({})}>
+          <button title="Verwirft die noch nicht gespeicherten Preisänderungen." type="button" disabled={laeuft} onClick={() => setEingaben({})}>
             Verwerfen
           </button>
         )}
@@ -227,7 +227,7 @@ export function EkPreise({
               aria-label="Preisliste: Artikelnummer und Preis je Zeile"
             />
             <div>
-              <button type="button" disabled={einfuegen.trim() === ''} onClick={listeUebernehmen}>
+              <button title="Trägt die Preise aus dem Text in die Liste ein, noch ohne zu speichern." type="button" disabled={einfuegen.trim() === ''} onClick={listeUebernehmen}>
                 In die Liste eintragen
               </button>{' '}
               <span className="small muted">Eine Zeile je Teil: Artikelnummer, dann der Preis. Gespeichert wird erst oben.</span>

@@ -389,12 +389,12 @@ export default async function IntegrationenPage() {
         subtitle="Shopify-Import, ausgehende Aufträge, API-Transaktionen und Zustand der Anbindungen"
         actions={
           <>
-            <Link className="btn" href="/integrationen/import">Shopify-Import</Link>
-            <Link className="btn" href="/integrationen/transaktionen">Transaktionsprotokoll</Link>
-            <ActionButton action={processWebhooks}>Webhooks verarbeiten</ActionButton>
-            <ActionButton action={runJobs}>Jobs ausführen</ActionButton>
-            <ActionButton action={runReconcile}>Mit Shopify abgleichen</ActionButton>
-            <ActionButton action={versandAbgleichenJetzt} linkOeffnen>Versand offener Shop-Aufträge prüfen</ActionButton>
+            <Link title="Öffnet den Shopify-Import: Bestellungen ansehen und gezielt übernehmen." className="btn" href="/integrationen/import">Shopify-Import</Link>
+            <Link title="Öffnet das Protokoll aller API-Aufrufe nach außen." className="btn" href="/integrationen/transaktionen">Transaktionsprotokoll</Link>
+            <ActionButton title="Verarbeitet offene Shopify-Webhooks sofort statt im Minutenlauf." action={processWebhooks}>Webhooks verarbeiten</ActionButton>
+            <ActionButton title="Führt fällige ausgehende Aufträge der Outbox sofort aus statt im Minutenlauf." action={runJobs}>Jobs ausführen</ActionButton>
+            <ActionButton title="Startet einen Abgleich: holt geänderte Shopify-Bestellungen, legt fehlende an." action={runReconcile}>Mit Shopify abgleichen</ActionButton>
+            <ActionButton title="Prüft im Shop den Versand offener Aufträge und bucht Warenausgänge nach." action={versandAbgleichenJetzt} linkOeffnen>Versand offener Shop-Aufträge prüfen</ActionButton>
           </>
         }
       />
@@ -481,7 +481,7 @@ export default async function IntegrationenPage() {
 
       <Card
         title="Dienste (Wächter, alle fünf Minuten)"
-        actions={<ActionButton className="small" action={pruefeDienste}>Jetzt prüfen</ActionButton>}
+        actions={<ActionButton title="Lässt den Dienste-Wächter sofort laufen und prüft alle externen Dienste." className="small" action={pruefeDienste}>Jetzt prüfen</ActionButton>}
         tight
       >
         {dienste.length === 0 ? (
@@ -592,7 +592,7 @@ export default async function IntegrationenPage() {
                             ))}
                           </Auswahl>
                           <div className="shrink">
-                            <button className="small" type="submit">
+                            <button title="Ordnet alle Positionen dieses Shop-Artikels zu und zieht die Bestellungen nach." className="small" type="submit">
                               {g.erkannt_id ? 'Erkannt — alle zuordnen' : 'Alle zuordnen'}
                             </button>
                           </div>
@@ -643,7 +643,7 @@ export default async function IntegrationenPage() {
                             ))}
                           </Auswahl>
                           <div className="shrink">
-                            <button className="small" type="submit">Zuordnen</button>
+                            <button title="Ordnet die Position der Variante zu und merkt die Zuordnung dauerhaft." className="small" type="submit">Zuordnen</button>
                           </div>
                         </div>
                       </ActionForm>
@@ -672,7 +672,7 @@ export default async function IntegrationenPage() {
             <strong>Schritt 1 — Produkte.</strong> Immer zuerst: Bestellungen finden ihre Artikel über die Produkte.
           </div>
           <div style={{ marginBottom: 14 }}>
-            <ActionButton action={starteProduktUebernahme}>
+            <ActionButton title="Startet die Produktübernahme: verknüpft Shop-Produkte oder legt sie an." action={starteProduktUebernahme}>
               1 · Produkte aus Shopify verknüpfen/übernehmen
             </ActionButton>
             {uebernahme.backfill_products && (
@@ -691,7 +691,7 @@ export default async function IntegrationenPage() {
             )}
           </div>
           <div style={{ marginBottom: 14 }}>
-            <ActionButton action={produktbilderHolen}>Produktbilder aus Shopify holen</ActionButton>
+            <ActionButton title="Holt je Shop-Artikel ein Bild für Packtisch und Packzettel — nur lesend." action={produktbilderHolen}>Produktbilder aus Shopify holen</ActionButton>
             <span className="small" style={{ marginLeft: 12 }}>
               {qty(bilder.mit)} von {qty(bilder.verknuepft)} Shop-Artikeln haben ein Bild — es erscheint am Packtisch und auf
               dem Packzettel. Nach neuen Produkten oder Bildern im Shop noch einmal holen.
@@ -724,7 +724,7 @@ export default async function IntegrationenPage() {
                 </Auswahl>
               </label>
               <div className="shrink field">
-                <button className="primary" type="submit">2 · Übernahme starten</button>
+                <button title="Startet die Übernahme von Kunden und Bestellungen aus Shopify." className="primary" type="submit">2 · Übernahme starten</button>
               </div>
             </div>
           </ActionForm>
@@ -753,7 +753,7 @@ export default async function IntegrationenPage() {
         title="Bestandsabgleich mit Shopify"
         actions={
           shopifyConfigured() ? (
-            <ActionButton className="small" action={pushInventarJetzt}>
+            <ActionButton title="Startet den Bestandsabgleich und meldet geänderte Bestände an Shopify." className="small" action={pushInventarJetzt}>
               Bestand jetzt melden
             </ActionButton>
           ) : undefined
@@ -864,12 +864,12 @@ export default async function IntegrationenPage() {
                     <td className="nowrap small mono">{dateTime(j.next_run_at)}</td>
                     <td className="num">
                       {j.status === 'failed' && (
-                        <ActionButton className="small" action={retry.bind(null, j.id)}>
+                        <ActionButton title="Stellt den fehlgeschlagenen Job erneut in die Warteschlange." className="small" action={retry.bind(null, j.id)}>
                           Erneut
                         </ActionButton>
                       )}
                       {j.status === 'running' && (
-                        <ActionButton
+                        <ActionButton title="Wertet den Lauf als abgebrochen und stellt den Job zurück in die Warteschlange."
                           className="small"
                           action={resetRunning.bind(null, j.id)}
                           confirm="Diesen Lauf als abgebrochen behandeln und den Job zurück in die Queue stellen?"
@@ -922,7 +922,7 @@ export default async function IntegrationenPage() {
                     <td className="small" style={{ maxWidth: 420 }}>{e.error ?? '—'}</td>
                     <td className="num">
                       {(e.status === 'failed' || e.status === 'skipped') && (
-                        <ActionButton className="small" action={retryWebhook.bind(null, e.id)}>
+                        <ActionButton title="Stellt den Webhook zur erneuten Verarbeitung ein." className="small" action={retryWebhook.bind(null, e.id)}>
                           Erneut
                         </ActionButton>
                       )}

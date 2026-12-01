@@ -67,12 +67,12 @@ export function AufgabenListe({
               <div className="actions" style={{ flexWrap: 'nowrap' }}>
                 {/* Einrichtungsaufgaben (0116) tragen die Seite, auf der sie erledigt werden. */}
                 {a.link && (
-                  <Link className="btn small" href={a.link}>
+                  <Link title="Öffnet die Seite, auf der die Aufgabe erledigt wird." className="btn small" href={a.link}>
                     Öffnen
                   </Link>
                 )}
                 {verwerfen && darfVerwerfen(a, nutzer) && (
-                  <ActionButton
+                  <ActionButton title="Nimmt die Aufgabe nach Rückfrage zurück — sie gilt dann als verworfen."
                     className="small danger"
                     action={aufgabeVerwerfen.bind(null, a.id)}
                     confirm={`„${a.titel}" verwerfen?`}
@@ -81,7 +81,7 @@ export function AufgabenListe({
                   </ActionButton>
                 )}
                 {darfAbhaken(a, nutzer) && (
-                  <ActionButton className="small primary" action={aufgabeErledigen.bind(null, a.id)}>
+                  <ActionButton title="Hakt die Aufgabe als erledigt ab." className="small primary" action={aufgabeErledigen.bind(null, a.id)}>
                     Erledigt
                   </ActionButton>
                 )}

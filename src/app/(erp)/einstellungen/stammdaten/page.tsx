@@ -119,7 +119,7 @@ export default async function StammdatenPage() {
                   </Auswahl>
                 </label>
                 <div className="shrink">
-                  <button type="submit">Anlegen</button>
+                  <button title="Legt die Produktkategorie an, optional unter einer übergeordneten." type="submit">Anlegen</button>
                 </div>
               </div>
             </ActionForm>
@@ -167,11 +167,11 @@ export default async function StammdatenPage() {
                     <option value="purchase">Einkauf</option>
                   </Auswahl>
                 </label>
-                <label className="shrink" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <label title="Legt fest, dass Preise diese Steuer bereits enthalten." className="shrink" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <input type="checkbox" name="price_include" /> inkl.
                 </label>
                 <div className="shrink">
-                  <button type="submit">Anlegen</button>
+                  <button title="Legt den Steuersatz für Verkauf oder Einkauf an." type="submit">Anlegen</button>
                 </div>
               </div>
             </ActionForm>
@@ -230,7 +230,7 @@ export default async function StammdatenPage() {
                 </label>
               </div>
               <div className="row">
-                <label className="shrink" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <label title="Gewährt Skonto — Prozentsatz und Frist stehen in den Feldern daneben." className="shrink" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <input type="checkbox" name="early_discount" /> Skonto
                 </label>
                 <label className="field" style={{ marginBottom: 0 }}>
@@ -242,7 +242,7 @@ export default async function StammdatenPage() {
                   <input type="number" name="discount_days" min="0" max="365" />
                 </label>
                 <div className="shrink">
-                  <button type="submit">Anlegen</button>
+                  <button title="Legt die Zahlungsbedingung an." type="submit">Anlegen</button>
                 </div>
               </div>
             </ActionForm>
@@ -270,7 +270,7 @@ export default async function StammdatenPage() {
                       <td><span className="badge neutral">{t.name}</span></td>
                       <td className="num">{qty(t.verwendet)}</td>
                       <td className="num">
-                        <ActionButton
+                        <ActionButton title="Löscht den Tag endgültig — er verschwindet von allen Datensätzen."
                           className="small danger"
                           action={tagLoeschen.bind(null, t.id)}
                           confirm={

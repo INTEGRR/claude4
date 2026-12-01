@@ -75,11 +75,11 @@ export function OdooUebernahme({
   return (
     <div>
       <div className="actions" style={{ gap: 10 }}>
-        <button type="button" onClick={laden} disabled={pending}>
+        <button title="Liest Odoo und zeigt, was die Übernahme täte — schreibt nichts." type="button" onClick={laden} disabled={pending}>
           {pending && !vorschau ? 'Lese Odoo …' : 'Vorschau laden'}
         </button>
         {vorschau && (
-          <button
+          <button title="Übernimmt Stücklisten, Komponenten, Preise, Bestände und Routen aus Odoo."
             type="button"
             className="primary"
             onClick={ausfuehren}

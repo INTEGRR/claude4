@@ -193,7 +193,7 @@ export default async function LieferantenaktePage({ params }: { params: Promise<
         title={p.name}
         subtitle={[p.city, p.country_code, p.email, p.phone].filter(Boolean).join(' · ')}
         actions={
-          <Link className="btn" href={`/kontakte/${id}`}>
+          <Link title="Öffnet den Kontakt des Lieferanten." className="btn" href={`/kontakte/${id}`}>
             Kontakt
           </Link>
         }
@@ -254,7 +254,7 @@ export default async function LieferantenaktePage({ params }: { params: Promise<
               </Auswahl>
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit">
+              <button title="Speichert Sprache, Maildomains, Einkäufer, Incoterm und Währung." className="primary" type="submit">
                 Speichern
               </button>
             </div>
@@ -381,7 +381,7 @@ export default async function LieferantenaktePage({ params }: { params: Promise<
           title={`Verträge (${vertraege.length})`}
           tight
           actions={
-            <Link className="btn small" href={`/einkauf/vertraege?ansicht=alle&lieferant=${id}`}>
+            <Link title="Öffnet die Verträge dieses Lieferanten — im Formular ist er vorbelegt." className="btn small" href={`/einkauf/vertraege?ansicht=alle&lieferant=${id}`}>
               Neuer Vertrag
             </Link>
           }
@@ -435,7 +435,7 @@ export default async function LieferantenaktePage({ params }: { params: Promise<
             title={`Werkzeuge beim Lieferanten (${werkzeuge.length})`}
             tight
             actions={
-              <Link className="btn small" href={`/einkauf/werkzeuge?lieferant=${id}`}>
+              <Link title="Öffnet die Werkzeugliste — der Lieferant ist im Formular vorbelegt." className="btn small" href={`/einkauf/werkzeuge?lieferant=${id}`}>
                 Werkzeug anlegen
               </Link>
             }

@@ -52,7 +52,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
       <PageHeader
         title={`${m.number} — ${m.titel}`}
         subtitle={`${label('ticket', m.status)} · ${label('ticket_schwere', m.schwere)} · gemeldet von ${m.gemeldet_von} am ${dateTime(m.created_at)}`}
-        actions={<Link className="btn" href="/tickets">Zur Liste</Link>}
+        actions={<Link title="Öffnet die Liste der Tickets." className="btn" href="/tickets">Zur Liste</Link>}
       />
 
       <ProzessPanel prozessCode="bug_ticket" recordId={m.id} rolle={user.rollen} befugnisse={user.befugnisse} art="ticket" />
@@ -156,14 +156,14 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
             </div>
           ) : null}
           <div className="actions">
-            <button className={offen ? 'primary' : undefined} type="submit">
+            <button title="Schließt ein offenes Ticket als behoben oder öffnet ein erledigtes wieder." className={offen ? 'primary' : undefined} type="submit">
               {offen ? 'Als behoben schließen' : 'Wieder öffnen'}
             </button>
           </div>
         </ActionForm>
         {offen && (
           <ActionForm action={statusSetzen.bind(null, m.id, 'verworfen')} style={{ marginTop: 8 }}>
-            <button className="danger" type="submit">Verwerfen (kein Fehler / Duplikat)</button>
+            <button title="Verwirft das Ticket als kein Fehler oder Duplikat." className="danger" type="submit">Verwerfen (kein Fehler / Duplikat)</button>
           </ActionForm>
         )}
       </Card>

@@ -302,16 +302,16 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               </span>
             )}
             {(order.state === 'draft' || order.state === 'sent') && (
-              <ActionButton className="primary" action={confirmOrder.bind(null, id)}>
+              <ActionButton title="Bestätigt das Angebot als Auftrag; Lieferung und nötige Fertigung entstehen." className="primary" action={confirmOrder.bind(null, id)}>
                 Bestätigen
               </ActionButton>
             )}
             {order.state === 'sale' && order.locked && (
-              <ActionButton action={setLocked.bind(null, id, false)}>Entsperren</ActionButton>
+              <ActionButton title="Gibt den gesperrten Auftrag wieder zum Bearbeiten frei." action={setLocked.bind(null, id, false)}>Entsperren</ActionButton>
             )}
             {/* Retoure (0119): gelieferte Shop-Ware zurücknehmen — Erstattung bleibt im Shop. */}
             {shopAuftrag && ['partial', 'full'].includes(order.delivery_status) && Number(retoureRest) > 0 && (
-              <Link className="btn" href={`/versand/retouren/neu?auftrag=${id}`}>Retoure anlegen</Link>
+              <Link title="Öffnet das Formular für eine Retoure zu diesem Auftrag." className="btn" href={`/versand/retouren/neu?auftrag=${id}`}>Retoure anlegen</Link>
             )}
             {retouren.map((r) => (
               <Link key={r.id} className="btn small" href={`/versand/retouren/${r.id}`} title="Retoure zu diesem Auftrag">
@@ -325,10 +325,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             {(order.state !== 'cancel' || !shopAuftrag) && (
               <MehrMenue>
                 {order.state === 'sale' && !order.locked && (
-                  <ActionButton action={setLocked.bind(null, id, true)}>Auftrag sperren</ActionButton>
+                  <ActionButton title="Sperrt den bestätigten Auftrag gegen Änderungen." action={setLocked.bind(null, id, true)}>Auftrag sperren</ActionButton>
                 )}
                 {!shopAuftrag && (order.state === 'cancel' || order.state === 'sent') && (
-                  <ActionButton action={resetToDraft.bind(null, id)}>Auf Angebot zurücksetzen</ActionButton>
+                  <ActionButton title="Holt den stornierten oder versendeten Beleg zurück in den Entwurf." action={resetToDraft.bind(null, id)}>Auf Angebot zurücksetzen</ActionButton>
                 )}
                 {order.state !== 'cancel' && shopAuftrag && (
                   shopUrl ? (
@@ -337,7 +337,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                       href={shopUrl}
                       target="_blank"
                       rel="noopener"
-                      title="Storno und Erstattung im Shopify-Admin — KRNL storniert den Auftrag dann automatisch samt Lieferung, Fertigung und DHL-Label"
+                      title="Öffnet den Shopify-Admin für Storno und Erstattung — KRNL storniert danach von selbst."
                     >
                       In Shopify stornieren ↗
                     </a>
@@ -348,7 +348,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                   )
                 )}
                 {order.state !== 'cancel' && !shopAuftrag && (
-                  <ActionButton
+                  <ActionButton title="Storniert den Auftrag samt offenen Lieferungen, Fertigung und DHL-Labels."
                     className="danger"
                     action={cancelOrder.bind(null, id)}
                     confirm="Auftrag wirklich stornieren? Offene Lieferungen, nicht begonnene Fertigung und DHL-Labels werden storniert."
@@ -542,7 +542,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </label>
             {editable && (
               <div className="shrink field">
-                <button type="submit">Speichern</button>
+                <button title="Speichert Verkäufer, Referenz, Termine, Zahlungsbedingung und Incoterm." type="submit">Speichern</button>
               </div>
             )}
           </div>
@@ -605,7 +605,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                             —
                           </span>
                         ) : (
-                          <ActionButton className="small danger" action={removeLine.bind(null, id, l.id)}>
+                          <ActionButton title="Entfernt die Position aus dem Auftrag; eine offene Lieferung zieht nach." className="small danger" action={removeLine.bind(null, id, l.id)}>
                             Entfernen
                           </ActionButton>
                         )}
@@ -683,7 +683,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                   <input type="number" name="price_unit" step="0.01" placeholder="aus Produkt" />
                 </label>
                 <div className="shrink field">
-                  <button className="primary" type="submit">Position hinzufügen</button>
+                  <button title="Fügt das Produkt mit Menge und Preis als Position hinzu." className="primary" type="submit">Position hinzufügen</button>
                 </div>
               </div>
             </ActionForm>
@@ -825,7 +825,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                     <td><Badge state={r.status} kind="kundenrechnung" href={`/verkauf/rechnungen/${r.id}`} /></td>
                     <td className="num">{r.art === 'gutschrift' ? `− ${money(r.brutto)}` : money(r.brutto)}</td>
                     <td style={{ textAlign: 'right' }}>
-                      <a className="btn small" href={`/api/verkauf/rechnung/${r.id}`} target="_blank" rel="noreferrer">PDF</a>
+                      <a title="Öffnet den Beleg als PDF in einem neuen Tab." className="btn small" href={`/api/verkauf/rechnung/${r.id}`} target="_blank" rel="noreferrer">PDF</a>
                     </td>
                   </tr>
                 ))}

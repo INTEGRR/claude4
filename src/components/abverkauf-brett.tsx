@@ -91,13 +91,13 @@ function Zeile({
         <div className="abv-knopf">
           {frage ? (
             <>
-              <button type="button" className={sperren ? 'small danger' : 'small'} disabled={laeuft} onClick={ausfuehren}>
+              <button title="Bestätigt und setzt das Teil für den Shop auf 0 oder gibt es wieder frei." type="button" className={sperren ? 'small danger' : 'small'} disabled={laeuft} onClick={ausfuehren}>
                 {laeuft ? '…' : sperren ? 'Ja, auf 0' : 'Ja, freigeben'}
               </button>
-              <button type="button" className="small" disabled={laeuft} onClick={() => setFrage(false)}>Nein</button>
+              <button title="Bricht ab — am Teil ändert sich nichts." type="button" className="small" disabled={laeuft} onClick={() => setFrage(false)}>Nein</button>
             </>
           ) : (
-            <button type="button" className={sperren ? 'small danger' : 'small'} onClick={() => setFrage(true)}>
+            <button title="Setzt das Teil nach Rückfrage für den Shop auf 0 oder gibt es wieder frei." type="button" className={sperren ? 'small danger' : 'small'} onClick={() => setFrage(true)}>
               {sperren ? 'Ausverkauft setzen' : 'Freigeben'}
             </button>
           )}
@@ -199,7 +199,7 @@ export function AbverkaufBrett({
       <div className="abv-leiste">
         <div className="abv-wahl" role="group" aria-label="Zeitfenster live">
           {FENSTER.filter((f) => !f.rueckblick).map((f) => (
-            <button key={f.wert} type="button" className="small" aria-pressed={fenster === f.wert} onClick={() => setFenster(f.wert)}>
+            <button title="Zeigt den Abverkauf live für dieses Zeitfenster." key={f.wert} type="button" className="small" aria-pressed={fenster === f.wert} onClick={() => setFenster(f.wert)}>
               {f.label}
             </button>
           ))}
@@ -207,23 +207,23 @@ export function AbverkaufBrett({
         <div className="abv-wahl" role="group" aria-label="Rückblick">
           <span className="abv-klein abv-wahl-titel">Rückblick</span>
           {FENSTER.filter((f) => f.rueckblick).map((f) => (
-            <button key={f.wert} type="button" className="small" aria-pressed={fenster === f.wert} onClick={() => setFenster(f.wert)}>
+            <button title="Zeigt den Rückblick für diesen Zeitraum mit Schnitt je Woche und Reichweite." key={f.wert} type="button" className="small" aria-pressed={fenster === f.wert} onClick={() => setFenster(f.wert)}>
               {f.label}
             </button>
           ))}
         </div>
         {stand.projekte.length > 1 && (
           <div className="abv-wahl" role="group" aria-label="Shop-Projekt">
-            <button type="button" className="small" aria-pressed={projekt === null} onClick={() => setProjekt(null)}>alle</button>
+            <button title="Zeigt den Abverkauf aller Shop-Projekte." type="button" className="small" aria-pressed={projekt === null} onClick={() => setProjekt(null)}>alle</button>
             {stand.projekte.map((p) => (
-              <button key={p} type="button" className="small" aria-pressed={projekt === p} onClick={() => setProjekt(p)}>{p}</button>
+              <button title="Zeigt nur den Abverkauf dieses Shop-Projekts." key={p} type="button" className="small" aria-pressed={projekt === p} onClick={() => setProjekt(p)}>{p}</button>
             ))}
           </div>
         )}
         <div className="montage-live" role="status">
           <span className={`montage-punkt${veraltet ? ' aus' : ''}`} aria-hidden="true" />
           {fehler ? fehler : veraltet ? `Stand vor ${alter} s` : 'Live'}
-          <button
+          <button title="Schaltet das Brett in den Vollbildmodus und wieder zurück."
             type="button"
             className="small"
             onClick={() => {
@@ -305,7 +305,7 @@ export function AbverkaufBrett({
             </ol>
           )}
           {rang.length > PLAETZE && (
-            <button type="button" className="small abv-mehr" onClick={() => setAlle(!alle)}>
+            <button title="Zeigt alle Teile der Rangliste oder wieder nur die ersten zehn." type="button" className="small abv-mehr" onClick={() => setAlle(!alle)}>
               {alle ? 'Nur die ersten zeigen' : `Alle ${rang.length} Teile zeigen`}
             </button>
           )}

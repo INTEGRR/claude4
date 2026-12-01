@@ -86,7 +86,7 @@ export default async function AbwesenheitenPage({
       <PageHeader
         title="Abwesenheiten"
         subtitle="Urlaub, Krankheit und Schulung — offene Anträge zuerst"
-        actions={<Link className="btn" href="/personal">Zum Personal</Link>}
+        actions={<Link title="Öffnet die Personalübersicht." className="btn" href="/personal">Zum Personal</Link>}
       />
 
       <div className="grid-3" style={{ marginBottom: 16 }}>
@@ -159,13 +159,13 @@ export default async function AbwesenheitenPage({
                     <td className="num">
                       {a.state === 'requested' ? (
                         <span className="actions" style={{ justifyContent: 'flex-end' }}>
-                          <ActionButton
+                          <ActionButton title="Genehmigt den Abwesenheitsantrag."
                             className="small primary"
                             action={decideAbsence.bind(null, a.id, 'approved')}
                           >
                             Genehmigen
                           </ActionButton>
-                          <ActionButton
+                          <ActionButton title="Lehnt den Abwesenheitsantrag ab."
                             className="small danger"
                             action={decideAbsence.bind(null, a.id, 'rejected')}
                           >
@@ -173,7 +173,7 @@ export default async function AbwesenheitenPage({
                           </ActionButton>
                         </span>
                       ) : a.state === 'approved' ? (
-                        <ActionButton
+                        <ActionButton title="Zieht die Genehmigung zurück und storniert die Abwesenheit."
                           className="small"
                           action={decideAbsence.bind(null, a.id, 'cancel')}
                           confirm="Genehmigung zurückziehen?"
@@ -221,7 +221,7 @@ export default async function AbwesenheitenPage({
               <span>Bis</span>
               <input type="date" name="ends_on" required />
             </label>
-            <label className="shrink field" style={{ marginBottom: 0 }}>
+            <label title="Erfasst nur einen halben Tag am Von-Datum." className="shrink field" style={{ marginBottom: 0 }}>
               <input type="checkbox" name="half_day" /> halber Tag
             </label>
             <label className="field" style={{ flex: 2, marginBottom: 0 }}>
@@ -229,7 +229,7 @@ export default async function AbwesenheitenPage({
               <input name="reason" />
             </label>
             <div className="shrink">
-              <button className="primary" type="submit">Beantragen</button>
+              <button title="Erfasst den Abwesenheitsantrag für den Mitarbeiter." className="primary" type="submit">Beantragen</button>
             </div>
           </div>
         </ActionForm>

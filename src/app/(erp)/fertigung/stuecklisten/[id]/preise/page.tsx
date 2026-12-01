@@ -75,10 +75,10 @@ export default async function StuecklistenPreise({ params }: { params: Promise<{
         subtitle="Einkaufspreis je Teil dieser Stückliste — alle in einer Liste, ein Klick zum Speichern"
         actions={
           <>
-            <Link className="btn" href={`/fertigung/stuecklisten/${id}`}>
+            <Link title="Öffnet wieder die Stückliste mit ihren Positionen." className="btn" href={`/fertigung/stuecklisten/${id}`}>
               Zur Stückliste
             </Link>
-            <Link className="btn" href={`/finanzen?stueckliste=${id}`}>
+            <Link title="Öffnet die Einkaufsplanung im Cashflow mit dieser Stückliste." className="btn" href={`/finanzen?stueckliste=${id}`}>
               Im Cashflow einplanen
             </Link>
           </>

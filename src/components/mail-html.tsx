@@ -40,7 +40,7 @@ export function MailHtml({ nachrichtId }: { nachrichtId: string }) {
   if (html === null) {
     return (
       <div className="mail-html-knopf">
-        <button type="button" className="small" onClick={laden} disabled={laedt}>
+        <button title="Lädt die Mail in Originaldarstellung — externe Bilder bleiben gesperrt." type="button" className="small" onClick={laden} disabled={laedt}>
           {laedt ? 'Lädt …' : 'Originaldarstellung (HTML)'}
         </button>
         {fehler && <span className="muted small"> {fehler}</span>}
@@ -51,7 +51,7 @@ export function MailHtml({ nachrichtId }: { nachrichtId: string }) {
     <div className="mail-html">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <span className="muted small">Originaldarstellung — externe Bilder gesperrt</span>
-        <button type="button" className="small" onClick={() => setHtml(null)}>
+        <button title="Blendet die Originaldarstellung wieder aus." type="button" className="small" onClick={() => setHtml(null)}>
           Schließen
         </button>
       </div>

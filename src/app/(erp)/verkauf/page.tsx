@@ -98,8 +98,8 @@ export default async function VerkaufPage({
         subtitle="Aufträge aus Shopify und manuell erfasste Aufträge"
         actions={
           <>
-            <Link className="btn" href="/verkauf/rechnungen">Rechnungen</Link>
-            <Link className="btn primary" href="/verkauf/neu">
+            <Link title="Öffnet die Liste der Kundenrechnungen." className="btn" href="/verkauf/rechnungen">Rechnungen</Link>
+            <Link title="Öffnet das Formular für einen neuen Auftrag." className="btn primary" href="/verkauf/neu">
               + Neuer Auftrag
             </Link>
           </>
@@ -111,7 +111,7 @@ export default async function VerkaufPage({
           {filters.map((f) => (
             // Aktiver Filter: einheitliches Filter-Schild (aria-current, 2026-10-18, M11) —
             // nicht als gefüllte Primärtaste, Orange bleibt der echten Primäraktion vorbehalten.
-            <Link
+            <Link title="Zeigt in der Liste nur die Belege dieser Auswahl."
               key={f.label}
               href={f.key ? `/verkauf?status=${f.key}` : '/verkauf'}
               className="btn small"

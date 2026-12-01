@@ -64,7 +64,7 @@ export default async function SicherheitPage() {
               </label>
             ))}
           </fieldset>
-          <button className="primary" type="submit">Speichern</button>
+          <button title="Speichert, für wen der zweite Faktor Pflicht ist — gilt sofort." className="primary" type="submit">Speichern</button>
         </ActionForm>
         <p className="small muted" style={{ margin: '10px 0 0' }}>
           Gilt sofort. Telefon verloren: unter <Link href="/einstellungen/benutzer">Benutzer</Link>{' '}

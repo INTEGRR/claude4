@@ -185,11 +185,11 @@ export function FertigungBulk({ rows, siehtProdukte = true }: {
       {/* Bulk-Bahnhof: erscheint, sobald etwas auswählbar ist. */}
       {startbare.length > 0 && (
         <div className="actions" style={{ padding: '0 12px 12px', flexWrap: 'wrap' }}>
-          <button type="button" className="small" onClick={alle}>
+          <button title="Wählt alle startbaren Aufträge aus oder leert die Auswahl." type="button" className="small" onClick={alle}>
             {auswahl.length >= startbare.length ? 'Auswahl leeren' : `Alle ${startbare.length} startbaren auswählen`}
           </button>
           <span className="mono-label">{auswahl.length} ausgewählt</span>
-          <button
+          <button title="Druckt die Fertigungszettel der Auswahl; danach wird der Start frei."
             type="button"
             className="small"
             disabled={auswahl.length === 0}
@@ -213,7 +213,7 @@ export function FertigungBulk({ rows, siehtProdukte = true }: {
             onClick={() => void starten()}
             title={
               stufe === 'gedruckt'
-                ? undefined
+                ? 'Startet die ausgewählten Aufträge — nicht mehr startbare werden übersprungen.'
                 : 'Erst die Zettel drucken — dann wird der Start frei'
             }
           >
@@ -253,7 +253,7 @@ export function FertigungBulk({ rows, siehtProdukte = true }: {
             <tr key={r.id}>
               {startbare.length > 0 && (
                 <td>
-                  <input
+                  <input title="Wählt den Auftrag für Zetteldruck und Produktionsstart aus."
                     type="checkbox"
                     aria-label={`${r.number} auswählen`}
                     checked={gewaehlt.has(r.id) && startbar(r)}

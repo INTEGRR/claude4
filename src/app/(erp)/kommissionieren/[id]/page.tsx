@@ -55,7 +55,7 @@ export default async function SammelnPage({ params }: { params: Promise<{ id: st
         </>
       }
       actions={
-        <Link className="btn" href="/kommissionieren">
+        <Link title="Öffnet den Arbeitsvorrat mit allen Bestellungen zum Sammeln." className="btn" href="/kommissionieren">
           Vorrat
         </Link>
       }

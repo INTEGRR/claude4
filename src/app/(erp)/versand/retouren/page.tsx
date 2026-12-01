@@ -100,7 +100,7 @@ export default async function RetourenPage({ searchParams }: { searchParams: Pro
         subtitle="Rücksendungen von Shop-Kunden — Anfrage, Genehmigung mit Label, Eingang, Prüfung; erstattet wird im Shop"
         actions={
           <span className="actions nowrap" style={{ gap: 6, flexWrap: 'nowrap' }}>
-            <Link className="btn primary" href="/versand/retouren/neu">Retoure anlegen</Link>
+            <Link title="Öffnet das Formular für eine neue Retoure." className="btn primary" href="/versand/retouren/neu">Retoure anlegen</Link>
             <span className={dhlConfigured() ? 'led ok' : 'led warn'} />
             <span className="mono-label">
               {dhlConfigured() ? 'DHL verbunden' : 'DHL nicht konfiguriert'}
@@ -119,7 +119,7 @@ export default async function RetourenPage({ searchParams }: { searchParams: Pro
       <Card tight>
         <div className="actions" style={{ padding: 12, flexWrap: 'wrap' }}>
           {(Object.keys(FILTER) as Filter[]).map((f) => (
-            <Link key={f} className={`btn small${f === filter ? ' primary' : ''}`} href={`/versand/retouren?filter=${f}`}>
+            <Link title="Zeigt in der Liste nur die Retouren dieser Auswahl." key={f} className={`btn small${f === filter ? ' primary' : ''}`} href={`/versand/retouren?filter=${f}`}>
               {FILTER[f]}
             </Link>
           ))}
@@ -181,7 +181,7 @@ export default async function RetourenPage({ searchParams }: { searchParams: Pro
               <input name="reference" placeholder="z. B. Auftragsnummer" />
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit" disabled={!dhlConfigured()}>
+              <button title="Erzeugt ein DHL-Retourenlabel und sendet es dem Kunden per E-Mail." className="primary" type="submit" disabled={!dhlConfigured()}>
                 Label erzeugen
               </button>
             </div>

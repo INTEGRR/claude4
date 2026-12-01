@@ -70,7 +70,7 @@ export default async function CockpitPage({ searchParams }: { searchParams: Prom
     return (
       <div className="actions" style={{ padding: '8px 12px' }}>
         {belege.slice(0, 12).map((e) => (
-          <ActionButton
+          <ActionButton title="Legt einen Mail-Entwurf zu den fehlenden Dokumenten an — sendet noch nichts."
             key={`${e.modell}:${e.record_id}`}
             className="small"
             action={pflichtdokumenteNachfragen.bind(null, e.modell as 'purchase_order' | 'eingangs_sendung', e.record_id)}
@@ -89,10 +89,10 @@ export default async function CockpitPage({ searchParams }: { searchParams: Prom
         subtitle={nurMeine ? `Was bei ${user.name} ansteht` : 'Was im Einkauf ansteht — alle Einkäufer'}
         actions={
           <>
-            <Link className="btn" href="/einkauf/wiedervorlagen">
+            <Link title="Öffnet die Wiedervorlagen des Einkaufs." className="btn" href="/einkauf/wiedervorlagen">
               Wiedervorlagen
             </Link>
-            <Link className="btn" href="/einkauf/sendungen">
+            <Link title="Öffnet die Liste der Eingangssendungen." className="btn" href="/einkauf/sendungen">
               Sendungen
             </Link>
           </>
@@ -100,14 +100,14 @@ export default async function CockpitPage({ searchParams }: { searchParams: Prom
       />
       <Card tight>
         <div className="actions" style={{ padding: 12 }}>
-          <Link className="btn small" href={PFAD} aria-current={nurMeine ? 'page' : undefined}>
+          <Link title="Zeigt nur eigene Einträge und solche ohne Zuständigen." className="btn small" href={PFAD} aria-current={nurMeine ? 'page' : undefined}>
             <span className={nurMeine ? 'led on' : 'led off'} /> Meine
           </Link>
-          <Link className="btn small" href={`${PFAD}?alle=1`} aria-current={!nurMeine ? 'page' : undefined}>
+          <Link title="Zeigt die Einträge aller Einkäufer." className="btn small" href={`${PFAD}?alle=1`} aria-current={!nurMeine ? 'page' : undefined}>
             <span className={!nurMeine ? 'led on' : 'led off'} /> Alle
           </Link>
           {gruppen.map((g) => (
-            <a key={g.kategorie} className="btn small" href={`#${g.kategorie}`}>
+            <a title="Springt zu diesem Abschnitt weiter unten auf der Seite." key={g.kategorie} className="btn small" href={`#${g.kategorie}`}>
               {COCKPIT_KATEGORIEN[g.kategorie].label} <strong>{g.eintraege.length}</strong>
             </a>
           ))}

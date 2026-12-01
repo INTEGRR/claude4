@@ -101,7 +101,7 @@ export default async function BenutzerPage() {
                               {u.role !== 'admin' && u.role !== 'verwaltung' && (
                                 <div style={{ marginTop: 4 }}>
                                   {ZUSATZ_ROLLEN.filter((r) => r !== u.role).map((r) => (
-                                    <label key={r} className="small" style={{ display: 'block' }}>
+                                    <label title="Gibt dem Konto diese Rolle zusätzlich — die Rechte addieren sich." key={r} className="small" style={{ display: 'block' }}>
                                       <input
                                         type="checkbox"
                                         name="zusatz_rollen"
@@ -115,7 +115,7 @@ export default async function BenutzerPage() {
                               )}
                             </div>
                             <div className="shrink">
-                              <button className="small" type="submit">Ändern</button>
+                              <button title="Speichert Hauptrolle und Zusatzrollen des Kontos." className="small" type="submit">Ändern</button>
                             </div>
                           </div>
                         </ActionForm>
@@ -131,7 +131,7 @@ export default async function BenutzerPage() {
                           <div className="row" style={{ alignItems: 'center' }}>
                             <div>
                               {ALLE_BEFUGNISSE.map((b) => (
-                                <label key={b} className="small" style={{ display: 'block' }}>
+                                <label title="Erteilt dem Konto diese personengebundene Befugnis." key={b} className="small" style={{ display: 'block' }}>
                                   <input
                                     type="checkbox"
                                     name="befugnisse"
@@ -143,7 +143,7 @@ export default async function BenutzerPage() {
                               ))}
                             </div>
                             <div className="shrink">
-                              <button className="small" type="submit">Setzen</button>
+                              <button title="Speichert die angehakten Befugnisse des Kontos." className="small" type="submit">Setzen</button>
                             </div>
                           </div>
                         </ActionForm>
@@ -173,7 +173,7 @@ export default async function BenutzerPage() {
                       <div className="actions">
                         {fremd && <span className="muted small">nur Systemadministrator</span>}
                         {!fremd && u.active && !lastAdmin && u.id !== admin.id && (
-                          <ActionButton
+                          <ActionButton title="Deaktiviert das Konto und beendet laufende Sitzungen sofort."
                             className="small danger"
                             action={setActive.bind(null, u.id, false)}
                             confirm={`${u.name} deaktivieren? Laufende Sitzungen werden beendet.`}
@@ -182,7 +182,7 @@ export default async function BenutzerPage() {
                           </ActionButton>
                         )}
                         {!fremd && !u.active && (
-                          <ActionButton className="small" action={setActive.bind(null, u.id, true)}>
+                          <ActionButton title="Aktiviert das Konto wieder." className="small" action={setActive.bind(null, u.id, true)}>
                             Aktivieren
                           </ActionButton>
                         )}
@@ -219,7 +219,7 @@ export default async function BenutzerPage() {
                                 required
                               />
                               <div className="shrink">
-                                <button className="small" type="submit">Setzen</button>
+                                <button title="Setzt das neue Passwort und beendet alle Sitzungen des Kontos." className="small" type="submit">Setzen</button>
                               </div>
                             </div>
                           </ActionForm>
@@ -266,14 +266,14 @@ export default async function BenutzerPage() {
               <span className="feld-titel">Zusatzrollen</span>
               <div>
                 {ZUSATZ_ROLLEN.map((r) => (
-                  <label key={r} className="small" style={{ display: 'block' }}>
+                  <label title="Gibt dem neuen Konto diese Rolle zusätzlich — die Rechte addieren sich." key={r} className="small" style={{ display: 'block' }}>
                     <input type="checkbox" name="zusatz_rollen" value={r} /> + {ROLE_LABELS[r]}
                   </label>
                 ))}
               </div>
             </div>
             <div className="shrink field">
-              <button className="primary" type="submit">Anlegen</button>
+              <button title="Legt das Benutzerkonto mit Rollen und Passwort an." className="primary" type="submit">Anlegen</button>
             </div>
           </div>
           <p className="small muted" style={{ margin: '8px 0 0' }}>

@@ -197,10 +197,10 @@ export function ProzessAktionen({
                 ))}
             </div>
             <div className="actions" style={{ marginTop: 8 }}>
-              <button className={`${geoeffnet.befugnis ? 'wichtig' : 'primary'} small`} type="submit">
+              <button title="Führt den Schritt mit den eingetragenen Angaben aus." className={`${geoeffnet.befugnis ? 'wichtig' : 'primary'} small`} type="submit">
                 {geoeffnet.name}
               </button>
-              <button className="small" type="button" onClick={() => setOffen(null)}>Abbrechen</button>
+              <button title="Schließt das Formular, ohne den Schritt auszuführen." className="small" type="button" onClick={() => setOffen(null)}>Abbrechen</button>
             </div>
           </fieldset>
         </form>

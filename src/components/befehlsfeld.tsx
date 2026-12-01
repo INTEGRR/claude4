@@ -292,7 +292,7 @@ export function Befehlsfeld({
       {offen && (
         <div className="befehls-liste" role="listbox">
           {treffer.map((t, i) => (
-            <button
+            <button title="Öffnet diesen Treffer; Aktionen am Beleg laufen erst nach Rückfrage."
               key={`${t.gruppe}-${t.ziel}-${t.label}`}
               type="button"
               role="option"

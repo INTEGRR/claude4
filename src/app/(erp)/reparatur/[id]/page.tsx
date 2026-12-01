@@ -200,7 +200,7 @@ export default async function RepairPage({
         actions={
           <>
             {/* Ausdruck für Werkstatt und Kunde (2026-10-16): Auftrag vor, Bericht nach dem Abschluss. */}
-            <a className="btn" href={`/api/reparatur/${id}/pdf`} target="_blank" rel="noreferrer">
+            <a title="Öffnet Auftrag bzw. Bericht als PDF zum Drucken in einem neuen Tab." className="btn" href={`/api/reparatur/${id}/pdf`} target="_blank" rel="noreferrer">
               {['repaired', 'shipped'].includes(repair.state) ? 'Bericht (PDF)' : 'Auftrag (PDF)'}
             </a>
             {/* Abrechnung immer zeigen — vorher war „kostenpflichtig“ unsichtbar. */}
@@ -209,19 +209,19 @@ export default async function RepairPage({
               {repair.under_warranty ? 'Garantie' : 'kostenpflichtig'}
             </span>
             {!prozessAktiv && (repair.state === 'new' || repair.state === 'received') && (
-              <ActionButton className="primary" action={confirmRepair.bind(null, id)}>
+              <ActionButton title="Bestätigt den Auftrag und reserviert die Einbauteile." className="primary" action={confirmRepair.bind(null, id)}>
                 Bestätigen
               </ActionButton>
             )}
             {!prozessAktiv && repair.state === 'confirmed' && (
-              <ActionButton action={startRepair.bind(null, id)}>Reparatur starten</ActionButton>
+              <ActionButton title="Setzt den Reparaturauftrag in Arbeit." action={startRepair.bind(null, id)}>Reparatur starten</ActionButton>
             )}
             {!prozessAktiv && repair.state === 'repaired' && !repair.under_warranty && !repair.sales_order_id && (
-              <ActionButton action={createQuotation.bind(null, id)}>Angebot erstellen</ActionButton>
+              <ActionButton title="Erzeugt aus den verbauten Teilen ein Verkaufsangebot und öffnet es." action={createQuotation.bind(null, id)}>Angebot erstellen</ActionButton>
             )}
             {!prozessAktiv && open && (
               <MehrMenue>
-                <ActionButton
+                <ActionButton title="Storniert die Reparatur und gibt reservierte Teile frei."
                   className="danger"
                   action={cancelRepair.bind(null, id)}
                   confirm="Reparatur stornieren? Reservierte Teile werden freigegeben."
@@ -383,7 +383,7 @@ export default async function RepairPage({
               </table>
             </TableWrap>
             <div style={{ padding: 12, borderTop: '1px solid var(--border)' }}>
-              <button className="primary" type="submit">Reparatur abschließen</button>
+              <button title="Bucht alle Teilebewegungen und setzt den Auftrag auf Repariert." className="primary" type="submit">Reparatur abschließen</button>
               <span className="muted small" style={{ marginLeft: 12 }}>
                 Bucht alle Teilebewegungen und setzt den Auftrag auf „Repariert“.
               </span>
@@ -419,7 +419,7 @@ export default async function RepairPage({
                     <td className="muted small">{PART_TYPES[p.part_type].hint}</td>
                     {editable && (
                       <td className="num">
-                        <ActionButton className="small danger" action={removePart.bind(null, id, p.id)}>
+                        <ActionButton title="Entfernt das Teil aus dem Auftrag; eine Reservierung wird storniert." className="small danger" action={removePart.bind(null, id, p.id)}>
                           Entfernen
                         </ActionButton>
                       </td>
@@ -457,7 +457,7 @@ export default async function RepairPage({
                   <input type="number" name="qty" step="0.001" min="0.001" defaultValue={1} required />
                 </label>
                 <div className="shrink field">
-                  <button className="primary" type="submit">Hinzufügen</button>
+                  <button title="Nimmt das Teil in den Reparaturauftrag auf." className="primary" type="submit">Hinzufügen</button>
                 </div>
               </div>
             </ActionForm>

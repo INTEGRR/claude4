@@ -210,7 +210,7 @@ function tableToCsv(header: string[], rows: string[][]): string {
 
 function CsvButton({ header, rows }: { header: string[]; rows: string[][] }) {
   return (
-    <button
+    <button title="Lädt die Tabelle als CSV-Datei herunter."
       type="button"
       className="small"
       style={{ marginBottom: 8 }}
@@ -435,10 +435,10 @@ function ChartCard({ d }: { d: Diagramm }) {
         <span className="actions">
           {d.einheit && <span className="mono-label">{d.einheit}</span>}
           {d.art === 'saeulen' && (
-            <button type="button" className="small" onClick={alsPng}>PNG</button>
+            <button title="Lädt das Diagramm als PNG-Bild herunter." type="button" className="small" onClick={alsPng}>PNG</button>
           )}
-          <button type="button" className="small" onClick={alsCsv}>CSV</button>
-          <button type="button" className="small" onClick={() => dialogRef.current?.showModal()}>
+          <button title="Lädt die Diagrammdaten als CSV-Datei herunter." type="button" className="small" onClick={alsCsv}>CSV</button>
+          <button title="Öffnet das Diagramm in der Großansicht mit Datentabelle." type="button" className="small" onClick={() => dialogRef.current?.showModal()}>
             Vergrößern
           </button>
         </span>
@@ -452,7 +452,7 @@ function ChartCard({ d }: { d: Diagramm }) {
           <strong style={{ flex: 1 }}>{d.titel}</strong>
           <div className="shrink actions">
             {d.art === 'saeulen' && (
-              <button
+              <button title="Lädt das Diagramm als PNG-Bild herunter."
                 type="button"
                 className="small"
                 onClick={() => {
@@ -463,8 +463,8 @@ function ChartCard({ d }: { d: Diagramm }) {
                 PNG
               </button>
             )}
-            <button type="button" className="small" onClick={alsCsv}>CSV</button>
-            <button type="button" className="small" onClick={() => dialogRef.current?.close()}>
+            <button title="Lädt die Diagrammdaten als CSV-Datei herunter." type="button" className="small" onClick={alsCsv}>CSV</button>
+            <button title="Schließt die Großansicht." type="button" className="small" onClick={() => dialogRef.current?.close()}>
               Schließen
             </button>
           </div>
@@ -644,7 +644,7 @@ function AktionCard({
               disabled={kiBusy || busy}
             />
             <div className="shrink">
-              <button
+              <button title="Lässt die KI den Vorschlag nach dieser Anweisung überarbeiten."
                 type="button"
                 className="small"
                 disabled={kiBusy || busy || !anweisung.trim()}
@@ -665,11 +665,11 @@ function AktionCard({
         {v.ergebnis === undefined ? (
           <div className="actions">
             {/* Violett: dieser Klick schreibt in die Daten — eine Entscheidung. */}
-            <button className="wichtig" type="button" disabled={busy} onClick={() => void ausfuehren()}>
+            <button title="Führt den Vorschlag aus; erst jetzt wird gespeichert." className="wichtig" type="button" disabled={busy} onClick={() => void ausfuehren()}>
               {busy && <span className="led" style={{ background: 'currentColor' }} />}
               Anlegen
             </button>
-            <button
+            <button title="Verwirft den Vorschlag; es wird nichts angelegt."
               type="button"
               disabled={busy}
               onClick={() => onEntscheidung(v.id, 'verworfen')}
@@ -815,11 +815,11 @@ function SammelCard({
 
         {offen.length > 0 ? (
           <div className="actions" style={{ marginTop: 8 }}>
-            <button className="wichtig" type="button" disabled={busy} onClick={() => void alleAusfuehren()}>
+            <button title="Führt alle offenen Vorschläge nacheinander aus und speichert sie." className="wichtig" type="button" disabled={busy} onClick={() => void alleAusfuehren()}>
               {busy && <span className="led" style={{ background: 'currentColor' }} />}
               Alle anlegen ({offen.length})
             </button>
-            <button
+            <button title="Verwirft alle offenen Vorschläge; es wird nichts angelegt."
               type="button"
               disabled={busy}
               onClick={() => offen.forEach((v) => onEntscheidung(v.id, 'verworfen'))}
@@ -1187,11 +1187,11 @@ export function KiChat({
 
           <div className="actions" style={{ justifyContent: 'center', marginTop: 4 }}>
             {stimme.aktiv ? (
-              <button className="wichtig" type="button" onClick={() => stimme.trennen(true)}>
+              <button title="Beendet die Sprachsitzung." className="wichtig" type="button" onClick={() => stimme.trennen(true)}>
                 Beenden
               </button>
             ) : (
-              <button
+              <button title="Startet die Sprachsitzung über das Mikrofon."
                 className="primary"
                 type="button"
                 onClick={() => void stimme.verbinden()}
@@ -1200,7 +1200,7 @@ export function KiChat({
                 {stimme.zustand === 'verbindet' ? 'Verbinde …' : 'Verbinden'}
               </button>
             )}
-            <button type="button" onClick={buddySchliessen}>
+            <button title="Wechselt zum Text-Chat; eine laufende Sprachsitzung wird beendet." type="button" onClick={buddySchliessen}>
               Zurück zum Chat
             </button>
           </div>
@@ -1230,7 +1230,7 @@ export function KiChat({
             </p>
             <div className="ki-beispiele">
               {(kontext === 'werkstatt' ? WERKSTATT_BEISPIELE : BEISPIELE).map((b) => (
-                <button key={b} type="button" className="small" onClick={() => void send(b)}>
+                <button title="Stellt diese Beispielfrage an die KI." key={b} type="button" className="small" onClick={() => void send(b)}>
                   {b}
                 </button>
               ))}
@@ -1337,14 +1337,14 @@ export function KiChat({
         {abbruch && !busy && (
           <div className="notice warn" style={{ marginBottom: 0 }}>
             Verbindung unterbrochen — die bisherige Antwort bleibt stehen.{' '}
-            <button type="button" className="small" onClick={wiederholen}>
+            <button title="Stellt die abgebrochene Frage noch einmal." type="button" className="small" onClick={wiederholen}>
               Erneut fragen
             </button>
           </div>
         )}
         {msgs.length > 0 && !busy && (
           <div className="actions" style={{ justifyContent: 'center', marginTop: 4 }}>
-            <button type="button" className="small" onClick={neuesGespraech}>
+            <button title="Leert den Verlauf und beginnt ein neues Gespräch." type="button" className="small" onClick={neuesGespraech}>
               Neues Gespräch
             </button>
           </div>
@@ -1387,7 +1387,7 @@ export function KiChat({
             <span className="led wichtig" style={{ marginRight: 6 }} />
             {gesammelt === 1 ? 'Ein Vorgang' : `${gesammelt} Vorgänge`} aus der Sprachsitzung
             notiert — <a href="/sprechen">prüfen &amp; buchen</a>
-            <button
+            <button title="Blendet den Hinweis auf die notierten Vorgänge aus."
               type="button"
               className="small"
               style={{ marginLeft: 8 }}

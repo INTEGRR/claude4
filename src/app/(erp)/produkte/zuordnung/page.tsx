@@ -32,7 +32,7 @@ export default async function ZuordnungPage({ searchParams }: { searchParams: Pr
     <>
       <span className="mono-label" style={{ marginLeft: 10 }}>{titel}</span>
       {([[null, 'alle'], ['ja', 'ja'], ['nein', 'nein']] as const).map(([w, label]) => (
-        <Link key={`${name}-${label}`} href={href({ [name]: w ?? undefined })} className="btn small" aria-current={wert === w ? 'true' : undefined}>
+        <Link title="Filtert die Liste danach, ob diese Angabe vorhanden ist." key={`${name}-${label}`} href={href({ [name]: w ?? undefined })} className="btn small" aria-current={wert === w ? 'true' : undefined}>
           {label}
         </Link>
       ))}
@@ -44,7 +44,7 @@ export default async function ZuordnungPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title="Zuordnungen"
         subtitle="Womit jeder Artikel verknüpft ist — Shopify, weitere Shop-Angebote, Odoo — und wo etwas fehlt"
-        actions={<Link className="btn" href="/produkte">Zur Produktliste</Link>}
+        actions={<Link title="Öffnet die Produktliste." className="btn" href="/produkte">Zur Produktliste</Link>}
       />
 
       <div className="notice info">
@@ -60,22 +60,22 @@ export default async function ZuordnungPage({ searchParams }: { searchParams: Pr
           <strong>{qty(zahlen.mit_odoo)}</strong> mit Odoo · {qty(zahlen.zweitangebote)} Zweitangebote
         </span>
         {zahlen.verkaufbar_ohne_shop > 0 && (
-          <Link className="btn small" href={`${PFAD}?shop=nein`}>
+          <Link title="Zeigt nur Artikel ohne Shopify-Verknüpfung." className="btn small" href={`${PFAD}?shop=nein`}>
             <Zustand ton="warn">{qty(zahlen.verkaufbar_ohne_shop)} verkaufbar ohne Shop-Verknüpfung</Zustand>
           </Link>
         )}
         {zahlen.ohne_sku > 0 && (
-          <Link className="btn small" href={`${PFAD}?sku=nein`}>
+          <Link title="Zeigt nur Artikel ohne Artikelnummer." className="btn small" href={`${PFAD}?sku=nein`}>
             <Zustand ton="warn">{qty(zahlen.ohne_sku)} ohne Artikelnummer</Zustand>
           </Link>
         )}
         {zahlen.ohne_alles > 0 && (
-          <Link className="btn small" href={`${PFAD}?shop=nein&odoo=nein`}>
+          <Link title="Zeigt nur Artikel ohne Shopify- und ohne Odoo-Verknüpfung." className="btn small" href={`${PFAD}?shop=nein&odoo=nein`}>
             <Zustand ton="warn">{qty(zahlen.ohne_alles)} mit Bestand oder in Stücklisten, aber ohne jede Verknüpfung</Zustand>
           </Link>
         )}
         {zahlen.klaerfaelle > 0 && (
-          <Link className="btn small" href="/integrationen">
+          <Link title="Öffnet den Ereignis-Monitor mit den Klärfällen der Shop-Positionen." className="btn small" href="/integrationen">
             <Zustand ton="warn">{qty(zahlen.klaerfaelle)} Shop-Positionen ohne Artikel (Klärfälle)</Zustand>
           </Link>
         )}
@@ -85,13 +85,13 @@ export default async function ZuordnungPage({ searchParams }: { searchParams: Pr
         <div className="actions" style={{ padding: 12, rowGap: 8 }}>
           <span className="mono-label">Shopify</span>
           {([[null, 'alle'], ['ja', 'ja'], ['nein', 'nein']] as const).map(([w, label]) => (
-            <Link key={`shop-${label}`} href={href({ shop: w ?? undefined })} className="btn small" aria-current={filter.shop === w ? 'true' : undefined}>
+            <Link title="Filtert die Liste danach, ob eine Shopify-Verknüpfung besteht." key={`shop-${label}`} href={href({ shop: w ?? undefined })} className="btn small" aria-current={filter.shop === w ? 'true' : undefined}>
               {label}
             </Link>
           ))}
           <Filter name="odoo" titel="Odoo" wert={filter.odoo} />
           <Filter name="sku" titel="Artikelnummer" wert={filter.sku} />
-          <Link href={href({ archiv: filter.archiv ? undefined : '1' })} className="btn small" aria-current={filter.archiv ? 'true' : undefined} style={{ marginLeft: 10 }}>
+          <Link title="Schaltet zwischen aktiven und archivierten Artikeln um." href={href({ archiv: filter.archiv ? undefined : '1' })} className="btn small" aria-current={filter.archiv ? 'true' : undefined} style={{ marginLeft: 10 }}>
             Archivierte
           </Link>
           <form className="actions" style={{ marginLeft: 'auto', gap: 6 }}>
@@ -108,7 +108,7 @@ export default async function ZuordnungPage({ searchParams }: { searchParams: Pr
               defaultValue={filter.q}
               style={{ width: 280 }}
             />
-            <button type="submit" className="small">Suchen</button>
+            <button title="Durchsucht die Liste nach dem eingegebenen Begriff." type="submit" className="small">Suchen</button>
           </form>
         </div>
 

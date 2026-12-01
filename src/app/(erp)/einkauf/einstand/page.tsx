@@ -74,7 +74,7 @@ export default async function EinstandPage() {
                     <td className="small">{v.grundlage}</td>
                     {darf && (
                       <td>
-                        <ActionButton className="small" action={einstandVorschlagUebernehmen.bind(null, v.art, v.schluessel)}>
+                        <ActionButton title="Übernimmt den aus Sendungen gelernten Wert als neuen Satz." className="small" action={einstandVorschlagUebernehmen.bind(null, v.art, v.schluessel)}>
                           Übernehmen
                         </ActionButton>
                       </td>
@@ -139,7 +139,7 @@ export default async function EinstandPage() {
                             <span>Notiz</span>
                             <input name="notiz" defaultValue={f.notiz ?? ''} />
                           </label>
-                          <button type="submit" className="small">
+                          <button title="Speichert Frachtsatz, Mindestbetrag und Notiz für diesen Modus." type="submit" className="small">
                             Speichern
                           </button>
                         </ActionForm>
@@ -179,7 +179,7 @@ export default async function EinstandPage() {
                     <td className="small">{z.bezeichnung ?? '—'}</td>
                     {darf && (
                       <td>
-                        <ActionButton action={zolltarifLoeschen.bind(null, z.hs_praefix)} className="small" confirm={`Zollsatz ${z.hs_praefix} entfernen?`}>
+                        <ActionButton title="Entfernt den Zollsatz für diesen HS-Präfix." action={zolltarifLoeschen.bind(null, z.hs_praefix)} className="small" confirm={`Zollsatz ${z.hs_praefix} entfernen?`}>
                           Entfernen
                         </ActionButton>
                       </td>
@@ -206,7 +206,7 @@ export default async function EinstandPage() {
                 <input name="bezeichnung" placeholder="z. B. Kunststoffwaren" />
               </label>
               <div className="shrink field">
-                <button type="submit" className="primary">
+                <button title="Speichert den Zollsatz — ein vorhandener Satz zum HS-Präfix wird ersetzt." type="submit" className="primary">
                   Speichern
                 </button>
               </div>

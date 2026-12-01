@@ -37,7 +37,7 @@ export function SprechVorschau() {
         <div className="tor erledigt">
           <div className="zeile">
             <span className="mono" style={{ color: '#FF5A1F' }}>In Prüftabelle aufgenommen</span>
-            <button type="button" className="taste geist" onClick={() => setAufgenommen(false)}>
+            <button title="Setzt die Vorschau auf die offene Bestätigung zurück." type="button" className="taste geist" onClick={() => setAufgenommen(false)}>
               Nochmal
             </button>
           </div>
@@ -53,10 +53,10 @@ export function SprechVorschau() {
           <div className="zeile">
             <span className="mono">Bestätigung erforderlich</span>
             <span style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="taste fuehrend" onClick={() => setAufgenommen(true)}>
+              <button title="Nimmt die Zählung in der Vorschau in die Prüftabelle auf." type="button" className="taste fuehrend" onClick={() => setAufgenommen(true)}>
                 Bestätigen
               </button>
-              <button type="button" className="taste geist" onClick={() => setAufgenommen(false)}>
+              <button title="Verwirft die Zählung in der Vorschau; nichts wird aufgenommen." type="button" className="taste geist" onClick={() => setAufgenommen(false)}>
                 Verwerfen
               </button>
             </span>

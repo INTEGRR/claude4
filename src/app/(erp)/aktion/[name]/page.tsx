@@ -38,7 +38,7 @@ export default async function AktionsSeite({
       <PageHeader
         title={eintrag.label}
         subtitle={eintrag.beschreibung}
-        actions={<Link className="btn" href="/">Zur Übersicht</Link>}
+        actions={<Link title="Öffnet die Übersicht." className="btn" href="/">Zur Übersicht</Link>}
       />
       <Card title="Angaben">
         <AdhocMaske angebot={angebot} kiVerfuegbar={kiConfigured()} />

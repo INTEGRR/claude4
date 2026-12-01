@@ -61,7 +61,7 @@ export function ShopifyProbeBox() {
 
   return (
     <aside className={`probe-box${offen ? ' offen' : ''}`} aria-label="Shopify-Probelauf">
-      <button type="button" className="probe-kopf" onClick={() => { setOffen(!offen); setNeu(0) }}>
+      <button title="Klappt die Liste des Probelaufs auf oder zu." type="button" className="probe-kopf" onClick={() => { setOffen(!offen); setNeu(0) }}>
         <span className="led warn" /> Shopify-Probelauf — würde senden
         {neu > 0 && !offen ? <span className="probe-neu">{neu}</span> : null}
         <span className="muted">{offen ? '▾' : '▸'}</span>
@@ -82,7 +82,7 @@ export function ShopifyProbeBox() {
               >
                 {laeuft ? 'rechnet …' : 'Jetzt neu berechnen'}
               </button>
-              <button
+              <button title="Blendet die bisherigen Einträge aus — gelöscht wird nichts."
                 type="button"
                 className="small"
                 onClick={() => { setGeleert(new Date().toISOString()); setEintraege([]); setNeu(0) }}

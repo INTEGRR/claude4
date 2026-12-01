@@ -97,7 +97,7 @@ export default async function ZeiterfassungPage({
         subtitle="Ausweis scannen meldet an — der zweite Scan meldet ab"
         actions={
           sieht('personal') ? (
-            <Link className="btn" href="/personal">Zum Personal</Link>
+            <Link title="Öffnet die Personalübersicht." className="btn" href="/personal">Zum Personal</Link>
           ) : null
         }
       />
@@ -129,7 +129,7 @@ export default async function ZeiterfassungPage({
               />
             </label>
             <div className="shrink">
-              <button className="primary" type="submit">Kommen / Gehen</button>
+              <button title="Stempelt den Mitarbeiter zum gescannten Ausweis ein oder aus." className="primary" type="submit">Kommen / Gehen</button>
             </div>
           </div>
         </ActionForm>
@@ -176,7 +176,7 @@ export default async function ZeiterfassungPage({
                             placeholder="Pause Min."
                             title="Pausenzeit in Minuten — wird von der Anwesenheit abgezogen"
                           />
-                          <button type="submit">Gehen</button>
+                          <button title="Meldet den Mitarbeiter ab; eine eingetragene Pause wird abgezogen." type="submit">Gehen</button>
                         </span>
                       </ActionForm>
                     </td>

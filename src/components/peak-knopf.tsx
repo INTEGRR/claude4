@@ -152,7 +152,7 @@ export function PeakKnopf({ zustand, satz, knopfText, check, checkZeit, starten,
       >
         <div className="ticket-panel-head">
           <span>Peak-Modus</span>
-          <button type="button" className="small" popoverTarget="peak-panel" popoverTargetAction="hide">
+          <button title="Schließt das Fenster." type="button" className="small" popoverTarget="peak-panel" popoverTargetAction="hide">
             Schließen
           </button>
         </div>
@@ -178,7 +178,7 @@ export function PeakKnopf({ zustand, satz, knopfText, check, checkZeit, starten,
             <p className="small muted" style={{ margin: '0 0 10px' }}>
               Ein Beginn in der Vergangenheit heißt: ab sofort. Höchstens 12 Stunden — das Fenster endet von selbst.
             </p>
-            <button className="primary" type="button" disabled={pending} onClick={() => einschalten(false)}>
+            <button title="Startet den Vorab-Check; ohne Rot wird der Peak eingeschaltet oder geplant." className="primary" type="button" disabled={pending} onClick={() => einschalten(false)}>
               {pending ? 'Check läuft …' : 'Check starten und einschalten'}
             </button>
             {rot && (
@@ -195,10 +195,10 @@ export function PeakKnopf({ zustand, satz, knopfText, check, checkZeit, starten,
           </>
         ) : (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" disabled={pending} onClick={() => lauf(pruefen)}>
+            <button title="Wiederholt den Vorab-Check, ohne das Zeitfenster zu ändern." type="button" disabled={pending} onClick={() => lauf(pruefen)}>
               {pending ? 'Läuft …' : 'Check wiederholen'}
             </button>
-            <button type="button" disabled={pending} onClick={() => lauf(beenden)}>
+            <button title="Beendet den laufenden Peak sofort oder verwirft den geplanten." type="button" disabled={pending} onClick={() => lauf(beenden)}>
               {zustand === 'aktiv' ? 'Peak beenden' : 'Planung verwerfen'}
             </button>
           </div>

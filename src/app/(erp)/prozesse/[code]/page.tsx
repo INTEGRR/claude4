@@ -100,7 +100,7 @@ export default async function ProzessDetailPage({
           <>
             {gezeigt.status === 'entwurf' && <span className="badge warn">Entwurf</span>}
             {gezeigt.status === 'entwurf' && admin && (
-              <ActionButton
+              <ActionButton title="Prüft den Entwurf, schaltet ihn aktiv und archiviert die bisher aktive Version."
                 action={versionAktivieren.bind(null, code, Number(gezeigt.version))}
                 confirm={`Version ${Number(gezeigt.version)} von „${prozess.name}" aktivieren? Der Entwurf wird validiert, die bisher aktive Version archiviert — ab dann führt diese Version die Abläufe.`}
               >
@@ -116,7 +116,7 @@ export default async function ProzessDetailPage({
               <span className="badge warn">ohne Fixture</span>
             )}
             {admin && prozess.code !== 'bug_ticket' && (
-              <ActionButton
+              <ActionButton title="Schaltet den Prozess ab oder wieder an — Belege und Historie bleiben lesbar."
                 action={prozessSchalten.bind(null, code, !prozess.aktiv)}
                 confirm={
                   prozess.aktiv
@@ -127,7 +127,7 @@ export default async function ProzessDetailPage({
                 {prozess.aktiv ? 'Prozess abschalten' : 'Prozess aktivieren'}
               </ActionButton>
             )}
-            <Link className="btn" href="/prozesse?reiter=ablaeufe">Alle Abläufe</Link>
+            <Link title="Öffnet die Übersicht aller Abläufe." className="btn" href="/prozesse?reiter=ablaeufe">Alle Abläufe</Link>
           </>
         }
       />
@@ -173,7 +173,7 @@ export default async function ProzessDetailPage({
                         <span className={`led ${s.abgeschaltet ? 'off' : 'ok'}`} />{' '}
                         <span className="small">{s.abgeschaltet ? 'abgeschaltet' : 'aktiv'}</span>
                         {admin && (
-                          <ActionButton
+                          <ActionButton title="Schaltet den optionalen Schritt ab oder wieder an — Nachfolger rücken nach."
                             className="small"
                             action={schrittSchalten.bind(null, code, s.code, Boolean(s.abgeschaltet))}
                           >
@@ -235,7 +235,7 @@ export default async function ProzessDetailPage({
                     <td className="small">{f.sichtbar_in.includes('liste') ? 'Spalte' : '—'}</td>
                     {feldPflege && (
                       <td>
-                        <ActionButton
+                        <ActionButton title="Entfernt das Feld — erfasste Werte bleiben an den Belegen stehen."
                           className="small"
                           action={feldLoeschen.bind(null, prozess.modell ?? '', code, f.name)}
                           confirm={`Feld „${f.label}" entfernen? Bereits erfasste Werte bleiben im zusatz der Belege stehen.`}
@@ -291,20 +291,20 @@ export default async function ProzessDetailPage({
               <div className="row" style={{ flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
                 <span className="muted small">Erscheint in:</span>
                 {maskenSchritte.map((s) => (
-                  <label key={s.code} className="small" style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}>
+                  <label title="Zeigt das Feld in diesem Schritt — ist keiner gewählt, in jedem." key={s.code} className="small" style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}>
                     <input type="checkbox" name="schritte" value={s.code} /> {s.name}
                   </label>
                 ))}
                 <span className="muted small">(keins gewählt = in jedem Schritt)</span>
               </div>
               <div className="row" style={{ flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
-                <label className="small" style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}>
+                <label title="Macht das Feld zum Pflichtfeld." className="small" style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}>
                   <input type="checkbox" name="pflicht" /> Pflichtfeld
                 </label>
-                <label className="small" style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}>
+                <label title="Zeigt das Feld zusätzlich als Spalte in der Liste." className="small" style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}>
                   <input type="checkbox" name="in_liste" /> Als Spalte in der Liste
                 </label>
-                <button className="primary small" type="submit">Feld speichern</button>
+                <button title="Legt das Feld an oder überschreibt das bestehende Feld gleichen Namens." className="primary small" type="submit">Feld speichern</button>
               </div>
             </ActionForm>
           </div>
@@ -357,7 +357,7 @@ export default async function ProzessDetailPage({
                     </td>
                     <td>
                       {v.status === 'entwurf' && admin && (
-                        <ActionButton
+                        <ActionButton title="Prüft den Entwurf, schaltet ihn aktiv und archiviert die bisher aktive Version."
                           className="small"
                           action={versionAktivieren.bind(null, code, Number(v.version))}
                           confirm={`Version ${Number(v.version)} aktivieren? Der Entwurf wird validiert, die bisher aktive Version archiviert.`}

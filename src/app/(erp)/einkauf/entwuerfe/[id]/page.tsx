@@ -138,7 +138,7 @@ export default async function EntwurfPage({ params }: { params: Promise<{ id: st
               title={e.status === 'gesendet' && e.thread_id ? 'Zum Gespräch' : undefined}
             />
             {bearbeitbar && (
-              <ActionButton action={entwurfVerwerfen.bind(null, id)} confirm="Entwurf verwerfen?" className="danger">
+              <ActionButton title="Verwirft den Entwurf — er wird nicht gesendet." action={entwurfVerwerfen.bind(null, id)} confirm="Entwurf verwerfen?" className="danger">
                 Verwerfen
               </ActionButton>
             )}
@@ -194,10 +194,10 @@ export default async function EntwurfPage({ params }: { params: Promise<{ id: st
             </div>
             {e.sprache !== 'de' && (
               <div className="actions" style={{ marginTop: 8 }}>
-                <button className="small" type="submit" name="_aktion" value="uebersetzen_ziel" disabled={!ki}>
+                <button title="Speichert und übersetzt den deutschen Text per KI in die Zielsprache." className="small" type="submit" name="_aktion" value="uebersetzen_ziel" disabled={!ki}>
                   Deutsch → {zielName} übersetzen
                 </button>
-                <button className="small" type="submit" name="_aktion" value="uebersetzen_de" disabled={!ki}>
+                <button title="Speichert und übersetzt den Text der Zielsprache per KI ins Deutsche." className="small" type="submit" name="_aktion" value="uebersetzen_de" disabled={!ki}>
                   {zielName} → Deutsch
                 </button>
                 {!ki && <span className="muted small">Übersetzen braucht die KI (ANTHROPIC_API_KEY).</span>}
@@ -215,7 +215,7 @@ export default async function EntwurfPage({ params }: { params: Promise<{ id: st
                 <ul className="entwurf-anhaenge">
                   {kandidaten.map((k) => (
                     <li key={k.id}>
-                      <label>
+                      <label title="Hängt diese Datei aus der Ablage an die Mail an.">
                         <input type="checkbox" name="anhang" value={k.id} defaultChecked={gewaehlt.has(k.id)} />{' '}
                         <span className="dok-name">{k.name}</span>{' '}
                         <span className="muted small">
@@ -239,12 +239,12 @@ export default async function EntwurfPage({ params }: { params: Promise<{ id: st
                 <input type="date" name="antwort_erwartet_bis" defaultValue={e.antwort_erwartet_bis ?? ''} />
               </label>
               <div className="field shrink">
-                <button className="small" type="submit" name="_aktion" value="speichern">
+                <button title="Speichert den Entwurf, ohne ihn zu senden." className="small" type="submit" name="_aktion" value="speichern">
                   Speichern
                 </button>
               </div>
               <div className="field shrink">
-                <button className="primary" type="submit" name="_aktion" value="senden">
+                <button title="Speichert, gibt frei und sendet die Mail über das Einkaufspostfach." className="primary" type="submit" name="_aktion" value="senden">
                   Senden
                 </button>
               </div>

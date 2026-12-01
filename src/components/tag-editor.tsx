@@ -59,7 +59,7 @@ export async function TagEditor({
           {available.length > 0 && (
             <div style={{ maxHeight: 180, overflowY: 'auto', marginBottom: 8 }}>
               {available.map((t) => (
-                <label key={t.id} style={{ display: 'block', padding: '2px 0' }}>
+                <label title="Ordnet dieses Tag zu — wirksam erst mit Speichern." key={t.id} style={{ display: 'block', padding: '2px 0' }}>
                   <input
                     type="checkbox"
                     name="tag_ids"
@@ -77,7 +77,7 @@ export async function TagEditor({
               <input name="new_tag" placeholder="Neues Tag…" />
             </label>
             <div className="shrink">
-              <button className="small" type="submit">Speichern</button>
+              <button title="Speichert die Tag-Auswahl und legt ein neu eingetragenes Tag an." className="small" type="submit">Speichern</button>
             </div>
           </div>
         </ActionForm>

@@ -130,7 +130,7 @@ export default async function ImportUebersicht({
       <PageHeader
         title="Shopify-Import"
         subtitle="Live-Blick in den Shop: durchsehen, filtern, gezielt oder gesammelt übernehmen"
-        actions={<Link className="btn" href="/integrationen">Zurück zum Monitor</Link>}
+        actions={<Link title="Öffnet den Ereignis-Monitor der Integrationen." className="btn" href="/integrationen">Zurück zum Monitor</Link>}
       />
 
       <Card title="Filter">
@@ -156,7 +156,7 @@ export default async function ImportUebersicht({
             <input type="search" name="q" defaultValue={text} placeholder="z. B. #1042 oder mustermann" />
           </label>
           <div className="shrink field">
-            <button className="primary" type="submit">Anzeigen</button>
+            <button title="Lädt die Bestellungen mit diesen Filtern live aus Shopify." className="primary" type="submit">Anzeigen</button>
           </div>
         </form>
         <div className="small muted" style={{ marginTop: 8 }}>
@@ -186,7 +186,7 @@ export default async function ImportUebersicht({
             fehlend > 0 ? (
               <ActionForm action={alleUebernehmen}>
                 <input type="hidden" name="q" value={anfrage} />
-                <button className="small primary" type="submit">
+                <button title="Übernimmt alle Bestellungen dieses Filters im Hintergrund ins ERP." className="small primary" type="submit">
                   Alle Treffer übernehmen
                 </button>
               </ActionForm>
@@ -245,7 +245,7 @@ export default async function ImportUebersicht({
                       </td>
                       <td className="num">
                         {!erp && (
-                          <ActionButton className="small" action={uebernehmen.bind(null, o.id)}>
+                          <ActionButton title="Übernimmt diese Bestellung aus Shopify als Auftrag ins ERP." className="small" action={uebernehmen.bind(null, o.id)}>
                             Übernehmen
                           </ActionButton>
                         )}

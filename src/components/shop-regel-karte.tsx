@@ -89,7 +89,7 @@ export async function ShopRegelKarte({
         <input type="hidden" name="variant_id" value={variantId} />
         <fieldset disabled={!darf} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 10 }}>
           {v.im_shop && (
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+            <label title="Bietet den Artikel im Shop nicht einzeln an; Tastaturen bleiben unberührt." style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
               <input type="hidden" name="nicht_einzeln_feld" value="1" />
               <input type="checkbox" name="nicht_einzeln" defaultChecked={v.nicht_einzeln} style={{ marginTop: 3 }} />
               <span>
@@ -101,7 +101,7 @@ export async function ShopRegelKarte({
               </span>
             </label>
           )}
-          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+          <label title="Zählt den Artikel für den Shop als 0 — auch in Tastaturen, die ihn brauchen." style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
             <input type="hidden" name="zurueckhalten_feld" value="1" />
             <input type="checkbox" name="zurueckhalten" defaultChecked={v.gesperrt} style={{ marginTop: 3 }} />
             <span>
@@ -154,7 +154,7 @@ export async function ShopRegelKarte({
           )}
           {darf && (
             <div className="actions">
-              <button type="submit" className="primary">Shop-Regeln speichern</button>
+              <button title="Speichert die Shop-Regeln — sie wirken sofort auf die Menge für den Shop." type="submit" className="primary">Shop-Regeln speichern</button>
               <Link className="small" href="/verkauf/shop-verfuegbarkeit?ansicht=artikel">Alle Teile und Artikel</Link>
             </div>
           )}

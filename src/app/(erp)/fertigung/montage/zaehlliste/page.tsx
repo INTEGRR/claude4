@@ -76,8 +76,8 @@ export default async function ZaehllistePage() {
       {/* Querformat nur für diese Seite — die übrigen Druckbelege bleiben hochkant. */}
       <style>{'@page { size: A4 landscape; margin: 10mm; }'}</style>
       <div className="print-actions no-print">
-        <PrintButton label="Drucken (Querformat)" />
-        <Link className="btn" href="/fertigung/montage">Zurück zur Montage-Übersicht</Link>
+        <PrintButton title="Öffnet den Druckdialog für die Zählliste im Querformat." label="Drucken (Querformat)" />
+        <Link title="Öffnet wieder die Montage-Übersicht." className="btn" href="/fertigung/montage">Zurück zur Montage-Übersicht</Link>
       </div>
       <div className="print-doc zaehl" style={{ '--felder': felder } as CSSProperties}>
         <header className="zaehl-kopf">

@@ -23,7 +23,7 @@ export default function NichtGefunden() {
           <header>Seite nicht gefunden</header>
           <div className="body">
             <p style={{ marginTop: 0 }}>Diese Adresse gibt es in KRNL nicht — vielleicht ein alter Link oder ein Tippfehler.</p>
-            <Link className="btn primary" href="/">Zur Übersicht</Link>
+            <Link title="Öffnet die Übersicht." className="btn primary" href="/">Zur Übersicht</Link>
           </div>
         </div>
       </div>

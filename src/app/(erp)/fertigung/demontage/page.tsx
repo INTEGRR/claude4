@@ -77,7 +77,7 @@ export default async function DemontagePage({ searchParams }: { searchParams: Pr
               <input type="number" name="qty" step="0.001" min="0.001" defaultValue={1} required />
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit">Anlegen</button>
+              <button title="Legt einen Demontageauftrag als Entwurf an, noch ohne Bestandsbuchung." className="primary" type="submit">Anlegen</button>
             </div>
           </div>
         </ActionForm>
@@ -137,14 +137,14 @@ export default async function DemontagePage({ searchParams }: { searchParams: Pr
                           <div className="actions" style={{ justifyContent: 'flex-end' }}>
                             {/* Neutral statt Primär: die Taste steht in jeder Zeile,
                                 der Akzent bleibt dem Formular oben vorbehalten. */}
-                            <ActionButton
+                            <ActionButton title="Bucht die Demontage: Erzeugnis aus dem Bestand, Komponenten zurück ins Lager."
                               className="small"
                               action={applyUnbuild.bind(null, o.id, false)}
                             >
                               Demontieren
                             </ActionButton>
                             {short && (
-                              <ActionButton
+                              <ActionButton title="Bucht die Demontage trotz fehlendem Bestand; der Bestand wird negativ."
                                 className="small danger"
                                 action={applyUnbuild.bind(null, o.id, true)}
                                 confirm="Der Bestand reicht nicht aus. Trotzdem demontieren? Das führt zu einem negativen Bestand."

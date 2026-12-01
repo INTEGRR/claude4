@@ -73,7 +73,7 @@ export async function MailThreadsKarte({
       title={`Mails & Nachrichten (${threads.length})`}
       tight
       actions={
-        <Link className="btn small" href="/einkauf/posteingang">
+        <Link title="Öffnet den Posteingang des Einkaufs." className="btn small" href="/einkauf/posteingang">
           Posteingang
         </Link>
       }
@@ -145,13 +145,13 @@ export async function MailThreadsKarte({
               </Auswahl>
             </label>
             {purchaseOrderId && (
-              <label className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <label title="Hängt das Bestell-PDF an den Mail-Entwurf an." className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <input type="checkbox" name="bestell_pdf" />
                 <span>Bestell-PDF anhängen</span>
               </label>
             )}
             <div className="field shrink">
-              <button className="small" type="submit">
+              <button title="Legt einen Mail-Entwurf an und öffnet ihn — gesendet wird noch nichts." className="small" type="submit">
                 Mail entwerfen
               </button>
             </div>
@@ -238,7 +238,7 @@ export async function WiedervorlagenKarte({
                   {w.zustaendig ? ` · ${w.zustaendig}` : ''}
                 </div>
               </div>
-              <ActionButton className="small" action={wiedervorlageErledigen.bind(null, w.id, pfad)}>
+              <ActionButton title="Hakt die Wiedervorlage als erledigt ab." className="small" action={wiedervorlageErledigen.bind(null, w.id, pfad)}>
                 Erledigt
               </ActionButton>
             </li>
@@ -269,7 +269,7 @@ export async function WiedervorlagenKarte({
             </Auswahl>
           </label>
           <div className="field shrink">
-            <button className="small" type="submit">
+            <button title="Legt die Wiedervorlage zum gewählten Termin an." className="small" type="submit">
               Vormerken
             </button>
           </div>

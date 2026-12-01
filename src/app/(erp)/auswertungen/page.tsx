@@ -274,10 +274,10 @@ export default async function AuswertungenPage({
               <input type="date" name="bis" defaultValue={bis} />
             </label>
             <div className="shrink field">
-              <button type="submit">Anwenden</button>
+              <button title="Zeigt die Auswertung für den gewählten Zeitraum." type="submit">Anwenden</button>
             </div>
             <div className="shrink field">
-              <Link className="btn" href="/auswertungen/kennzahlen">Zu den Kennzahlen</Link>
+              <Link title="Öffnet die Kennzahlen zu Deckungsbeitrag, Umschlag, Liefertreue und RMA." className="btn" href="/auswertungen/kennzahlen">Zu den Kennzahlen</Link>
             </div>
           </form>
         }

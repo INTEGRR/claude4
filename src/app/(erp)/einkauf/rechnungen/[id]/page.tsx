@@ -164,17 +164,17 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
                 <span className="mono-label">Geprüft</span>
               </span>
             )}
-            <ActionButton action={setBillChecked.bind(null, id, !bill.checked)}>
+            <ActionButton title="Setzt oder entfernt die Prüfmarkierung der Rechnung." action={setBillChecked.bind(null, id, !bill.checked)}>
               {bill.checked ? 'Prüfung aufheben' : 'Als geprüft markieren'}
             </ActionButton>
             {bill.state === 'draft' && (
-              <ActionButton className="primary" action={postBill.bind(null, id)}>Buchen</ActionButton>
+              <ActionButton title="Bucht die Rechnung — Rechnungsdaten sind danach nicht mehr änderbar." className="primary" action={postBill.bind(null, id)}>Buchen</ActionButton>
             )}
             {bill.state === 'posted' && (
-              <ActionButton className="primary" action={payBill.bind(null, id)}>Zahlung erfassen</ActionButton>
+              <ActionButton title="Erfasst die Zahlung des offenen Betrags — die Rechnung gilt als bezahlt." className="primary" action={payBill.bind(null, id)}>Zahlung erfassen</ActionButton>
             )}
             {(bill.state === 'draft' || bill.state === 'posted') && (
-              <ActionButton
+              <ActionButton title="Verwirft den Entwurf; eine gebuchte Rechnung bekommt eine Gutschrift."
                 className="danger"
                 action={cancelBill.bind(null, id)}
                 confirm={
@@ -216,7 +216,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
                 <input className="mono" name="payment_reference" defaultValue={bill.payment_reference ?? ''} />
               </label>
               <div className="shrink field">
-                <button type="submit">Speichern</button>
+                <button title="Speichert Datum, Rechnungsnummer, Zahlungsbedingung und Verwendungszweck." type="submit">Speichern</button>
               </div>
             </div>
           </ActionForm>
@@ -309,7 +309,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
                       <td className="mono" style={{ textAlign: 'right' }}>{money(z.betrag_eur)}</td>
                       <td style={{ textAlign: 'right' }}>
                         {!z.storniert && (
-                          <ActionButton className="small danger" action={zahlungStornieren.bind(null, z.id)}>
+                          <ActionButton title="Storniert die Zahlung — eine bezahlte Rechnung wird wieder offen." className="small danger" action={zahlungStornieren.bind(null, z.id)}>
                             Stornieren
                           </ActionButton>
                         )}
@@ -350,7 +350,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
                     </Auswahl>
                   </label>
                   <div className="shrink field">
-                    <button className="primary" type="submit">Zahlung erfassen</button>
+                    <button title="Erfasst die Zahlung — bei voller Deckung gilt die Rechnung als bezahlt." className="primary" type="submit">Zahlung erfassen</button>
                   </div>
                 </div>
               </ActionForm>

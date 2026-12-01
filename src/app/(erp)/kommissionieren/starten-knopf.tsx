@@ -38,7 +38,7 @@ export function StartenKnopf({
 
   return (
     <>
-      <button type="button" className={className} onClick={los} disabled={pending}>
+      <button title="Reserviert die Bestellung zum Sammeln und öffnet den Sammel-Bildschirm." type="button" className={className} onClick={los} disabled={pending}>
         {pending && <span className="led" style={{ background: 'currentColor' }} />}
         {children}
       </button>

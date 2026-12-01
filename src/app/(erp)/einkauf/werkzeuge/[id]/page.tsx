@@ -101,7 +101,7 @@ export default async function WerkzeugPage({ params }: { params: Promise<{ id: s
           </>
         }
         actions={
-          <Link className="btn" href="/einkauf/werkzeuge">
+          <Link title="Öffnet die Liste der Werkzeuge und Formen." className="btn" href="/einkauf/werkzeuge">
             Alle Werkzeuge
           </Link>
         }
@@ -163,7 +163,7 @@ export default async function WerkzeugPage({ params }: { params: Promise<{ id: s
                 <input name="notiz" placeholder="z. B. Los P00042 laut Lieferant" />
               </label>
               <div className="shrink field">
-                <button type="submit" className="small primary">Buchen</button>
+                <button title="Bucht die Schüsse auf den Zähler — eine negative Anzahl korrigiert." type="submit" className="small primary">Buchen</button>
               </div>
             </div>
           </ActionForm>
@@ -184,7 +184,7 @@ export default async function WerkzeugPage({ params }: { params: Promise<{ id: s
                 <input name="grund" placeholder="z. B. Kavität 2 beschädigt, in Reparatur" />
               </label>
               <div className="shrink field">
-                <button type="submit" className="small">Status setzen</button>
+                <button title="Setzt den Status des Werkzeugs — ausgemustert ist endgültig." type="submit" className="small">Status setzen</button>
               </div>
             </div>
             <p className="small muted" style={{ margin: '6px 0 0' }}>Ausgemustert ist endgültig.</p>
@@ -272,7 +272,7 @@ export default async function WerkzeugPage({ params }: { params: Promise<{ id: s
                 <span>Notiz</span>
                 <textarea name="notiz" rows={2} defaultValue={w.notiz ?? ''} />
               </label>
-              <button type="submit" className="small">Speichern</button>
+              <button title="Speichert die Stammdaten des Werkzeugs." type="submit" className="small">Speichern</button>
             </ActionForm>
           </details>
         </Card>

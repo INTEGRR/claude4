@@ -125,7 +125,7 @@ export function Kamera({ onCode, onSchliessen }: { onCode: (code: string) => voi
         <span className="mono-label">
           {fehler ? 'Kamera aus' : weg ? 'Kamera scannt — Barcode ins Bild halten' : 'Kamera startet…'}
         </span>
-        <button type="button" className="small" onClick={onSchliessen}>
+        <button title="Schließt das Kamerabild und beendet das Scannen per Kamera." type="button" className="small" onClick={onSchliessen}>
           Kamera schließen
         </button>
       </div>

@@ -108,7 +108,7 @@ export default async function KontoPage({
                   <input name="code" required inputMode="numeric" autoComplete="one-time-code" className="mono" />
                 </label>
                 <div className="shrink field">
-                  <button className="small" type="submit">Neue Codes erzeugen</button>
+                  <button title="Erzeugt zehn neue Backup-Codes; alle bisherigen werden sofort ungültig." className="small" type="submit">Neue Codes erzeugen</button>
                 </div>
               </div>
               <p className="small muted" style={{ margin: '4px 0 0' }}>
@@ -149,7 +149,7 @@ export default async function KontoPage({
                     <td className="small muted mono">{g.zuletzt_at ? dateTime(g.zuletzt_at) : '—'}</td>
                     <td className="small muted mono">{datum(g.laeuft_ab_at)}</td>
                     <td className="num">
-                      <ActionButton
+                      <ActionButton title="Entfernt das Gerät; die nächste Anmeldung dort verlangt wieder den Code."
                         className="small danger"
                         action={geraetWiderrufen.bind(null, g.id)}
                         confirm="Gerät entfernen? Die nächste Anmeldung dort verlangt wieder den Code."

@@ -157,7 +157,7 @@ export function ProzessVorschau({ start = 'v1.5' }: { start?: 'v1.4' | 'v1.5' })
 
       <div className="anzeige-fuss">
         <span className="mono">{v.meta}</span>
-        <button
+        <button title="Wechselt die Vorschau zwischen aktiver Version und Entwurf."
           type="button"
           className={`taste ${entwurf ? 'kern' : 'fuehrend'}`}
           onClick={() => setEntwurf((a) => !a)}

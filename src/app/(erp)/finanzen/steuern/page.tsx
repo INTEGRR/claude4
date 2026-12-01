@@ -64,7 +64,7 @@ export default async function SteuernSeite({
         title="Steuern"
         subtitle="Termine manuell erfassen — die USt-Zahllast wird aus den Belegen vorgeschlagen"
         actions={
-          <Link className="btn small" href="/aktion/finanzen.steuer_erfassen">
+          <Link title="Öffnet das Formular für einen neuen Steuertermin." className="btn small" href="/aktion/finanzen.steuer_erfassen">
             Steuertermin erfassen
           </Link>
         }
@@ -85,7 +85,7 @@ export default async function SteuernSeite({
               </div>
             </div>
             <div className="shrink">
-              <ActionButton
+              <ActionButton title="Übernimmt die geschätzte USt-Zahllast des Vormonats als Steuertermin."
                 className="wichtig"
                 action={ustVorschlagUebernehmen.bind(null, vormonat.monat)}
               >
@@ -140,7 +140,7 @@ export default async function SteuernSeite({
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       {!s.bezahlt_am && (
-                        <ActionButton className="small" action={steuerZahlen.bind(null, s.id)}>
+                        <ActionButton title="Bucht die Zahlung oder Erstattung dieses Termins ins Register." className="small" action={steuerZahlen.bind(null, s.id)}>
                           Beglichen
                         </ActionButton>
                       )}

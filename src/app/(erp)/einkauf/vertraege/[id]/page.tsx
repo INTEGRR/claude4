@@ -87,7 +87,7 @@ export default async function VertragPage({ params }: { params: Promise<{ id: st
           </>
         }
         actions={
-          <Link className="btn" href="/einkauf/vertraege">
+          <Link title="Öffnet die Liste der Lieferantenverträge." className="btn" href="/einkauf/vertraege">
             Alle Verträge
           </Link>
         }
@@ -155,7 +155,7 @@ export default async function VertragPage({ params }: { params: Promise<{ id: st
                 <input name="notiz" placeholder="z. B. per Mail an den Vertrieb gekündigt" />
               </label>
               <div className="shrink field">
-                <button type="submit" className="small">Status setzen</button>
+                <button title="Setzt den Vertrag auf gekündigt, beendet oder wieder aktiv." type="submit" className="small">Status setzen</button>
               </div>
             </div>
           </ActionForm>
@@ -217,7 +217,7 @@ export default async function VertragPage({ params }: { params: Promise<{ id: st
                 <span>Notiz</span>
                 <textarea name="notiz" rows={2} defaultValue={v.notiz ?? ''} />
               </label>
-              <button type="submit" className="small">Speichern</button>
+              <button title="Speichert den Vertrag — seine Preise übernehmen die neue Gültigkeit." type="submit" className="small">Speichern</button>
             </ActionForm>
           </details>
         )}
@@ -280,7 +280,7 @@ export default async function VertragPage({ params }: { params: Promise<{ id: st
                       <input name="lieferzeit_tage" inputMode="numeric" placeholder="30" />
                     </label>
                     <div className="shrink field">
-                      <button type="submit" className="small primary">Übernehmen</button>
+                      <button title="Erzeugt daraus Lieferantenpreise — ersetzt alle bisherigen aus diesem Vertrag." type="submit" className="small primary">Übernehmen</button>
                     </div>
                   </div>
                   <p className="small muted" style={{ margin: '6px 0 0' }}>

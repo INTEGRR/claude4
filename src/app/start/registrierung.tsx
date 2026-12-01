@@ -194,7 +194,7 @@ export function Registrierung() {
         <p className="fehler" role="alert" style={{ marginBottom: 12 }}>{fehler.gesamt}</p>
       )}
 
-      <button type="submit" className="taste fuehrend" disabled={status === 'sendet'}>
+      <button title="Sendet die Angaben ab; die Antwort kommt mit einem Terminvorschlag." type="submit" className="taste fuehrend" disabled={status === 'sendet'}>
         {status === 'sendet' ? 'SENDE …' : 'Registrierung absenden'}
       </button>
       <p className="hinweis" style={{ marginTop: 12 }}>

@@ -140,7 +140,7 @@ export default async function VertragSeite({ params }: { params: Promise<{ id: s
               <input name="notiz" maxLength={500} defaultValue={v.notiz ?? ''} />
             </label>
             <div className="field shrink">
-              <button className="primary" type="submit">Speichern</button>
+              <button title="Speichert die geänderten Vertragsdaten." className="primary" type="submit">Speichern</button>
             </div>
           </div>
         </ActionForm>
@@ -275,7 +275,7 @@ export default async function VertragSeite({ params }: { params: Promise<{ id: s
                   </Auswahl>
                 </label>
                 <div className="shrink field">
-                  <button className="small" type="submit">
+                  <button title="Erfasst die Zahlung des Vertragsbetrags im Register." className="small" type="submit">
                     {money(v.betrag, v.waehrung)} als bezahlt erfassen
                   </button>
                 </div>

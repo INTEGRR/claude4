@@ -100,7 +100,7 @@ export default async function EinkaufPage({
         title="Bestellungen"
         subtitle="Angebotsanfragen und Bestellungen bei Lieferanten"
         actions={<>
-            <Link className="btn" href="/einkauf/rechnungen">Rechnungen</Link>
+            <Link title="Öffnet die Liste der Lieferantenrechnungen." className="btn" href="/einkauf/rechnungen">Rechnungen</Link>
             <Schublade id="neu-bestellung" knopf="+ Neue Bestellung" titel="Neue Bestellung">
               <ActionForm action={createPurchaseOrder}>
                 <div className="row">
@@ -114,7 +114,7 @@ export default async function EinkaufPage({
                     </Auswahl>
                   </label>
                   <div className="shrink field">
-                    <button className="primary" type="submit">Anlegen</button>
+                    <button title="Legt die Bestellung als Entwurf an und öffnet sie." className="primary" type="submit">Anlegen</button>
                   </div>
                 </div>
               </ActionForm>
@@ -135,7 +135,7 @@ export default async function EinkaufPage({
             // orangen Fläche — die Primärtaste bleibt das einzige Orange.
             const aktiv = filter === f.key
             return (
-              <Link
+              <Link title="Zeigt nur die Bestellungen dieses Filters."
                 key={f.label}
                 href={f.key ? `/einkauf?filter=${f.key}` : '/einkauf'}
                 className="btn small"

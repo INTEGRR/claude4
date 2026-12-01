@@ -104,11 +104,11 @@ export default async function SchichtplanPage({
         subtitle={`Woche ab ${date(iso(start))} — ${hours(geplant)} verplant`}
         actions={
           <>
-            <Link className="btn" href={`/personal/schichtplan?woche=${iso(vorwoche)}`}>
+            <Link title="Zeigt den Schichtplan der Vorwoche." className="btn" href={`/personal/schichtplan?woche=${iso(vorwoche)}`}>
               ← Woche
             </Link>
-            <Link className="btn" href="/personal/schichtplan">Diese Woche</Link>
-            <Link className="btn" href={`/personal/schichtplan?woche=${iso(nachwoche)}`}>
+            <Link title="Zeigt den Schichtplan der laufenden Woche." className="btn" href="/personal/schichtplan">Diese Woche</Link>
+            <Link title="Zeigt den Schichtplan der Folgewoche." className="btn" href={`/personal/schichtplan?woche=${iso(nachwoche)}`}>
               Woche →
             </Link>
           </>
@@ -165,7 +165,7 @@ export default async function SchichtplanPage({
                                   <span className="muted small"> · {z.work_center}</span>
                                 )}
                                 <div>
-                                  <ActionButton
+                                  <ActionButton title="Entfernt diese geplante Schicht."
                                     className="small danger"
                                     action={deleteShift.bind(null, z.id)}
                                   >
@@ -223,7 +223,7 @@ export default async function SchichtplanPage({
               </Auswahl>
             </label>
             <div className="shrink">
-              <button className="primary" type="submit">Einplanen</button>
+              <button title="Plant die Schicht für den Mitarbeiter am gewählten Tag ein." className="primary" type="submit">Einplanen</button>
             </div>
           </div>
         </ActionForm>

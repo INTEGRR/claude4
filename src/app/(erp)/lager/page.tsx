@@ -94,8 +94,8 @@ export default async function LagerPage({
         actions={
           siehtBestand ? (
             <>
-              <Link className="btn" href="/lager/bestand">Bestand</Link>
-              <Link className="btn" href="/lager/inventur">Inventur</Link>
+              <Link title="Öffnet die Bestandsübersicht." className="btn" href="/lager/bestand">Bestand</Link>
+              <Link title="Öffnet die Inventur zum Erfassen und Buchen von Zählungen." className="btn" href="/lager/inventur">Inventur</Link>
             </>
           ) : undefined
         }
@@ -122,7 +122,7 @@ export default async function LagerPage({
           {KINDS.map((k) => {
             const aktiv = art === k.key
             return (
-              <Link
+              <Link title="Filtert die Transfers nach dieser Art."
                 key={k.label}
                 href={href({ art: k.key, offen: onlyOpen, auftrag })}
                 className="btn small"
@@ -133,7 +133,7 @@ export default async function LagerPage({
               </Link>
             )
           })}
-          <Link
+          <Link title="Schaltet den Filter auf überfällige offene Transfers ein oder aus."
             href={href({ art, offen: onlyOpen, auftrag, ueberfaellig: !nurUeberfaellig })}
             className="btn small"
             aria-current={nurUeberfaellig ? 'page' : undefined}
@@ -144,7 +144,7 @@ export default async function LagerPage({
           <span className="mono-label" style={{ marginLeft: 'auto' }}>
             <span className={onlyOpen ? 'led on' : 'led off'} /> {onlyOpen ? 'nur offene' : 'alle Zustände'}
           </span>
-          <Link href={href({ art, offen: !onlyOpen, auftrag })} className="btn small">
+          <Link title="Schaltet zwischen nur offenen und allen Transfers um." href={href({ art, offen: !onlyOpen, auftrag })} className="btn small">
             {onlyOpen ? 'Auch erledigte zeigen' : 'Nur offene zeigen'}
           </Link>
         </div>

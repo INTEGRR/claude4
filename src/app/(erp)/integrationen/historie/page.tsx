@@ -57,7 +57,7 @@ export default async function HistoriePage() {
       <PageHeader
         title="Historie aus Shopify"
         subtitle="Vergangene Bestellungen aus dem Shopify-Export übernehmen — für Verkaufszahlen und Auswertungen der Vorjahre"
-        actions={<Link className="btn" href="/integrationen">Zu den Integrationen</Link>}
+        actions={<Link title="Öffnet den Ereignis-Monitor der Integrationen." className="btn" href="/integrationen">Zu den Integrationen</Link>}
       />
 
       <div className="notice info">
@@ -116,7 +116,7 @@ export default async function HistoriePage() {
             )}
           </p>
           {stand.offen_netto > 0 && (
-            <ActionButton action={preiseNachziehen}>Preise netto nachziehen</ActionButton>
+            <ActionButton title="Holt bis zu 30 Aufträge neu aus Shopify und setzt Netto-Preise und Versand." action={preiseNachziehen}>Preise netto nachziehen</ActionButton>
           )}
         </Card>
       )}

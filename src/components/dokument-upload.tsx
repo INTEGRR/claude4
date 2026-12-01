@@ -110,7 +110,7 @@ export function DokumentUpload({ modell, recordId }: { modell: DokumentModell; r
       }}
     >
       <div className="actions" style={{ gap: 8 }}>
-        <button type="button" className="small" onClick={() => eingabe.current?.click()} disabled={aktiv}>
+        <button title="Öffnet die Dateiauswahl; die Dateien landen in Google Drive." type="button" className="small" onClick={() => eingabe.current?.click()} disabled={aktiv}>
           {aktiv && <span className="led" style={{ background: 'currentColor' }} />}
           Dateien hochladen
         </button>

@@ -116,7 +116,7 @@ export default async function RetourePage({
             {' '}· {r.quelle === 'shop' ? 'aus dem Portal im Shop' : 'intern angelegt'}
           </>
         }
-        actions={<Link className="btn" href="/versand/retouren">Alle Retouren</Link>}
+        actions={<Link title="Öffnet die Liste aller Retouren." className="btn" href="/versand/retouren">Alle Retouren</Link>}
       />
 
       <ProzessPanel prozessCode="retoure" recordId={id} rolle={user.rollen} befugnisse={user.befugnisse} sofortOffen={sofortOffen} art="retoure" />
@@ -208,7 +208,7 @@ export default async function RetourePage({
                 reserviert. B-Ware und Defekt landen auf WH/B-Ware — nur markiert, zählt nirgends.
               </p>
               <div className="shrink">
-                <button className="primary" type="submit">Prüfung buchen</button>
+                <button title="Bucht das Prüfergebnis: Verkaufsfähiges zurück ins Lager, Rest auf B-Ware." className="primary" type="submit">Prüfung buchen</button>
               </div>
             </div>
           </ActionForm>
@@ -273,7 +273,7 @@ export default async function RetourePage({
             </p>
           )}
           {r.status === 'genehmigt' && dhlConfigured() && (
-            <ActionButton action={retoureLabelSenden.bind(null, id)}>
+            <ActionButton title="Erzeugt ein DHL-Retourenlabel und sendet es dem Kunden per E-Mail." action={retoureLabelSenden.bind(null, id)}>
               {labels.length === 0 ? 'Retourenlabel senden' : 'Neues Retourenlabel senden'}
             </ActionButton>
           )}

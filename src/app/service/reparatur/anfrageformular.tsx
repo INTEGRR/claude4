@@ -229,7 +229,7 @@ export function Anfrageformular() {
         <p className="fehler" role="alert" style={{ marginBottom: 12 }}>{fehler.gesamt}</p>
       )}
 
-      <button type="submit" className="taste fuehrend" disabled={status === 'sendet'}>
+      <button title="Sendet die Reparaturanfrage ab; die Bestätigung kommt per E-Mail." type="submit" className="taste fuehrend" disabled={status === 'sendet'}>
         {status === 'sendet' ? 'SENDE …' : 'Reparaturanfrage absenden'}
       </button>
       <p className="hinweis" style={{ marginTop: 12 }}>

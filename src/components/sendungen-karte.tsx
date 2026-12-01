@@ -33,7 +33,7 @@ export async function SendungenKarte({ purchaseOrderId }: { purchaseOrderId: str
       title="Sendungen & Pflichtdokumente"
       tight
       actions={
-        <Link className="btn small" href="/einkauf/sendungen">
+        <Link title="Öffnet die Übersicht der Sendungen." className="btn small" href="/einkauf/sendungen">
           Sendungen
         </Link>
       }
@@ -72,7 +72,7 @@ export async function SendungenKarte({ purchaseOrderId }: { purchaseOrderId: str
             ))}
           </ul>
           {darf && (
-            <ActionButton className="small" action={pflichtdokumenteNachfragen.bind(null, 'purchase_order', purchaseOrderId)}>
+            <ActionButton title="Legt einen Mail-Entwurf zu fehlenden Dokumenten an — gesendet wird noch nichts." className="small" action={pflichtdokumenteNachfragen.bind(null, 'purchase_order', purchaseOrderId)}>
               Beim Lieferanten nachfragen
             </ActionButton>
           )}

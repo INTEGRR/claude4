@@ -83,7 +83,7 @@ export default async function BomListPage({
                   <input type="number" name="qty" step="0.001" min="0.001" defaultValue={1} required />
                 </label>
                 <div className="shrink field">
-                  <button className="primary" type="submit">Anlegen</button>
+                  <button title="Legt die Stückliste für das Produkt an und öffnet sie." className="primary" type="submit">Anlegen</button>
                 </div>
               </div>
             </ActionForm>
@@ -95,7 +95,7 @@ export default async function BomListPage({
       <Card tight>
         {inaktiv > 0 && (
           <div className="actions" style={{ padding: '10px 12px' }}>
-            <Link href={alle ? '/fertigung/stuecklisten' : '/fertigung/stuecklisten?inaktiv=1'} className="btn small">
+            <Link title="Blendet inaktive, abgelöste Stücklisten ein oder aus." href={alle ? '/fertigung/stuecklisten' : '/fertigung/stuecklisten?inaktiv=1'} className="btn small">
               <span className={alle ? 'led on' : 'led off'} />
               {alle ? 'Nur aktive zeigen' : `Auch ${qty(inaktiv)} inaktive (abgelöste) zeigen`}
             </Link>

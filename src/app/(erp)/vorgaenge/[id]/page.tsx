@@ -179,22 +179,22 @@ export default async function VorgangDetail({
               </span>
             )}
             {auftrag && (
-              <Link className="btn" href={`/verkauf/${auftrag.id}`}>
+              <Link title="Öffnet den Verkaufsauftrag zu diesem Vorgang." className="btn" href={`/verkauf/${auftrag.id}`}>
                 Auftrag {auftrag.number}
               </Link>
             )}
             {reparatur && (
-              <Link className="btn" href={`/reparatur/${reparatur.id}`}>
+              <Link title="Öffnet den Reparaturauftrag zu diesem Vorgang." className="btn" href={`/reparatur/${reparatur.id}`}>
                 Reparatur <span className="mono">{reparatur.number}</span>
                 {/* Der Stand der Reparatur gleich mit — ein Klick führt hin. */}
                 {' '}
                 <span className="muted small">· {LABELS.repair[reparatur.state as keyof typeof LABELS.repair] ?? reparatur.state}</span>
               </Link>
             )}
-            <Link className="btn" href={`/vorgaenge/prozess/${v.prozess_code}`}>
+            <Link title="Öffnet die Liste aller Vorgänge dieses Ablaufs." className="btn" href={`/vorgaenge/prozess/${v.prozess_code}`}>
               Alle „{v.prozess_name}"
             </Link>
-            <Link className="btn" href="/vorgaenge">Alle Vorgänge</Link>
+            <Link title="Öffnet die Liste aller Vorgänge." className="btn" href="/vorgaenge">Alle Vorgänge</Link>
           </>
         }
       />
@@ -246,7 +246,7 @@ export default async function VorgangDetail({
             </div>
           )}
           <div className="actions" style={{ marginTop: 10 }}>
-            <button className="primary small" type="submit">Speichern</button>
+            <button title="Speichert Titel, Kunde und Felder; der Ablauf bleibt, wo er ist." className="primary small" type="submit">Speichern</button>
             <span className="muted small">
               Änderungen hier bewegen den Ablauf nicht — sie pflegen seine Daten.
             </span>

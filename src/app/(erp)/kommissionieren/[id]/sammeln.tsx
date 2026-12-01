@@ -395,7 +395,7 @@ export function Sammeln({
         <div className={`scanner-feedback ${meldung.ton}`} role="status">
           <span style={{ flex: 1 }}>{meldung.text}</span>
           {meldung.aktion && (
-            <button type="button" className="small" onClick={meldung.aktion.ausfuehren}>
+            <button title="Nimmt die Fehlt-Markierung zurück und zeigt den Artikel wieder an." type="button" className="small" onClick={meldung.aktion.ausfuehren}>
               {meldung.aktion.label}
             </button>
           )}
@@ -460,7 +460,7 @@ export function Sammeln({
           {positionen
             .filter((p) => fehlt.has(p.variantId))
             .map((p) => (
-              <button
+              <button title="Hebt die Fehlt-Markierung auf und zeigt den Artikel wieder zum Sammeln."
                 key={p.variantId}
                 type="button"
                 className="kommi-breit"
@@ -469,7 +469,7 @@ export function Sammeln({
                 {p.name}: doch da — weiter sammeln
               </button>
             ))}
-          <button type="button" className="primary big" onClick={() => setPhase('abschluss')}>
+          <button title="Wechselt zum Abschluss mit der Übersicht aller Positionen." type="button" className="primary big" onClick={() => setPhase('abschluss')}>
             Weiter zum Abschluss
           </button>
         </div>
@@ -482,7 +482,7 @@ export function Sammeln({
             const voll = ist >= p.soll
             return (
               <li key={p.variantId} className={voll ? 'complete' : fehlt.has(p.variantId) ? 'fehlt' : ''}>
-                <button
+                <button title="Zeigt diesen Artikel als Karte zum Sammeln."
                   type="button"
                   className="kommi-uebersicht-knopf"
                   onClick={() => {
@@ -522,7 +522,7 @@ export function Sammeln({
                     </div>
                   ) : (
                     // Offene Zeile antippen = zurück zu diesem Artikel.
-                    <button
+                    <button title="Springt zurück zu diesem Artikel, um ihn weiter zu sammeln."
                       type="button"
                       className="kommi-uebersicht-knopf"
                       disabled={phase === 'sendet'}
@@ -539,7 +539,7 @@ export function Sammeln({
             })}
           </ul>
           {abgleich.vollstaendig ? (
-            <button
+            <button title="Meldet die Lieferung als gesammelt; sie bleibt versandbereit für den Packtisch."
               type="button"
               className="primary big kommi-breit"
               disabled={phase === 'sendet'}
@@ -559,7 +559,7 @@ export function Sammeln({
                   placeholder="z. B. Fach leer, Nachlieferung abwarten"
                 />
               </label>
-              <button
+              <button title="Speichert den Teilstand mit Vermerk; die Bestellung bleibt im Vorrat."
                 type="button"
                 className="big kommi-breit"
                 disabled={phase === 'sendet'}
@@ -569,7 +569,7 @@ export function Sammeln({
               </button>
             </>
           )}
-          <button
+          <button title="Wechselt zurück zum Sammeln und hebt alle Fehlt-Markierungen auf."
             type="button"
             className="small"
             disabled={phase === 'sendet'}
@@ -591,7 +591,7 @@ export function Sammeln({
               ? 'Ware zum Packtisch bringen — dort wird jeder Artikel noch einmal gescannt.'
               : 'Die Bestellung bleibt im Vorrat; der Fehlbestand steht im Verlauf der Lieferung.'}
           </p>
-          <Link className="btn primary big" href="/kommissionieren">
+          <Link title="Öffnet den Arbeitsvorrat für die nächste Bestellung." className="btn primary big" href="/kommissionieren">
             Nächste Bestellung
           </Link>
         </div>
@@ -599,10 +599,10 @@ export function Sammeln({
 
       {phase === 'sammeln' && (
         <footer className="kommi-fuss">
-          <button type="button" onClick={() => setKamera((k) => !k)}>
+          <button title="Schaltet die Kamera als Barcode-Scanner ein oder aus." type="button" onClick={() => setKamera((k) => !k)}>
             {kamera ? 'Kamera aus' : 'Kamera'}
           </button>
-          <button type="button" onClick={() => setListe((l) => !l)}>
+          <button title="Wechselt zwischen geführter Karte und Übersicht aller Artikel." type="button" onClick={() => setListe((l) => !l)}>
             {liste ? 'Geführt' : 'Übersicht'}
           </button>
           <form
@@ -623,14 +623,14 @@ export function Sammeln({
               autoComplete="off"
               autoCapitalize="characters"
             />
-            <button type="submit" className="small">
+            <button title="Wertet die eingetippte SKU oder den Barcode wie einen Scan aus." type="submit" className="small">
               OK
             </button>
           </form>
-          <button type="button" onClick={() => setPhase('abschluss')}>
+          <button title="Wechselt zum Abschluss, um die Sammlung zu melden." type="button" onClick={() => setPhase('abschluss')}>
             Abschließen
           </button>
-          <button type="button" className="small" onClick={() => void zettel()}>
+          <button title="Druckt den Packzettel der Lieferung; ohne Drucker öffnet er im Browser." type="button" className="small" onClick={() => void zettel()}>
             Packzettel drucken
           </button>
         </footer>
@@ -690,24 +690,24 @@ function SammelKarte({
       <div className="kommi-karte-knoepfe">
         {/* Daumen-Knöpfe zuerst: bestätigen oben, korrigieren darunter. */}
         {perKnopf && (
-          <button type="button" className="primary" onClick={onPlus} disabled={voll}>
+          <button title="Zählt ein Stück per Knopf statt per Scan als gesammelt." type="button" className="primary" onClick={onPlus} disabled={voll}>
             {manuell ? '+1' : '+1 ohne Scan'}
           </button>
         )}
         {perKnopf && rest > 1 && (
-          <button type="button" className="primary" onClick={onAlle}>
+          <button title="Zählt alle noch offenen Stück dieses Artikels ohne Scan als gesammelt." type="button" className="primary" onClick={onAlle}>
             Alle {rest}
           </button>
         )}
-        <button type="button" onClick={onMinus} disabled={ist === 0} aria-label="eins weniger">
+        <button title="Zieht ein gesammeltes Stück wieder ab." type="button" onClick={onMinus} disabled={ist === 0} aria-label="eins weniger">
           −1
         </button>
         {fehltMarkiert ? (
-          <button type="button" onClick={onDochDa}>
+          <button title="Hebt die Fehlt-Markierung dieses Artikels wieder auf." type="button" onClick={onDochDa}>
             Doch da
           </button>
         ) : (
-          <button type="button" onClick={onFehlt} disabled={voll}>
+          <button title="Markiert den Artikel als fehlend und geht zum nächsten offenen weiter." type="button" onClick={onFehlt} disabled={voll}>
             Fehlt
           </button>
         )}

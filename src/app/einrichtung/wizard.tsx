@@ -361,7 +361,7 @@ export function Wizard({
         const erledigt = typeof schritt === 'number' && s.n < schritt
         const gesperrt = s.n >= 4 && !entwurf
         return (
-          <button
+          <button title="Springt zu diesem Schritt der Einrichtung."
             key={s.n}
             type="button"
             className={`rail-eintrag${aktiv ? ' aktiv' : ''}${erledigt ? ' erledigt' : ''}`}
@@ -444,7 +444,7 @@ export function Wizard({
                 Stückliste, Betriebshistorie und Finanzen — zum Ausprobieren und
                 für den Rundgang.
               </p>
-              <button type="button" className="taste" disabled={busy !== null} onClick={() => void demoWeg()}>
+              <button title="Spielt Beispieldaten ein, schließt die Einrichtung ab und öffnet das System." type="button" className="taste" disabled={busy !== null} onClick={() => void demoWeg()}>
                 {busy === 'demo' ? 'Spielt Beispieldaten ein … (dauert etwas)' : 'Demo-Modus starten'}
               </button>
             </div>
@@ -454,7 +454,7 @@ export function Wizard({
                 Fünf Schritte mit euren echten Daten: Firma, Team, euer Ablauf im
                 Gespräch, Diagramm abnehmen, Version schalten.
               </p>
-              <button type="button" className="taste fuehrend" onClick={() => setSchritt(1)}>
+              <button title="Startet die geführte Einrichtung in fünf Schritten." type="button" className="taste fuehrend" onClick={() => setSchritt(1)}>
                 Einrichtung starten →
               </button>
             </div>
@@ -533,7 +533,7 @@ export function Wizard({
                           <input id="f-phone" name="phone" defaultValue={firma.phone ?? ''} />
                         </div>
                       </div>
-                      <button type="submit" className="taste" disabled={busy !== null}>
+                      <button title="Speichert die Firmendaten — sie stehen auf Belegen, Labels und in Mails." type="submit" className="taste" disabled={busy !== null}>
                         {busy === 'firma' ? 'Speichert …' : 'Firmendaten speichern'}
                       </button>
                     </form>
@@ -549,7 +549,7 @@ export function Wizard({
                         <div key={p.code} style={{ marginBottom: 12 }}>
                           <strong>{p.name}</strong>
                           <p className="feldhinweis" style={{ margin: '2px 0 6px' }}>{p.beschreibung}</p>
-                          <button
+                          <button title="Aktiviert genau die Prozesse dieses Pakets und schaltet alle anderen ab."
                             type="button"
                             className="taste kern"
                             disabled={busy !== null}
@@ -639,7 +639,7 @@ export function Wizard({
                       <div className="feld"><label htmlFor="t-pw">Startpasswort (min. 8)</label>
                         <input id="t-pw" name="password" type="password" required minLength={8} /></div>
                     </div>
-                    <button type="submit" className="taste fuehrend" disabled={busy !== null}>
+                    <button title="Legt das Benutzerkonto mit Rolle und Startpasswort an." type="submit" className="taste fuehrend" disabled={busy !== null}>
                       {busy === 'nutzer' ? 'Legt an …' : 'Hinzufügen'}
                     </button>
                   </form>
@@ -664,7 +664,7 @@ export function Wizard({
                     <label htmlFor="pw-neu">Neues Passwort (min. 8 Zeichen)</label>
                     <input id="pw-neu" name="password" type="password" required minLength={8} />
                   </div>
-                  <button type="submit" className="taste" disabled={busy !== null}>
+                  <button title="Setzt das neue Passwort und beendet alle Sitzungen des Kontos." type="submit" className="taste" disabled={busy !== null}>
                     {busy === 'passwort' ? 'Speichert …' : 'Passwort setzen'}
                   </button>
                 </form>
@@ -717,7 +717,7 @@ export function Wizard({
                         </div>
                         <div className="tastenreihe">
                           {entwurf && entwurf.version !== versionVorher ? (
-                            <button
+                            <button title="Wechselt zu Schritt 4 und zeigt das gezeichnete Diagramm."
                               type="button"
                               className="taste fuehrend"
                               onClick={() => {
@@ -750,7 +750,7 @@ export function Wizard({
                             {chips.length > 0 && (
                               <div className="tastenreihe" style={{ marginTop: 4 }}>
                                 {chips.map((c) => (
-                                  <button
+                                  <button title="Sendet diese Kurzantwort als Antwort auf die Frage."
                                     key={c}
                                     type="button"
                                     className="taste chip"
@@ -777,7 +777,7 @@ export function Wizard({
                               />
                             </div>
                             <div className="tastenreihe">
-                              <button
+                              <button title="Sendet die Antwort — der Assistent fragt weiter oder zeichnet den Entwurf."
                                 type="button"
                                 className="taste fuehrend"
                                 disabled={busy !== null || !eingabe.trim()}
@@ -791,7 +791,7 @@ export function Wizard({
                                 }
                               />
                               {!korrektur && runden.length >= 3 && (
-                                <button
+                                <button title="Beendet das Interview und lässt den Entwurf aus den Antworten zeichnen."
                                   type="button"
                                   className="taste"
                                   disabled={busy !== null}
@@ -854,7 +854,7 @@ export function Wizard({
                           {s.name}
                           <span className="unterzeile">{ART_TEXT[s.art] ?? s.art}</span>
                         </span>
-                        <button
+                        <button title="Markiert den Schritt als falsch oder löst die Markierung wieder."
                           type="button"
                           className="taste"
                           onClick={() =>
@@ -896,7 +896,7 @@ export function Wizard({
                   </div>
                   <div className="tastenreihe">
                     {markiert.length === 0 ? (
-                      <button
+                      <button title="Protokolliert die Abnahme dieser Version — geschaltet wird damit noch nichts."
                         type="button"
                         className="taste fuehrend"
                         disabled={busy !== null}
@@ -914,7 +914,7 @@ export function Wizard({
                         {busy === 'abnahme' ? 'Protokolliert …' : 'Abnahme erteilen'}
                       </button>
                     ) : (
-                      <button
+                      <button title="Öffnet das Gespräch, um die markierten Schritte zu korrigieren."
                         type="button"
                         className="taste kern"
                         disabled={busy !== null || !kiBereit}
@@ -926,7 +926,7 @@ export function Wizard({
                     {/* Ergänzen geht auch OHNE Markierung — der häufigste Fall
                         sind fehlende Felder, nicht falsche Schritte. */}
                     {markiert.length === 0 && (
-                      <button
+                      <button title="Öffnet das Gespräch, um den Entwurf zu ergänzen, etwa um Felder."
                         type="button"
                         className="taste"
                         disabled={busy !== null || !kiBereit}
@@ -936,7 +936,7 @@ export function Wizard({
                       </button>
                     )}
                     {markiert.length > 0 && (
-                      <button type="button" className="taste" onClick={() => setMarkiert([])}>
+                      <button title="Löst alle Markierungen an den Schritten." type="button" className="taste" onClick={() => setMarkiert([])}>
                         Markierungen zurücksetzen
                       </button>
                     )}
@@ -955,7 +955,7 @@ export function Wizard({
                       Ablauf später in der Prozess-Werkstatt aufnehmen — im Gespräch
                       oder als Sprach-Interview.
                     </p>
-                    <button
+                    <button title="Schließt die Einrichtung ab und öffnet das System."
                       type="button"
                       className="taste fuehrend"
                       disabled={busy !== null}
@@ -985,7 +985,7 @@ export function Wizard({
                       </div>
                     </div>
                     <div className="tastenreihe">
-                      <button
+                      <button title="Schließt die Einrichtung ab und öffnet das System."
                         type="button"
                         className="taste fuehrend"
                         disabled={busy !== null}
@@ -1039,7 +1039,7 @@ export function Wizard({
                       </div>
                     </div>
                     <div className="tastenreihe">
-                      <button
+                      <button title="Prüft die Version und schaltet sie aktiv — ab dann führt sie die Abläufe."
                         type="button"
                         className="taste fuehrend"
                         disabled={busy !== null}
@@ -1053,7 +1053,7 @@ export function Wizard({
                       >
                         {busy === 'schalten' ? 'Schaltet …' : 'Version schalten'}
                       </button>
-                      <button
+                      <button title="Schließt die Einrichtung ab, ohne die Version zu schalten."
                         type="button"
                         className="taste"
                         disabled={busy !== null}
@@ -1067,7 +1067,7 @@ export function Wizard({
 
             {!geschaltet && (
               <div className="fussnav">
-                <button
+                <button title="Geht einen Schritt zurück."
                   type="button"
                   className="taste"
                   disabled={schritt === 1}
@@ -1082,7 +1082,7 @@ export function Wizard({
                       ? 'Markiert, was nicht stimmt — sonst gebt ihr frei.'
                       : 'Alles hier lässt sich später ändern.'}
                 </span>
-                <button
+                <button title="Geht zum nächsten Schritt."
                   type="button"
                   className="taste fuehrend"
                   disabled={(schritt as number) >= 5 || ((schritt as number) >= 3 && !entwurf)}

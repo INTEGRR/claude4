@@ -42,8 +42,8 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         subtitle="Rechnungen entstehen aus der Bestellung"
         actions={
           <>
-            <Link className="btn" href="/einkauf/datev">DATEV-Vorbereitung</Link>
-            <Link className="btn" href="/einkauf">Bestellungen</Link>
+            <Link title="Öffnet die DATEV-Vorbereitung — zeigt, wo die Rechnungsdatei noch fehlt." className="btn" href="/einkauf/datev">DATEV-Vorbereitung</Link>
+            <Link title="Öffnet die Liste der Bestellungen." className="btn" href="/einkauf">Bestellungen</Link>
           </>
         }
       />

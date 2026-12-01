@@ -54,7 +54,7 @@ export default async function AssistentPage({
         subtitle={prozess.beschreibung ?? 'Assistent'}
         actions={
           canWrite(user.rollen, prozess.bereich) ? (
-            <ActionButton className="primary" action={instanzStarten.bind(null, code)}>
+            <ActionButton title="Startet einen neuen Lauf des Assistenten und öffnet ihn." className="primary" action={instanzStarten.bind(null, code)}>
               Assistent starten
             </ActionButton>
           ) : undefined

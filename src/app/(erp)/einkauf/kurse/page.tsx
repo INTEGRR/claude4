@@ -44,7 +44,7 @@ export default async function KursePage({ searchParams }: { searchParams: Promis
       <PageHeader
         title="Wechselkurse"
         subtitle="1 Einheit Fremdwährung = x Euro. Beim Bestätigen einer Bestellung wird der Kurs eingefroren. Die EZB-Kurse kommen täglich von selbst (0097); von Hand erfasste bleiben stehen."
-        actions={<ActionButton action={ezbKurseHolen}>EZB-Kurse holen</ActionButton>}
+        actions={<ActionButton title="Holt die aktuellen EZB-Referenzkurse — von Hand erfasste bleiben stehen." action={ezbKurseHolen}>EZB-Kurse holen</ActionButton>}
       />
 
       <div className="grid-3" style={{ marginBottom: 16 }}>
@@ -99,7 +99,7 @@ export default async function KursePage({ searchParams }: { searchParams: Promis
               <input type="date" name="valid_from" defaultValue={isoDatum(new Date())} required />
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit">Speichern</button>
+              <button title="Speichert den Kurs von Hand — gültig ab dem angegebenen Datum." className="primary" type="submit">Speichern</button>
             </div>
           </div>
         </ActionForm>

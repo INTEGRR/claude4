@@ -223,14 +223,14 @@ export default async function BeschaffungPage({
                               }))}
                           />
                           <div className="shrink">
-                            <button className="small primary" type="submit">
+                            <button title="Legt die Menge als Bestellentwurf oder bestätigten Fertigungsauftrag an." className="small primary" type="submit">
                               {v.route === 'manufacture' ? 'Fertigungsauftrag' : 'Bestellen'}
                             </button>
                           </div>
                         </div>
                       </ActionForm>
                       <div className="actions" style={{ marginTop: 6, justifyContent: 'flex-end' }}>
-                        <ActionButton
+                        <ActionButton title="Blendet den Vorschlag für 7 Tage aus."
                           className="small"
                           action={snoozeOrderpoint.bind(null, v.orderpoint_id, 7)}
                         >
@@ -287,11 +287,11 @@ export default async function BeschaffungPage({
                     <td className="num">
                       <div className="actions" style={{ justifyContent: 'flex-end' }}>
                         {r.snoozed_until && r.snoozed_until >= isoDatum(new Date()) && (
-                          <ActionButton className="small" action={wakeOrderpoint.bind(null, r.id)}>
+                          <ActionButton title="Beendet das Schlummern; die Regel erzeugt wieder Vorschläge." className="small" action={wakeOrderpoint.bind(null, r.id)}>
                             Aufwecken
                           </ActionButton>
                         )}
-                        <ActionButton
+                        <ActionButton title="Löscht die Meldebestand-Regel endgültig."
                           className="small danger"
                           action={deleteOrderpoint.bind(null, r.id)}
                           confirm="Meldebestand-Regel löschen?"
@@ -339,7 +339,7 @@ export default async function BeschaffungPage({
                 </Auswahl>
               </label>
               <div className="shrink field">
-                <button className="primary" type="submit">Regel anlegen</button>
+                <button title="Legt eine Meldebestand-Regel für das Produkt an." className="primary" type="submit">Regel anlegen</button>
               </div>
             </div>
           </ActionForm>

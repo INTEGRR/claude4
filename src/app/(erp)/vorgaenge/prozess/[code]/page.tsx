@@ -111,8 +111,8 @@ export default async function ProzessListe({
         subtitle={prozess.beschreibung ?? 'Laufzeit-Prozess — Maske und Liste kommen aus der Definition'}
         actions={
           <>
-            <Link className="btn" href={`/prozesse/${prozess.code}`}>Ablauf ansehen</Link>
-            <Link className="btn" href="/vorgaenge">Alle Vorgänge</Link>
+            <Link title="Öffnet das Ablaufdiagramm dieses Prozesses." className="btn" href={`/prozesse/${prozess.code}`}>Ablauf ansehen</Link>
+            <Link title="Öffnet die Liste aller Vorgänge." className="btn" href="/vorgaenge">Alle Vorgänge</Link>
           </>
         }
       />
@@ -130,14 +130,14 @@ export default async function ProzessListe({
 
       {zustaende.length > 0 && (
         <div className="actions" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
-          <Link
+          <Link title="Zeigt alle Vorgänge dieses Ablaufs."
             className={`btn ${zustand ? '' : 'primary'}`}
             href={`/vorgaenge/prozess/${prozess.code}`}
           >
             Alle ({gesamt})
           </Link>
           {zustaende.map((z) => (
-            <Link
+            <Link title="Zeigt nur Vorgänge in diesem Zustand."
               key={z.zustand}
               className={`btn ${zustand === z.zustand ? 'primary' : ''}`}
               href={`/vorgaenge/prozess/${prozess.code}?zustand=${encodeURIComponent(z.zustand)}`}

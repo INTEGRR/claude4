@@ -43,10 +43,10 @@ export default async function NutzungPage({
         href="/einstellungen/nutzung"
         actions={
           <>
-            <Link className={`btn ${monate === 6 ? 'primary' : ''}`} href="/einstellungen/nutzung">
+            <Link title="Zeigt den Nutzungsbericht der letzten 6 Monate." className={`btn ${monate === 6 ? 'primary' : ''}`} href="/einstellungen/nutzung">
               6 Monate
             </Link>
-            <Link
+            <Link title="Zeigt den Nutzungsbericht der letzten 12 Monate."
               className={`btn ${monate === 12 ? 'primary' : ''}`}
               href="/einstellungen/nutzung?monate=12"
             >

@@ -78,7 +78,7 @@ export default async function InventurPage({
               <input type="number" name="counted_qty" step="0.001" min="0" required />
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit">Erfassen</button>
+              <button title="Erfasst die Zählung; der Bestand ändert sich erst beim Buchen." className="primary" type="submit">Erfassen</button>
             </div>
           </div>
         </ActionForm>
@@ -139,10 +139,10 @@ export default async function InventurPage({
                               <span className="mono">{qty(c.current_qty)}</span>
                             </span>
                           )}
-                          <ActionButton className="small primary" action={applyCount.bind(null, c.id)}>
+                          <ActionButton title="Bucht die Differenz zwischen Zählung und Buchbestand in den Bestand." className="small primary" action={applyCount.bind(null, c.id)}>
                             Buchen
                           </ActionButton>
-                          <ActionButton className="small" action={deleteCount.bind(null, c.id)}>
+                          <ActionButton title="Löscht die offene Zählung, ohne Bestand zu buchen." className="small" action={deleteCount.bind(null, c.id)}>
                             Verwerfen
                           </ActionButton>
                         </div>

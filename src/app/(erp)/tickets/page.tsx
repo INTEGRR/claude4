@@ -62,7 +62,7 @@ export default async function TicketsPage({
             ['erledigt', 'Erledigt'],
           ].map(([wert, text]) => (
             <div className="shrink" key={wert}>
-              <Link
+              <Link title="Filtert die Tickets nach diesem Status."
                 className="btn small"
                 aria-current={filter === wert ? 'page' : undefined}
                 href={wert === 'alle' ? '/tickets' : `/tickets?status=${wert}`}

@@ -72,12 +72,12 @@ export default async function ProduktePage({
         title="Produkte"
         subtitle="Produktvorlagen mit Attributen und Varianten"
         actions={<>
-            <Link className="btn" href="/p/artikel_anlegen">Anlage-Assistent</Link>
-            <Link className="btn" href="/produkte/zuordnung">Zuordnungen</Link>
-            <Link className="btn" href="/produkte/attribute">Attribute</Link>
+            <Link title="Öffnet den Assistenten zum Anlegen eines Produkts mit Varianten." className="btn" href="/p/artikel_anlegen">Anlage-Assistent</Link>
+            <Link title="Öffnet die Verknüpfungen der Artikel mit Shopify und Odoo." className="btn" href="/produkte/zuordnung">Zuordnungen</Link>
+            <Link title="Öffnet die Attribute und ihre Werte für Produktvarianten." className="btn" href="/produkte/attribute">Attribute</Link>
             {/* Kategorien, Steuern, Zahlungsbedingungen: Einstellungen → Stammdaten (nur Admin). */}
             {canAccess(user.rollen, 'einstellungen', user.befugnisse) && (
-              <Link className="btn" href="/einstellungen/stammdaten">Kategorien &amp; Steuern</Link>
+              <Link title="Öffnet die Stammdaten für Kategorien und Steuern in den Einstellungen." className="btn" href="/einstellungen/stammdaten">Kategorien &amp; Steuern</Link>
             )}
             <Schublade id="neu-produkt" knopf="+ Neues Produkt" titel="Neues Produkt">
               <ActionForm action={createProduct}>
@@ -109,13 +109,13 @@ export default async function ProduktePage({
                   </label>
                 </div>
                 <div className="row" style={{ alignItems: 'center', marginBottom: 12 }}>
-                  <label className="shrink"><input type="checkbox" name="can_be_sold" defaultChecked /> Verkaufbar</label>
-                  <label className="shrink"><input type="checkbox" name="can_be_purchased" /> Einkaufbar</label>
-                  <label className="shrink"><input type="checkbox" name="route_buy" /> Route: Einkaufen</label>
-                  <label className="shrink"><input type="checkbox" name="route_manufacture" /> Route: Fertigen</label>
-                  <label className="shrink"><input type="checkbox" name="route_mto" /> Route: Auf Bestellung (MTO)</label>
+                  <label title="Macht das Produkt in Verkaufsaufträgen auswählbar." className="shrink"><input type="checkbox" name="can_be_sold" defaultChecked /> Verkaufbar</label>
+                  <label title="Macht das Produkt in Bestellungen auswählbar." className="shrink"><input type="checkbox" name="can_be_purchased" /> Einkaufbar</label>
+                  <label title="Deckt Bedarf über den Einkauf: Vorschläge werden zu Bestellungen." className="shrink"><input type="checkbox" name="route_buy" /> Route: Einkaufen</label>
+                  <label title="Deckt Bedarf über Fertigungsaufträge; braucht eine Stückliste." className="shrink"><input type="checkbox" name="route_manufacture" /> Route: Fertigen</label>
+                  <label title="Legt mit Route Fertigen je Auftragsposition einen Fertigungsauftrag an." className="shrink"><input type="checkbox" name="route_mto" /> Route: Auf Bestellung (MTO)</label>
                 </div>
-                <button className="primary" type="submit">Produkt anlegen</button>
+                <button title="Legt das Produkt an und öffnet es." className="primary" type="submit">Produkt anlegen</button>
               </ActionForm>
   
             </Schublade>
@@ -132,13 +132,13 @@ export default async function ProduktePage({
               <input type="search" name="q" placeholder="Produkt oder Shop-Projekt" defaultValue={q ?? ''} />
             </label>
             <div className="shrink field">
-              <button type="submit">Suchen</button>
+              <button title="Durchsucht die Liste nach dem eingegebenen Begriff." type="submit">Suchen</button>
             </div>
           </form>
           {(archiviert > 0 || archiv) && (
             <span className="actions" style={{ marginLeft: 'auto' }}>
-              <Link className="btn small" href="/produkte" aria-current={archiv ? undefined : 'true'}>Aktive</Link>
-              <Link className="btn small" href="/produkte?archiv=1" aria-current={archiv ? 'true' : undefined}>
+              <Link title="Zeigt die aktiven Produkte." className="btn small" href="/produkte" aria-current={archiv ? undefined : 'true'}>Aktive</Link>
+              <Link title="Zeigt die archivierten Produkte." className="btn small" href="/produkte?archiv=1" aria-current={archiv ? 'true' : undefined}>
                 Archivierte <span className="filter-zahl">{archiviert}</span>
               </Link>
             </span>
@@ -155,7 +155,7 @@ export default async function ProduktePage({
               <div className="actions" style={{ padding: '0 12px 12px' }}>
                 <span className="mono-label">Für angehakte</span>
                 <input name="projekt" placeholder="Shop-Projekt, z. B. NATIVE 1800" aria-label="Shop-Projekt" style={{ width: 260 }} />
-                <button type="submit" name="was" value="projekt" className="small">Shop-Projekt setzen</button>
+                <button title="Gibt den angehakten Produkten dieses Shop-Projekt; leer entfernt es." type="submit" name="was" value="projekt" className="small">Shop-Projekt setzen</button>
                 <span className="small muted">Leer lassen entfernt das Projekt.</span>
                 <details className="sammel-mehr">
                   <summary className="small">Nummerierte Auflage</summary>
@@ -167,7 +167,7 @@ export default async function ProduktePage({
                     <label className="small">bis{' '}
                       <input name="bis" inputMode="numeric" placeholder="96" aria-label="letzte Nummer" style={{ width: 72 }} />
                     </label>
-                    <button type="submit" name="was" value="auflage" className="small">Auflage setzen</button>
+                    <button title="Hängt die angehakten Produkte an die nummerierte Auflage." type="submit" name="was" value="auflage" className="small">Auflage setzen</button>
                     <span className="small muted">
                       Jedes verkaufte Stück der angehakten Produkte bekommt die nächste Nummer, in Bestellreihenfolge. Name leer = Auflage entfernen.
                     </span>
@@ -195,7 +195,7 @@ export default async function ProduktePage({
                     <tr key={r.id}>
                       {darf && !archiv && (
                         <td>
-                          <input type="checkbox" name="template_id" value={r.id} aria-label={`${r.name} auswählen`} />
+                          <input title="Wählt das Produkt für Shop-Projekt oder Auflage aus." type="checkbox" name="template_id" value={r.id} aria-label={`${r.name} auswählen`} />
                         </td>
                       )}
                       <td><Link href={`/produkte/${r.id}`}>{r.name}</Link></td>
@@ -219,7 +219,7 @@ export default async function ProduktePage({
                       </td>
                       {archiv && admin && (
                         <td className="num">
-                          <ActionButton action={restoreProduct.bind(null, r.id)} className="small">Wiederherstellen</ActionButton>
+                          <ActionButton title="Macht das archivierte Produkt mit seinen Varianten wieder aktiv." action={restoreProduct.bind(null, r.id)} className="small">Wiederherstellen</ActionButton>
                         </td>
                       )}
                     </tr>

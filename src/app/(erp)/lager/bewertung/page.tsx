@@ -84,7 +84,7 @@ export default async function BewertungPage({
         actions={
           <>
             {abweichungen.length > 0 && (
-              <ActionButton
+              <ActionButton title="Bewertet unbewerteten Altbestand zum hinterlegten Einstandspreis."
                 className="primary"
                 action={initializeValuation}
                 confirm={`${plural(abweichungen.length, 'unbewertete Position', 'unbewertete Positionen')} zum hinterlegten Einstandspreis bewerten?`}
@@ -92,7 +92,7 @@ export default async function BewertungPage({
                 Altbestand bewerten
               </ActionButton>
             )}
-            <Link className="btn" href="/lager/bestand">Zum Bestand</Link>
+            <Link title="Öffnet die Bestandsübersicht." className="btn" href="/lager/bestand">Zum Bestand</Link>
           </>
         }
       />
@@ -175,7 +175,7 @@ export default async function BewertungPage({
                     <td className="num mono">{money(b.moving_avg_cost)}</td>
                     <td className="num mono" style={{ fontWeight: 600 }}>{money(b.valuation_total)}</td>
                     <td className="num">
-                      <Link className="btn small" href={`/lager/bewertung?variante=${b.variant_id}`}>
+                      <Link title="Zeigt die Wertschichten dieser Variante." className="btn small" href={`/lager/bewertung?variante=${b.variant_id}`}>
                         Schichten
                       </Link>
                     </td>
@@ -199,7 +199,7 @@ export default async function BewertungPage({
         title={variante ? 'Wertschichten der Variante' : 'Letzte Wertbuchungen'}
         actions={
           variante ? (
-            <Link className="btn small" href="/lager/bewertung">Filter aufheben</Link>
+            <Link title="Hebt den Filter auf und zeigt wieder die letzten Wertbuchungen." className="btn small" href="/lager/bewertung">Filter aufheben</Link>
           ) : (
             <span className="mono-label">letzte 60</span>
           )

@@ -124,7 +124,7 @@ export default async function PosteingangPage({
         title="Posteingang"
         subtitle="Mails aus dem Einkaufspostfach und erfasste Alibaba-Chats und Telefonate — zugeordnet zu Lieferant und Bestellung"
         actions={
-          <Link className="btn" href="/einkauf/wiedervorlagen">
+          <Link title="Öffnet die Wiedervorlagen des Einkaufs." className="btn" href="/einkauf/wiedervorlagen">
             Wiedervorlagen
           </Link>
         }
@@ -136,7 +136,7 @@ export default async function PosteingangPage({
             const aktiv = a.key === ansicht
             const n = zaehler[a.key]
             return (
-              <Link
+              <Link title="Zeigt nur die Threads dieser Ansicht."
                 key={a.key}
                 href={`/einkauf/posteingang?ansicht=${a.key}${q ? `&q=${encodeURIComponent(q)}` : ''}`}
                 className="btn small"
@@ -157,7 +157,7 @@ export default async function PosteingangPage({
             <input name="q" defaultValue={q} placeholder="z. B. PCB rev C, tracking, 样品" />
           </label>
           <div className="shrink field">
-            <button className="small" type="submit">
+            <button title="Sucht in Betreff, Lieferant, Absender und Text." className="small" type="submit">
               Suchen
             </button>
           </div>
@@ -267,7 +267,7 @@ export default async function PosteingangPage({
             </label>
             <div className="row" style={{ marginTop: 8 }}>
               <div className="field shrink">
-                <button className="primary" type="submit">
+                <button title="Erfasst die Nachricht als neuen Thread am Lieferanten." className="primary" type="submit">
                   Erfassen
                 </button>
               </div>
@@ -290,7 +290,7 @@ export default async function PosteingangPage({
           )}
           {angebunden && user.role === 'admin' && (
             <div className="shrink" style={{ marginLeft: 'auto' }}>
-              <ActionButton className="small" action={postfachAbgleichen}>
+              <ActionButton title="Holt neue Mails sofort aus dem Einkaufspostfach statt beim nächsten Lauf." className="small" action={postfachAbgleichen}>
                 Jetzt abgleichen
               </ActionButton>
             </div>

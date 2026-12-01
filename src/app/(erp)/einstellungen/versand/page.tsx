@@ -54,7 +54,7 @@ export default async function VersandPage() {
               </Auswahl>
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit">Speichern</button>
+              <button title="Speichert das Druckformat der DHL-Labels — gilt ab dem nächsten Label." className="primary" type="submit">Speichern</button>
             </div>
           </div>
         </ActionForm>
@@ -75,7 +75,7 @@ export default async function VersandPage() {
         }
       >
         <ActionForm action={kommissionierenSpeichern}>
-          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 12 }}>
+          <label title="Erlaubt beim Kommissionieren das Bestätigen per Knopf statt per Scan." style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 12 }}>
             <input
               type="checkbox"
               name="manuell_bestaetigen"
@@ -87,7 +87,7 @@ export default async function VersandPage() {
               Barcodes tragen.
             </span>
           </label>
-          <button className="primary" type="submit">Speichern</button>
+          <button title="Speichert, ob Artikel ohne Scan bestätigt werden dürfen." className="primary" type="submit">Speichern</button>
         </ActionForm>
         <p className="small muted" style={{ margin: '10px 0 0' }}>
           Aus: ohne Scan nur Artikel ohne SKU und Barcode (wird an der Lieferung vermerkt). Der{' '}
@@ -126,7 +126,7 @@ export default async function VersandPage() {
               />
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit">Speichern</button>
+              <button title="Speichert Druckweg und Agent-Token — gilt sofort." className="primary" type="submit">Speichern</button>
             </div>
           </div>
         </ActionForm>

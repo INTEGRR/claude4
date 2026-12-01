@@ -55,8 +55,8 @@ export default async function WorkCentersPage() {
         subtitle="Stundensatz und Leistung je Arbeitsplatz — die Grundlage der Lohnkosten in der Fertigung"
         actions={
           <>
-            <Link className="btn" href="/einstellungen/arbeitsplaetze">Arten &amp; Drucker</Link>
-            <Link className="btn" href="/fertigung/stuecklisten">Zu den Stücklisten</Link>
+            <Link title="Öffnet die Einstellungen für Arbeitsplätze, Drucker und Druckwege." className="btn" href="/einstellungen/arbeitsplaetze">Arten &amp; Drucker</Link>
+            <Link title="Öffnet die Übersicht der Stücklisten." className="btn" href="/fertigung/stuecklisten">Zu den Stücklisten</Link>
           </>
         }
       />
@@ -160,11 +160,11 @@ export default async function WorkCentersPage() {
                 <span>Notiz</span>
                 <input name="note" defaultValue={w.note ?? ''} />
               </label>
-              <label className="shrink field" style={{ marginBottom: 0 }}>
+              <label title="Hält den Arbeitsplatz aktiv; ohne Haken gilt er als stillgelegt." className="shrink field" style={{ marginBottom: 0 }}>
                 <input type="checkbox" name="active" defaultChecked={w.active} /> aktiv
               </label>
               <div className="shrink">
-                <button type="submit">Speichern</button>
+                <button title="Speichert die Änderungen an diesem Arbeitsplatz." type="submit">Speichern</button>
               </div>
             </div>
           </ActionForm>
@@ -195,7 +195,7 @@ export default async function WorkCentersPage() {
               <input type="number" name="time_efficiency" step="1" min="1" defaultValue="100" />
             </label>
             <div className="shrink">
-              <button className="primary" type="submit">Anlegen</button>
+              <button title="Legt den Arbeitsplatz mit Stundensatz, Plätzen und Leistung an." className="primary" type="submit">Anlegen</button>
             </div>
           </div>
         </ActionForm>

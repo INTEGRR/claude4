@@ -76,7 +76,7 @@ export default async function WerkstattPage({
       <PageHeader
         title="Prozess-Werkstatt"
         subtitle="Prozesse mit dem Agenten bauen: besprechen, entwerfen, am Diagramm prüfen — aktiviert wird von Hand"
-        actions={<Link className="btn" href="/prozesse?reiter=ablaeufe">Alle Abläufe</Link>}
+        actions={<Link title="Öffnet die Übersicht aller Abläufe." className="btn" href="/prozesse?reiter=ablaeufe">Alle Abläufe</Link>}
       />
 
       {vorschauEntwurf && (
@@ -103,7 +103,7 @@ export default async function WerkstattPage({
             </div>
           )}
           <div className="actions" style={{ padding: '0 12px 12px' }}>
-            <Link className="btn" href={`/prozesse/${vorschauEntwurf.prozess.code}?version=${Number(vorschauEntwurf.gezeigt.version)}`}>
+            <Link title="Öffnet die Detailseite dieser Version zum Prüfen und Aktivieren." className="btn" href={`/prozesse/${vorschauEntwurf.prozess.code}?version=${Number(vorschauEntwurf.gezeigt.version)}`}>
               Zur Detailseite (prüfen &amp; aktivieren)
             </Link>
           </div>
@@ -145,10 +145,10 @@ export default async function WerkstattPage({
                       {e.created_by ? ` · ${e.created_by}` : ''}
                     </td>
                     <td className="actions">
-                      <Link className="btn small" href={`/prozesse/werkstatt?code=${e.code}`}>
+                      <Link title="Zeigt Diagramm und Maske dieses Entwurfs in der Werkstatt." className="btn small" href={`/prozesse/werkstatt?code=${e.code}`}>
                         Vorschau
                       </Link>
-                      <Link className="btn small" href={`/prozesse/${e.code}?version=${Number(e.version)}`}>
+                      <Link title="Öffnet die Detailseite dieser Version zum Prüfen und Aktivieren." className="btn small" href={`/prozesse/${e.code}?version=${Number(e.version)}`}>
                         Detailseite
                       </Link>
                     </td>

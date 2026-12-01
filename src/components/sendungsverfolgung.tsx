@@ -151,7 +151,11 @@ export async function Sendungsverfolgung({
       )}
       <div className="actions" style={{ marginTop: 6 }}>
         {angebunden ? (
-          <ActionButton className="small" action={abfragen} title={vorgemerkt ? 'Meldet die Sendung bei 17TRACK an und holt den Stand' : undefined}>
+          <ActionButton className="small" action={abfragen} title={
+              vorgemerkt
+                ? 'Meldet die Sendung bei 17TRACK an und holt den Stand'
+                : 'Fragt den aktuellen Stand der Sendung bei 17TRACK ab.'
+            }>
             {vorgemerkt ? 'Verfolgen (1 vom Kontingent)' : 'Jetzt abfragen'}
           </ActionButton>
         ) : (

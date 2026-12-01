@@ -176,7 +176,7 @@ export default async function KennzahlenPage({ searchParams }: { searchParams: P
             Aufträgen, Wareneinsatz zu heutigen Einstandspreisen
           </>
         }
-        actions={<Link className="btn" href="/auswertungen">Zu den Mengen</Link>}
+        actions={<Link title="Öffnet die Auswertung Mengen & Abverkauf." className="btn" href="/auswertungen">Zu den Mengen</Link>}
       />
 
       <div className="grid-3" style={{ marginBottom: 16 }}>

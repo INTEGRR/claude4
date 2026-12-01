@@ -53,7 +53,7 @@ export default async function FirmaPage() {
           // Die Einrichtung ist nach dem Abschluss zu — der Systemadministrator
           // kommt mit ?erneut=1 noch einmal hinein (Vorführung, Prüfung).
           istSystemadmin(user.rollen) ? (
-            <Link className="btn" href="/einrichtung?erneut=1">Einrichtung erneut ansehen</Link>
+            <Link title="Öffnet die Ersteinrichtung erneut — Änderungen dort wirken sofort." className="btn" href="/einrichtung?erneut=1">Einrichtung erneut ansehen</Link>
           ) : undefined
         }
       />
@@ -169,7 +169,7 @@ export default async function FirmaPage() {
               <input name="bank" defaultValue={firma.bank ?? ''} />
             </label>
           </div>
-          <button className="primary" type="submit">Speichern</button>
+          <button title="Speichert die Firmendaten — sie stehen auf Belegen, Labels und in Mails." className="primary" type="submit">Speichern</button>
         </ActionForm>
         <p className="small muted" style={{ margin: '10px 0 0' }}>
           Registergericht, Handelsregister, Steuernummer, Geschäftsführung und Bankverbindung stehen im Fuß jeder

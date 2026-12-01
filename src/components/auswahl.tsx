@@ -577,7 +577,7 @@ export function Auswahl({
         type="button"
         id={id}
         className={`auswahl-knopf${className ? ` ${className}` : ''}`}
-        title={title ?? (anzeige || undefined)}
+        title={title ?? (anzeige || 'Öffnet die Liste zur Auswahl.')}
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={offen}
@@ -660,7 +660,7 @@ export function Auswahl({
                   <span className="feld-titel">{f.label}</span>
                   <div className="auswahl-kurz-wahl" role="radiogroup" aria-label={f.label}>
                     {f.optionen?.map((o) => (
-                      <button
+                      <button title="Wählt diesen Wert für den neuen Eintrag."
                         key={o.wert}
                         type="button"
                         role="radio"
@@ -706,10 +706,10 @@ export function Auswahl({
               </div>
             )}
             <div className="auswahl-kurz-knoepfe">
-              <button type="button" className="small" onClick={kurzZurueck}>
+              <button title="Verwirft die Eingabe und zeigt wieder die Liste." type="button" className="small" onClick={kurzZurueck}>
                 Zurück
               </button>
-              <button type="button" className="small primary" disabled={kurzLaeuft} onClick={() => void anlegen()}>
+              <button title="Legt den neuen Eintrag an und wählt ihn gleich aus." type="button" className="small primary" disabled={kurzLaeuft} onClick={() => void anlegen()}>
                 {kurzLaeuft ? 'Lege an …' : 'Anlegen'}
               </button>
             </div>
@@ -790,7 +790,7 @@ export function Auswahl({
         {multiple && offen && !kurz && (
           <div className="auswahl-fuss">
             <span className="muted small">{gewaehlt.length} gewählt</span>
-            <button type="button" className="small" onClick={() => schliessen(true)}>
+            <button title="Schließt die Liste — die Auswahl bleibt bestehen." type="button" className="small" onClick={() => schliessen(true)}>
               Fertig
             </button>
           </div>

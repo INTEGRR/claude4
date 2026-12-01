@@ -22,8 +22,8 @@ export default async function PackzettelPage({ params }: { params: Promise<{ id:
     <>
       <PackzettelAnsicht zettel={zettel} />
       <div className="print-actions no-print">
-        <PrintButton />
-        <a className="btn" href={`/lager/${id}`}>Zurück zur Lieferung</a>
+        <PrintButton title="Öffnet den Druckdialog für den Packzettel." />
+        <a title="Öffnet wieder die Lieferung zu diesem Packzettel." className="btn" href={`/lager/${id}`}>Zurück zur Lieferung</a>
       </div>
     </>
   )

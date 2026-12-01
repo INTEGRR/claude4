@@ -158,7 +158,7 @@ export default async function FertigungPage({
         title="Fertigungsaufträge"
         subtitle="Aufträge aus dem Verkauf (MTO) und manuell angelegte Aufträge"
         actions={<>
-            <Link className="btn" href="/fertigung/demontage">Demontage</Link>
+            <Link title="Öffnet die Demontage zum Zerlegen gefertigter Produkte." className="btn" href="/fertigung/demontage">Demontage</Link>
             <Schublade id="neu-fertigungsauftrag" knopf="+ Neuer Fertigungsauftrag" titel="Neuer Fertigungsauftrag">
               <ActionForm action={createMo}>
                 <div className="row">
@@ -176,7 +176,7 @@ export default async function FertigungPage({
                     <input type="number" name="qty" step="0.001" min="0.001" defaultValue={1} required />
                   </label>
                   <div className="shrink field">
-                    <button className="primary" type="submit">Anlegen</button>
+                    <button title="Legt den Fertigungsauftrag als Entwurf an und öffnet ihn." className="primary" type="submit">Anlegen</button>
                   </div>
                 </div>
               </ActionForm>
@@ -197,7 +197,7 @@ export default async function FertigungPage({
         <Card
           title={`Versendet — Fertigung noch durchführen? (${nachfragen.length})`}
           tight
-          actions={<Link className="btn small" href="/aufgaben?filter=offen">Alle Aufgaben</Link>}
+          actions={<Link title="Öffnet die Liste aller offenen Aufgaben." className="btn small" href="/aufgaben?filter=offen">Alle Aufgaben</Link>}
         >
           <p className="small muted" style={{ margin: '10px 12px 6px' }}>
             Diese Aufträge sind versendet — vom Shop gemeldet (Sendcloud) oder in KRNL von Hand gebucht —, der
@@ -243,7 +243,7 @@ export default async function FertigungPage({
                                 {mos.length > 1 ? `${m.number}: ` : ''}Fertig melden am Auftrag
                               </Link>
                             ) : (
-                              <ActionButton
+                              <ActionButton title="Meldet den Auftrag fertig und verbraucht das Material laut Stückliste."
                                 key={m.number}
                                 className="small primary"
                                 action={produceMoDirekt.bind(null, m.id)}
@@ -255,7 +255,7 @@ export default async function FertigungPage({
                           )}
                           {mos.map((m) =>
                             !m.id || m.state === 'done' || m.state === 'cancel' ? null : (
-                              <ActionButton
+                              <ActionButton title="Storniert den Auftrag; der Bestand des Erzeugnisses bleibt im Minus."
                                 key={`${m.number}-nein`}
                                 className="small"
                                 action={cancelMo.bind(null, m.id)}
@@ -299,7 +299,7 @@ export default async function FertigungPage({
         <div className="actions" style={{ padding: 12, flexWrap: 'wrap' }}>
           {filters.map((f) => {
             return (
-              <Link
+              <Link title="Filtert die Auftragsliste nach diesem Status."
                 key={f.label}
                 href={filterHref({ status: f.key, auftrag })}
                 className="btn small"
@@ -319,11 +319,11 @@ export default async function FertigungPage({
                 <option key={p.id} value={p.id}>{p.label}</option>
               ))}
             </Auswahl>
-            <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <label title="Zeigt nur bestätigte Aufträge mit vollständig reserviertem Material." className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <input type="checkbox" name="material" value="bereit" defaultChecked={nurStartbare} />
               <span>nur startbare</span>
             </label>
-            <button className="small" type="submit">Filtern</button>
+            <button title="Filtert die Liste nach diesen Angaben." className="small" type="submit">Filtern</button>
           </form>
         </div>
 

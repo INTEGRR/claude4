@@ -24,13 +24,13 @@ export function Schublade({
 }) {
   return (
     <>
-      <button type="button" className={knopfKlasse} popoverTarget={id}>
+      <button title="Öffnet das Fenster dazu — ausgeführt wird noch nichts." type="button" className={knopfKlasse} popoverTarget={id}>
         {knopf}
       </button>
       <div id={id} popover="auto" className="ticket-panel schublade" role="dialog" aria-label={titel}>
         <div className="ticket-panel-head">
           <span>{titel}</span>
-          <button type="button" className="small" popoverTarget={id} popoverTargetAction="hide" aria-label="Schließen">
+          <button title="Schließt das Fenster." type="button" className="small" popoverTarget={id} popoverTargetAction="hide" aria-label="Schließen">
             ✕
           </button>
         </div>

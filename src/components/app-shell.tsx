@@ -40,7 +40,7 @@ export function AppShell({
       </nav>
 
       {/* Fläche zum Schließen — nur auf schmalen Geräten sichtbar. */}
-      <button
+      <button title="Schließt die Navigation."
         type="button"
         className="nav-schatten"
         aria-label="Navigation schließen"
@@ -50,7 +50,7 @@ export function AppShell({
 
       <div className="main">
         <div className="topbar">
-          <button
+          <button title="Öffnet oder schließt die Navigation."
             type="button"
             className="nav-schalter small"
             aria-expanded={offen}

@@ -125,7 +125,7 @@ export async function ArtikelAktionen(p: ArtikelAktionenProps) {
               <span>Gezählte Menge</span>
               <input type="number" name="counted_qty" step="0.001" min="0" required />
             </label>
-            <button className="primary" type="submit">Bestand buchen</button>
+            <button title="Bucht die Differenz zur gezählten Menge sofort als Inventur." className="primary" type="submit">Bestand buchen</button>
           </ActionForm>
         </Schublade>
       )}
@@ -150,7 +150,7 @@ export async function ArtikelAktionen(p: ArtikelAktionenProps) {
               <span>Menge</span>
               <input type="number" name="menge" step="1" min="1" required />
             </label>
-            <button className="primary" type="submit">Bestellung anlegen</button>
+            <button title="Legt eine Bestellung als Entwurf an und öffnet sie." className="primary" type="submit">Bestellung anlegen</button>
           </ActionForm>
         </Schublade>
       )}
@@ -163,29 +163,29 @@ export async function ArtikelAktionen(p: ArtikelAktionenProps) {
               <span>Menge</span>
               <input type="number" name="qty" step="1" min="1" defaultValue={1} required />
             </label>
-            <button className="primary" type="submit">Fertigungsauftrag anlegen</button>
+            <button title="Legt einen Fertigungsauftrag als Entwurf an und öffnet ihn." className="primary" type="submit">Fertigungsauftrag anlegen</button>
           </ActionForm>
         </Schublade>
       )}
-      {p.darf.lagerSehen && <Link className="btn" href={`/lager/bestand?q=${q}`}>Bestandsliste</Link>}
-      {p.darf.lagerSehen && <Link className="btn" href="/lager/beschaffung">Meldebestand</Link>}
+      {p.darf.lagerSehen && <Link title="Öffnet die Bestandsliste, gefiltert auf diesen Artikel." className="btn" href={`/lager/bestand?q=${q}`}>Bestandsliste</Link>}
+      {p.darf.lagerSehen && <Link title="Öffnet die Beschaffung mit Vorschlägen und Meldebeständen." className="btn" href="/lager/beschaffung">Meldebestand</Link>}
       {offen.bestellungen > 0 && (
-        <Link className="btn" href="/einkauf">
+        <Link title="Öffnet die Liste der Bestellungen im Einkauf." className="btn" href="/einkauf">
           {plural(offen.bestellungen, 'offene Bestellung', 'offene Bestellungen')}
         </Link>
       )}
       {offen.fertigung > 0 && eine && (
-        <Link className="btn" href={`/fertigung?produkt=${eine.id}`}>
+        <Link title="Öffnet die Fertigungsaufträge, gefiltert auf diesen Artikel." className="btn" href={`/fertigung?produkt=${eine.id}`}>
           {plural(offen.fertigung, 'offener Fertigungsauftrag', 'offene Fertigungsaufträge')}
         </Link>
       )}
       {offen.bedarf > 0 && <span className="mono-label">Bedarf in {plural(offen.bedarf, 'Fertigungsauftrag', 'Fertigungsaufträgen')}</span>}
       {p.darf.verkaufSehen && (p.verkaufbar || p.imShop) && (
-        <Link className="btn" href={`/verkauf/shop-verfuegbarkeit?ansicht=${p.fertigbar ? 'tastaturen' : `artikel&q=${q}`}`}>
+        <Link title="Öffnet die Shop-Verfügbarkeit in der zum Artikel passenden Ansicht." className="btn" href={`/verkauf/shop-verfuegbarkeit?ansicht=${p.fertigbar ? 'tastaturen' : `artikel&q=${q}`}`}>
           Shop-Verfügbarkeit
         </Link>
       )}
-      <Link className="btn" href={`/produkte/zuordnung?q=${q}`}>Zuordnungen</Link>
+      <Link title="Öffnet die Zuordnungen, gefiltert auf diesen Artikel." className="btn" href={`/produkte/zuordnung?q=${q}`}>Zuordnungen</Link>
     </div>
   )
 }
@@ -270,7 +270,7 @@ export function EtikettKarte({
               <input type="number" name="anzahl" min="1" max="500" step="1" defaultValue={1} required />
             </label>
             <div className="shrink field" style={{ marginBottom: 0 }}>
-              <button type="submit">Etiketten drucken</button>
+              <button title="Druckt die Etiketten; ohne Drucker öffnet sich das PDF im Browser." type="submit">Etiketten drucken</button>
             </div>
           </div>
         </ActionForm>

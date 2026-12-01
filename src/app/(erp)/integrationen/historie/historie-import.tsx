@@ -149,11 +149,11 @@ export function HistorieImport({
       {bestellungen && zuUebernehmen.length > 0 && (
         <div className="actions" style={{ gap: 10, alignItems: 'center' }}>
           {laeuft ? (
-            <button type="button" onClick={() => (abbrechen.current = true)}>
+            <button title="Hält die Übernahme nach dem laufenden Paket an — Fortsetzen ist möglich." type="button" onClick={() => (abbrechen.current = true)}>
               Anhalten
             </button>
           ) : erledigt < zuUebernehmen.length ? (
-            <button type="button" className="primary" onClick={() => void starten()}>
+            <button title="Übernimmt die Bestellungen paketweise als Historie — ohne Lieferung." type="button" className="primary" onClick={() => void starten()}>
               {erledigt > 0 && erledigt < zuUebernehmen.length
                 ? `Fortsetzen ab ${qty(erledigt)}`
                 : `${qty(zuUebernehmen.length)} Bestellungen übernehmen`}

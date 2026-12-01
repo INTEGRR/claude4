@@ -43,7 +43,7 @@ export default async function DarlehenSeite() {
         title="Darlehen"
         subtitle="Fremdkapital mit Tilgungsplan — Auszahlung und Raten laufen über das Register"
         actions={
-          <Link className="btn small" href="/aktion/finanzen.darlehen_anlegen">
+          <Link title="Öffnet das Formular für ein neues Darlehen." className="btn small" href="/aktion/finanzen.darlehen_anlegen">
             Darlehen anlegen
           </Link>
         }

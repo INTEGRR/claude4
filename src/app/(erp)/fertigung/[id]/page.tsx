@@ -238,12 +238,12 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
           <>
             {/* Sieben gleichrangige Knöpfe waren es (UX-Audit 301#2): jetzt
                 Drucken und der nächste Schritt sichtbar, der Rest im ⋯-Menü. */}
-            <ActionButton action={zettelDrucken.bind(null, id)}>Drucken</ActionButton>
+            <ActionButton title="Druckt den Fertigungszettel am Drucker des Arbeitsplatzes, sonst per Browser." action={zettelDrucken.bind(null, id)}>Drucken</ActionButton>
             {mo.state === 'draft' && (
-              <ActionButton className="primary" action={confirmMo.bind(null, id)}>Bestätigen</ActionButton>
+              <ActionButton title="Bestätigt den Fertigungsauftrag und reserviert die Komponenten." className="primary" action={confirmMo.bind(null, id)}>Bestätigen</ActionButton>
             )}
             {mo.state === 'confirmed' && (
-              <ActionButton className="primary" action={startMo.bind(null, id)}>Fertigung starten</ActionButton>
+              <ActionButton title="Startet die Fertigung und setzt den Auftrag auf in Arbeit." className="primary" action={startMo.bind(null, id)}>Fertigung starten</ActionButton>
             )}
             <MehrMenue>
               <ActionButton
@@ -253,14 +253,14 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
               >
                 Etikett drucken
               </ActionButton>
-              <Link className="btn" href={`/fertigung/${id}/druck`} target="_blank">
+              <Link title="Öffnet den Fertigungszettel als A4-PDF in einem neuen Tab." className="btn" href={`/fertigung/${id}/druck`} target="_blank">
                 Druckansicht
               </Link>
               {open && mo.state !== 'draft' && (
-                <ActionButton action={checkAvailability.bind(null, id)}>Verfügbarkeit prüfen</ActionButton>
+                <ActionButton title="Reserviert die Komponenten erneut aus inzwischen eingetroffenem Bestand." action={checkAvailability.bind(null, id)}>Verfügbarkeit prüfen</ActionButton>
               )}
               {open && (
-                <ActionButton
+                <ActionButton title="Storniert den Fertigungsauftrag und gibt die Reservierungen frei."
                   className="danger"
                   action={cancelMo.bind(null, id)}
                   confirm="Fertigungsauftrag stornieren? Reservierungen werden freigegeben."
@@ -530,7 +530,7 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
                                       ))}
                                     </Auswahl>
                                   )}
-                                  <button className="small" type="submit">Starten</button>
+                                  <button title="Startet den Arbeitsgang; mit Mitarbeiter läuft die Zeiterfassung mit." className="small" type="submit">Starten</button>
                                 </span>
                               </ActionForm>
                             )}
@@ -548,7 +548,7 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
                                   }
                                   title="Dauer in Minuten — leer lassen: bei laufendem Arbeitsgang zählt die Uhr, sonst die Vorgabezeit"
                                 />
-                                <button className="small" type="submit">Fertig</button>
+                                <button title="Beendet den Arbeitsgang; ohne Minuten zählt die Uhr oder die Vorgabezeit." className="small" type="submit">Fertig</button>
                               </span>
                             </ActionForm>
                           </span>
@@ -676,7 +676,7 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
             </details>
 
             <div style={{ marginTop: 12 }}>
-              <button className="primary" type="submit">Fertig melden</button>
+              <button title="Meldet fertig: verbraucht die Komponenten und bucht das Erzeugnis ins Lager." className="primary" type="submit">Fertig melden</button>
             </div>
           </ActionForm>
         </Card>

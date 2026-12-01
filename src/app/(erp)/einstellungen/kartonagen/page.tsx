@@ -89,7 +89,7 @@ function Formular({
             style={{ width: 120 }}
           />
         </label>
-        <label className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <label title="Erlaubt, diese Kartonage als Kleinpaket zu verschicken." className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <input type="checkbox" name="kleinpaket" defaultChecked={kartonage?.kleinpaket ?? false} />
           <span>darf als Kleinpaket verschickt werden</span>
         </label>
@@ -98,7 +98,7 @@ function Formular({
           <strong> 1 = ein volles Kleinpaket</strong> (35,5 × 25 × 8 cm).
         </div>
       </div>
-      <button className="primary" type="submit" style={{ marginTop: 10 }}>
+      <button title="Legt die Kartonage an bzw. speichert die Änderungen." className="primary" type="submit" style={{ marginTop: 10 }}>
         {kartonage ? 'Speichern' : 'Kartonage anlegen'}
       </button>
     </ActionForm>
@@ -195,12 +195,12 @@ export default async function KartonagenPage() {
                       </span>
                     </td>
                     <td>
-                      <ActionButton className="small" action={toggleKartonage.bind(null, k.id)}>
+                      <ActionButton title="Schaltet die Kartonage für die automatische Auswahl an oder ab." className="small" action={toggleKartonage.bind(null, k.id)}>
                         {k.active ? 'aktiv' : 'aus'}
                       </ActionButton>
                     </td>
                     <td className="num">
-                      <ActionButton
+                      <ActionButton title="Löscht die Kartonage endgültig — der verknüpfte Artikel bleibt bestehen."
                         className="small danger"
                         action={deleteKartonage.bind(null, k.id)}
                         confirm={`Kartonage „${k.name}" löschen?`}

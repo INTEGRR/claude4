@@ -92,7 +92,7 @@ export function Liste({ zeilen }: { zeilen: Registrierung[] }) {
               <label htmlFor={`notiz-${z.id}`}>Notiz</label>
               <input id={`notiz-${z.id}`} name="notiz" placeholder="Termin am … / kein Bedarf" />
             </div>
-            <button type="submit" style={{ flex: 'none' }} disabled={laeuft}>
+            <button title="Speichert Stand und Notiz dieser Registrierung." type="submit" style={{ flex: 'none' }} disabled={laeuft}>
               {laeuft ? 'Speichert …' : 'Übernehmen'}
             </button>
           </form>

@@ -79,7 +79,7 @@ function BedingungFelder({
           <span className="bedingung-merkmal">{merkmal}</span>
           <span className="bedingung-werte">
             {werte.map((w) => (
-              <label key={w.id} className="check">
+              <label title="Schränkt die Position auf Varianten mit diesem Merkmalswert ein." key={w.id} className="check">
                 <input type="checkbox" name="ptav_ids" value={w.id} defaultChecked={gewaehlt.includes(w.id)} /> {w.wert}
               </label>
             ))}
@@ -244,8 +244,8 @@ export default async function BomPage({
         }
         actions={
           <>
-            <Link className="btn" href="/fertigung/stuecklisten">Zur Übersicht</Link>
-            <Link className="btn" href={`/fertigung/stuecklisten/${bom.id}/preise`}>EK-Preise</Link>
+            <Link title="Öffnet die Übersicht der Stücklisten." className="btn" href="/fertigung/stuecklisten">Zur Übersicht</Link>
+            <Link title="Öffnet die Einkaufspreise aller Teile dieser Stückliste." className="btn" href={`/fertigung/stuecklisten/${bom.id}/preise`}>EK-Preise</Link>
             <Schublade id="stueckliste-kopieren" knopf="Kopieren" titel="Stückliste kopieren">
               <ActionForm action={copyBom.bind(null, bom.id)}>
                 <p className="small muted" style={{ marginTop: 0 }}>
@@ -265,7 +265,7 @@ export default async function BomPage({
                     </Auswahl>
                   </label>
                   <div className="shrink field">
-                    <button className="primary" type="submit">Kopieren</button>
+                    <button title="Kopiert Positionen, Arbeitsgänge und Kuppelprodukte auf das Zielprodukt." className="primary" type="submit">Kopieren</button>
                   </div>
                 </div>
                 {kopierZiele.length === 0 && (
@@ -315,7 +315,7 @@ export default async function BomPage({
                 </Auswahl>
               </label>
               <div className="shrink">
-                <button className="small" type="submit">Speichern</button>
+                <button title="Speichert, wie streng Abweichungen vom Sollverbrauch behandelt werden." className="small" type="submit">Speichern</button>
               </div>
             </div>
           </ActionForm>
@@ -392,11 +392,11 @@ export default async function BomPage({
                               </Auswahl>
                             </label>
                             <div className="actions">
-                              <button className="primary" type="submit">Speichern</button>
+                              <button title="Speichert die Position; laufende Fertigungsaufträge behalten ihren Stand." className="primary" type="submit">Speichern</button>
                             </div>
                           </ActionForm>
                         </Schublade>
-                        <ActionButton className="small danger" action={removeBomLine.bind(null, id, l.id)}>
+                        <ActionButton title="Entfernt die Position aus der Stückliste." className="small danger" action={removeBomLine.bind(null, id, l.id)}>
                           Entfernen
                         </ActionButton>
                       </span>
@@ -432,7 +432,7 @@ export default async function BomPage({
                 </Auswahl>
               </label>
               <div className="shrink field">
-                <button className="primary" type="submit">Hinzufügen</button>
+                <button title="Nimmt die Komponente als Position in die Stückliste auf." className="primary" type="submit">Hinzufügen</button>
               </div>
             </div>
             {ptavs.length > 0 && (
@@ -459,7 +459,7 @@ export default async function BomPage({
                 </Auswahl>
               </label>
               <div className="shrink field">
-                <button type="submit">Anzeigen</button>
+                <button title="Zeigt die Positionen, die für die gewählte Variante gelten." type="submit">Anzeigen</button>
               </div>
             </div>
           </form>
@@ -519,7 +519,7 @@ export default async function BomPage({
       <Card
         title="Arbeitsgänge"
         actions={
-          <Link className="btn small" href="/fertigung/arbeitsplaetze">Arbeitsplätze pflegen</Link>
+          <Link title="Öffnet die Arbeitsplätze mit Stundensatz und Leistung." className="btn small" href="/fertigung/arbeitsplaetze">Arbeitsplätze pflegen</Link>
         }
         tight
       >
@@ -556,7 +556,7 @@ export default async function BomPage({
                       {money((Number(o.duration_minutes) / 60) * Number(o.cost_per_hour))}
                     </td>
                     <td className="num">
-                      <ActionButton className="small danger" action={removeBomOperation.bind(null, id, o.id)}>
+                      <ActionButton title="Entfernt den Arbeitsgang aus der Stückliste." className="small danger" action={removeBomOperation.bind(null, id, o.id)}>
                         Entfernen
                       </ActionButton>
                     </td>
@@ -612,7 +612,7 @@ export default async function BomPage({
                   <input type="number" name="setup_minutes" step="0.01" min="0" defaultValue={0} />
                 </label>
                 <div className="shrink field">
-                  <button className="primary" type="submit">Hinzufügen</button>
+                  <button title="Nimmt den Arbeitsgang mit Arbeitsplatz und Zeiten in die Stückliste auf." className="primary" type="submit">Hinzufügen</button>
                 </div>
               </div>
             </ActionForm>

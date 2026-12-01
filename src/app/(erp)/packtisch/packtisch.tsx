@@ -448,7 +448,7 @@ export function Packtisch({
               autoComplete="off"
               style={{ maxWidth: 260 }}
             />
-            <button className="small" type="submit">Öffnen</button>
+            <button title="Lädt die Lieferung zur eingetippten Liefer- oder Auftragsnummer." className="small" type="submit">Öffnen</button>
           </form>
         </div>
       )}
@@ -513,7 +513,7 @@ export function Packtisch({
                   )}
                 </div>
               )}
-              <button className="small" type="button" onClick={reset}>
+              <button title="Bricht das Packen dieser Sendung ab; gescannte Mengen verfallen." className="small" type="button" onClick={reset}>
                 Abbrechen (Esc)
               </button>
             </div>
@@ -573,14 +573,14 @@ export function Packtisch({
                           aria-label={`Gewicht von ${l.product} in Gramm`}
                           style={{ width: 96 }}
                         />
-                        <button className="small" type="submit">
+                        <button title="Speichert das Gewicht je Stück am Artikel und rechnet das Paket neu." className="small" type="submit">
                           Speichern
                         </button>
                       </form>
                     )}
                   </div>
                   <div className="scanner-line-qty">
-                    <button
+                    <button title="Zählt ein Stück dieser Position wieder zurück."
                       type="button"
                       className="small"
                       onClick={() => adjust(l.variantId, -1, Number(l.qty))}
@@ -594,7 +594,7 @@ export function Packtisch({
                       <span className="muted"> / {l.qty} </span>
                       <span className="mono-label">{l.uom}</span>
                     </span>
-                    <button
+                    <button title="Hakt ein Stück dieser Position ohne Scan ab."
                       type="button"
                       className="small"
                       onClick={() => adjust(l.variantId, +1, Number(l.qty))}
@@ -617,7 +617,7 @@ export function Packtisch({
                     ? 'Alles im Paket — Versand-Code erneut scannen zum Abschließen.'
                     : 'Artikel scannen oder mit + abhaken. Teilmengen gibt es am Packtisch nicht.'}
                 </div>
-                <button
+                <button title="Wechselt zur Bestätigung mit Gewicht und DHL-Produkt — noch ohne Label."
                   type="button"
                   className="big"
                   onClick={() => onScan(doc.number)}
@@ -659,7 +659,7 @@ export function Packtisch({
                     Knopf nutzen.
                   </div>
                 </div>
-                <button
+                <button title="Erstellt das DHL-Label, bucht den Warenausgang und meldet Tracking an Shopify."
                   type="button"
                   className="primary big"
                   onClick={() => void book()}
@@ -688,7 +688,7 @@ export function Packtisch({
                     </a>
                   )}
                 </div>
-                <button type="button" className="big" onClick={reset}>
+                <button title="Beendet diese Sendung und macht den Platz frei für das nächste Paket." type="button" className="big" onClick={reset}>
                   Nächstes Paket
                 </button>
               </>

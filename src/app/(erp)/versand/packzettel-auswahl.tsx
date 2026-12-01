@@ -47,7 +47,7 @@ function useAuswahl(): Auswahl {
 export function AuswahlBox({ id, label }: { id: string; label: string }) {
   const { gewaehlt, umschalten } = useAuswahl()
   return (
-    <input
+    <input title="Wählt die Lieferung für den Packzettel-Druck aus."
       type="checkbox"
       aria-label={`${label} auswählen`}
       checked={gewaehlt.has(id)}
@@ -60,7 +60,7 @@ export function AuswahlAlle() {
   const { alle, gewaehlt, setzen } = useAuswahl()
   const voll = alle.length > 0 && alle.every((id) => gewaehlt.has(id))
   return (
-    <input
+    <input title="Wählt alle Lieferungen der Liste für den Packzettel-Druck aus oder ab."
       type="checkbox"
       aria-label="Alle auswählen"
       checked={voll}
@@ -100,14 +100,18 @@ export function PackzettelLeiste() {
           type="button"
           onClick={drucken}
           disabled={pending || auswahl.length === 0 || auswahl.length > MAX_JE_DRUCK}
-          title={auswahl.length > MAX_JE_DRUCK ? `Höchstens ${MAX_JE_DRUCK} je Druck` : undefined}
+          title={
+            auswahl.length > MAX_JE_DRUCK
+              ? `Höchstens ${MAX_JE_DRUCK} je Druck`
+              : 'Druckt die Packzettel der Auswahl — ohne Drucker als Sammeldruck im Browser.'
+          }
         >
           {pending && <span className="led" style={{ background: 'currentColor' }} />}
           Packzettel drucken ({auswahl.length})
         </button>
       </div>
       <div className="shrink">
-        <button
+        <button title="Wählt alle Lieferungen der Liste aus oder hebt die Auswahl auf."
           type="button"
           className="small"
           onClick={() => setzen(auswahl.length === alle.length ? [] : alle)}

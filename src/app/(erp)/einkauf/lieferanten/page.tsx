@@ -58,7 +58,7 @@ export default async function LieferantenPage({ searchParams }: { searchParams: 
             <input name="q" defaultValue={q} placeholder="z. B. gateron oder example.cn" />
           </label>
           <div className="shrink field">
-            <button className="small" type="submit">Suchen</button>
+            <button title="Sucht Lieferanten nach Name oder Maildomain." className="small" type="submit">Suchen</button>
           </div>
         </form>
         {rows.length === 0 ? (

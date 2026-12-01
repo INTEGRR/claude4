@@ -104,7 +104,7 @@ export default async function VorgaengePage({ searchParams }: { searchParams: Pr
                 </Auswahl>
               </label>
               <div className="shrink field">
-                <button className="primary" type="submit">Starten</button>
+                <button title="Startet den Vorgang im gewählten Prozess und öffnet ihn." className="primary" type="submit">Starten</button>
               </div>
             </div>
           </ActionForm>

@@ -244,7 +244,7 @@ export function MontageBrett({ anfang }: { anfang: MontageStand }) {
         <div className="montage-live" role="status">
           <span className={`montage-punkt${veraltet ? ' aus' : ''}`} aria-hidden="true" />
           {fehler ? fehler : veraltet ? `Stand vor ${alter} s` : 'Live'}
-          <button
+          <button title="Schaltet das Brett in den Vollbildmodus und wieder zurück."
             type="button"
             className="small"
             onClick={() => {
@@ -265,7 +265,7 @@ export function MontageBrett({ anfang }: { anfang: MontageStand }) {
               {g.werte.map((w) => {
                 const aktiv = (auswahl[g.name] ?? []).includes(w.wert)
                 return (
-                  <button
+                  <button title="Filtert das Brett auf diesen Wert; erneutes Klicken hebt den Filter auf."
                     key={w.wert}
                     type="button"
                     className={`montage-chip waehlbar${aktiv ? ' aktiv' : ''}${w.offen === 0 ? ' leer' : ''}`}
@@ -279,7 +279,7 @@ export function MontageBrett({ anfang }: { anfang: MontageStand }) {
             </div>
           ))}
           {gefiltertAktiv && (
-            <button type="button" className="small" onClick={() => waehlen({})}>
+            <button title="Hebt alle Filter auf und zeigt wieder das ganze Brett." type="button" className="small" onClick={() => waehlen({})}>
               Filter zurücksetzen
             </button>
           )}

@@ -122,17 +122,17 @@ export default async function WiedervorlagenPage({
         title="Wiedervorlagen"
         subtitle="Was im Einkauf wann wieder auf den Tisch muss"
         actions={
-          <Link className="btn" href="/einkauf/posteingang">
+          <Link title="Öffnet den Posteingang des Einkaufs." className="btn" href="/einkauf/posteingang">
             Posteingang
           </Link>
         }
       />
       <Card tight>
         <div className="actions" style={{ padding: 12 }}>
-          <Link className="btn small" href={PFAD} aria-current={nurMeine ? 'page' : undefined}>
+          <Link title="Zeigt nur eigene Wiedervorlagen und solche ohne Zuständigen." className="btn small" href={PFAD} aria-current={nurMeine ? 'page' : undefined}>
             <span className={nurMeine ? 'led on' : 'led off'} /> Meine
           </Link>
-          <Link className="btn small" href={`${PFAD}?alle=1`} aria-current={!nurMeine ? 'page' : undefined}>
+          <Link title="Zeigt die Wiedervorlagen aller Zuständigen." className="btn small" href={`${PFAD}?alle=1`} aria-current={!nurMeine ? 'page' : undefined}>
             <span className={!nurMeine ? 'led on' : 'led off'} /> Alle
           </Link>
         </div>
@@ -172,7 +172,7 @@ export default async function WiedervorlagenPage({
                       </td>
                       <td className="small">{w.zustaendig ?? '—'}</td>
                       <td className="num">
-                        <ActionButton className="small" action={wiedervorlageErledigen.bind(null, w.id, PFAD)}>
+                        <ActionButton title="Hakt die Wiedervorlage als erledigt ab." className="small" action={wiedervorlageErledigen.bind(null, w.id, PFAD)}>
                           Erledigt
                         </ActionButton>
                       </td>

@@ -88,8 +88,8 @@ export default async function ReparaturPage({
         title="Reparaturen"
         subtitle="Reparaturaufträge mit Teileverbrauch — Ersatzteile verlassen das Lager, ausgebaute Teile werden entsorgt oder wiederverwendet"
         actions={<>
-            {siehtAnfragen && <Link className="btn" href="/vorgaenge/prozess/reparatur_anfrage">Reparaturanfragen</Link>}
-            <Link className="btn" href="/lager/zulauf">Zulauf</Link>
+            {siehtAnfragen && <Link title="Öffnet die Liste der Reparaturanfragen." className="btn" href="/vorgaenge/prozess/reparatur_anfrage">Reparaturanfragen</Link>}
+            <Link title="Öffnet den Zulauf mit erwarteten Wareneingängen und Rücksendungen." className="btn" href="/lager/zulauf">Zulauf</Link>
             <Schublade id="neu-reparatur" knopf="+ Neuer Reparaturauftrag" titel="Neuer Reparaturauftrag">
               <ActionForm action={createRepair}>
                 <div className="row">
@@ -116,10 +116,10 @@ export default async function ReparaturPage({
                     <input type="number" name="qty" step="1" min="1" defaultValue={1} />
                   </label>
                   <div className="shrink field">
-                    <label className="shrink" style={{ display: 'block', marginBottom: 8 }}>
+                    <label title="Kennzeichnet die Reparatur als Garantiefall statt kostenpflichtig." className="shrink" style={{ display: 'block', marginBottom: 8 }}>
                       <input type="checkbox" name="under_warranty" /> <span className="mono-label">Garantie</span>
                     </label>
-                    <button className="primary" type="submit">Anlegen</button>
+                    <button title="Legt den Reparaturauftrag an und öffnet ihn." className="primary" type="submit">Anlegen</button>
                   </div>
                 </div>
                 <label className="field">
@@ -135,11 +135,11 @@ export default async function ReparaturPage({
       <Card tight>
         {/* Filter als Links: die Adresszeile ist der Filterzustand. */}
         <div className="actions" style={{ padding: '10px 12px 0', flexWrap: 'wrap', gap: 6 }}>
-          <Link className="btn small" aria-current={filter || nurUeberfaellig ? undefined : 'page'} href="/reparatur">
+          <Link title="Zeigt alle Reparaturaufträge." className="btn small" aria-current={filter || nurUeberfaellig ? undefined : 'page'} href="/reparatur">
             Alle
           </Link>
           {ZUSTAENDE.map((z) => (
-            <Link
+            <Link title="Zeigt nur Reparaturaufträge in diesem Zustand."
               key={z}
               className="btn small"
               aria-current={filter === z ? 'page' : undefined}
@@ -148,7 +148,7 @@ export default async function ReparaturPage({
               {LABELS.repair[z]}
             </Link>
           ))}
-          <Link className="btn small" aria-current={nurUeberfaellig ? 'page' : undefined} href="/reparatur?zustand=ueberfaellig">
+          <Link title="Zeigt nur überfällige Reparaturaufträge." className="btn small" aria-current={nurUeberfaellig ? 'page' : undefined} href="/reparatur?zustand=ueberfaellig">
             Überfällig
           </Link>
         </div>

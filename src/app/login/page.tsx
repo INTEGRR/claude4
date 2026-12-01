@@ -67,7 +67,7 @@ export default async function LoginPage({
           <span>Passwort</span>
           <input type="password" name="password" required autoComplete="current-password" />
         </label>
-        <button className="primary" type="submit" style={{ width: '100%', justifyContent: 'center' }}>
+        <button title="Meldet mit E-Mail oder Benutzername und Passwort an." className="primary" type="submit" style={{ width: '100%', justifyContent: 'center' }}>
           Anmelden
         </button>
       </form>

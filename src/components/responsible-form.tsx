@@ -48,13 +48,13 @@ export async function ResponsibleForm({
           </Auswahl>
         </label>
         {/* "Dringend" ist ein kritischer Zustand — hier darf die Leuchte glühen. */}
-        <label className="shrink" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, paddingBottom: 7 }}>
+        <label title="Kennzeichnet den Beleg als dringend — wirksam erst mit Übernehmen." className="shrink" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, paddingBottom: 7 }}>
           <input type="checkbox" name="priority" defaultChecked={priority === '1'} />
           {priority === '1' && <span className="led on" />}
           <span className="mono-label">Dringend</span>
         </label>
         <div className="shrink">
-          <button className="small" type="submit">Übernehmen</button>
+          <button title="Speichert Verantwortlichen und Dringlichkeit am Beleg." className="small" type="submit">Übernehmen</button>
         </div>
       </div>
     </ActionForm>

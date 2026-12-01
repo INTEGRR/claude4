@@ -60,7 +60,7 @@ export function Gespraech() {
 
         <div style={{ marginTop: 16 }}>
           {!aktiv ? (
-            <button
+            <button title="Startet die Sprachsitzung über das Mikrofon."
               className="primary"
               onClick={() => void verbinden()}
               disabled={zustand === 'verbindet'}
@@ -70,7 +70,7 @@ export function Gespraech() {
             </button>
           ) : (
             <span style={{ display: 'inline-flex', gap: 8 }}>
-              <button className="wichtig" onClick={() => trennen(true)} style={{ minWidth: 170 }}>
+              <button title="Beendet die Sprachsitzung und zeigt die notierten Vorgänge zur Prüfung." className="wichtig" onClick={() => trennen(true)} style={{ minWidth: 170 }}>
                 Beenden &amp; prüfen
               </button>
               <button onClick={() => setHosentasche(true)} title="Bildschirm abdunkeln und sperren — das Gespräch läuft weiter (In-Ears)">
@@ -83,7 +83,7 @@ export function Gespraech() {
           <div className="notice danger" role="alert" style={{ marginTop: 12, display: 'inline-block' }}>
             <span className="led warn" style={{ marginRight: 6 }} />
             {fehler}{' '}
-            <button className="small" onClick={() => void verbinden()} style={{ marginLeft: 8 }}>
+            <button title="Baut die Sprachsitzung neu auf." className="small" onClick={() => void verbinden()} style={{ marginLeft: 8 }}>
               Neu verbinden
             </button>
           </div>

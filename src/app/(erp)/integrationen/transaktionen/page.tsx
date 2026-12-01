@@ -120,7 +120,7 @@ export default async function TransaktionenPage({
       <PageHeader
         title="Transaktionsprotokoll"
         subtitle="Jeder API-Aufruf nach draußen — mit Request, Antwort, Dauer und Fehler"
-        actions={<Link className="btn" href="/integrationen">Zurück zum Monitor</Link>}
+        actions={<Link title="Öffnet den Ereignis-Monitor der Integrationen." className="btn" href="/integrationen">Zurück zum Monitor</Link>}
       />
 
       <Card tight>
@@ -128,7 +128,7 @@ export default async function TransaktionenPage({
           {SYSTEME.map((s) => {
             const aktiv = (system ?? undefined) === s.key
             return (
-              <Link
+              <Link title="Filtert das Protokoll nach diesem System."
                 key={s.label}
                 href={linkFor({ system: s.key })}
                 aria-current={aktiv ? 'true' : undefined}
@@ -139,7 +139,7 @@ export default async function TransaktionenPage({
             )
           })}
           {/* Ein gesetzter Filter ist aktive Navigation, kein zerstörender Vorgang. */}
-          <Link
+          <Link title="Zeigt nur fehlgeschlagene Aufrufe — erneuter Klick zeigt wieder alle."
             href={linkFor({ nur: nurFehler ? undefined : 'fehler' })}
             aria-current={nurFehler ? 'true' : undefined}
             className="btn small"

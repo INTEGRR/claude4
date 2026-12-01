@@ -54,7 +54,7 @@ export default async function RetoureNeuPage({ searchParams }: { searchParams: P
       <PageHeader
         title="Retoure anlegen"
         subtitle="Für Kunden, die schreiben oder anrufen — im Shop gibt es dafür das Retourenportal"
-        actions={<Link className="btn" href="/versand/retouren">Alle Retouren</Link>}
+        actions={<Link title="Öffnet die Liste aller Retouren." className="btn" href="/versand/retouren">Alle Retouren</Link>}
       />
 
       <Card title="Auftrag">
@@ -64,7 +64,7 @@ export default async function RetoureNeuPage({ searchParams }: { searchParams: P
             <input name="suche" defaultValue={kopf?.bestellung ?? suche ?? ''} placeholder="#1042" required />
           </label>
           <div className="shrink field">
-            <button type="submit">Suchen</button>
+            <button title="Sucht den Shop-Auftrag zur eingegebenen Bestell- oder Auftragsnummer." type="submit">Suchen</button>
           </div>
         </form>
         {suche && !kopf && <p className="small muted">Kein Shop-Auftrag zu „{suche}" gefunden.</p>}
@@ -136,7 +136,7 @@ export default async function RetoureNeuPage({ searchParams }: { searchParams: P
                   <input name="email" type="email" />
                 </label>
                 <div className="shrink field">
-                  <button className="primary" type="submit">Retoure anlegen</button>
+                  <button title="Legt die Retoure mit den eingetragenen Mengen an und öffnet sie." className="primary" type="submit">Retoure anlegen</button>
                 </div>
               </div>
             </ActionForm>

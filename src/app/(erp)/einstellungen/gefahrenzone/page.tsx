@@ -75,7 +75,7 @@ export default async function GefahrenzonePage() {
               <input className="mono" name="bestaetigung" placeholder="ALLES LÖSCHEN" autoComplete="off" />
             </label>
             <div className="shrink field">
-              <button className="danger" type="submit">Unwiderruflich löschen</button>
+              <button title="Löscht alle Belege, Produkte, Partner, Bestände und Protokolle endgültig." className="danger" type="submit">Unwiderruflich löschen</button>
             </div>
           </div>
         </ActionForm>
@@ -111,7 +111,7 @@ export default async function GefahrenzonePage() {
               <input className="mono" name="bestaetigung" placeholder="WERKSZUSTAND" autoComplete="off" />
             </label>
             <div className="shrink field">
-              <button className="danger" type="submit">Werkszustand herstellen</button>
+              <button title="Stellt endgültig den Werkszustand her — löscht auch Prozesse und andere Konten." className="danger" type="submit">Werkszustand herstellen</button>
             </div>
           </div>
         </ActionForm>

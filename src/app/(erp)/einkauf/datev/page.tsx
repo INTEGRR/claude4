@@ -64,7 +64,7 @@ export default async function DatevPage({ searchParams }: { searchParams: Promis
         title="DATEV-Vorbereitung"
         subtitle="Welche gebuchten Lieferantenrechnungen mit Beleg an DATEV gehen würden"
         actions={
-          <Link className="btn" href="/einkauf/rechnungen">
+          <Link title="Öffnet die Liste der Lieferantenrechnungen." className="btn" href="/einkauf/rechnungen">
             Rechnungen
           </Link>
         }
@@ -77,7 +77,7 @@ export default async function DatevPage({ searchParams }: { searchParams: Promis
       <Card tight>
         <div className="actions" style={{ padding: 12 }}>
           {ANSICHTEN.map((a) => (
-            <Link
+            <Link title="Zeigt nur die Rechnungen dieser Ansicht."
               key={a.key}
               href={`/einkauf/datev?ansicht=${a.key}`}
               className="btn small"

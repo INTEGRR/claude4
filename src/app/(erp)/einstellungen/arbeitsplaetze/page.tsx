@@ -133,13 +133,13 @@ function PlatzFormular({ platz }: { platz?: Platz }) {
         <input type="hidden" name="time_efficiency" value={platz ? Number(platz.time_efficiency) : 100} />
         {platz?.note && <input type="hidden" name="note" value={platz.note} />}
         {platz && (
-          <label className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <label title="Hält den Arbeitsplatz aktiv — ohne Haken gilt er als stillgelegt." className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input type="checkbox" name="active" defaultChecked={platz.active} />
             <span>aktiv</span>
           </label>
         )}
         <div className="shrink field">
-          <button className="primary" type="submit">
+          <button title="Legt den Arbeitsplatz an bzw. speichert die Änderungen." className="primary" type="submit">
             {platz ? 'Speichern' : 'Arbeitsplatz anlegen'}
           </button>
         </div>
@@ -230,7 +230,7 @@ function DruckerFormular({ drucker, plaetze }: { drucker?: Drucker; plaetze: Pla
           </Auswahl>
         </label>
         <div className="shrink field">
-          <button className="primary" type="submit">
+          <button title="Legt den Drucker an bzw. speichert die Änderungen." className="primary" type="submit">
             {drucker ? 'Speichern' : 'Drucker anlegen'}
           </button>
         </div>
@@ -327,7 +327,7 @@ export default async function ArbeitsplaetzePage() {
                       )}
                     </div>
                   </div>
-                  <a className="btn primary" href={`/api/druck/paket?drucker_id=${d.id}`}>
+                  <a title="Lädt das Druckbrücken-Paket (ZIP) für diesen Drucker herunter." className="btn primary" href={`/api/druck/paket?drucker_id=${d.id}`}>
                     Paket herunterladen
                   </a>
                 </div>
@@ -435,16 +435,16 @@ export default async function ArbeitsplaetzePage() {
                       </td>
                       <td className="nowrap">
                         {brueckeAktiv && (
-                          <a className="btn small" href={`/api/druck/paket?drucker_id=${d.id}`}>
+                          <a title="Lädt das Druckbrücken-Paket (ZIP) für diesen Drucker herunter." className="btn small" href={`/api/druck/paket?drucker_id=${d.id}`}>
                             Paket laden
                           </a>
                         )}{' '}
-                        <ActionButton className="small" action={druckerSchalten.bind(null, d.id)}>
+                        <ActionButton title="Schaltet den Drucker ab oder wieder an — abgeschaltet bekommt er keine Aufträge." className="small" action={druckerSchalten.bind(null, d.id)}>
                           {d.aktiv ? 'aktiv' : 'aus'}
                         </ActionButton>
                       </td>
                       <td className="num">
-                        <ActionButton
+                        <ActionButton title="Löscht den Drucker samt Druckwegen endgültig und storniert offene Aufträge."
                           className="small danger"
                           action={druckerLoeschen.bind(null, d.id)}
                           confirm={`Drucker „${d.name}" samt Druckwegen löschen? Offene Aufträge werden storniert.`}

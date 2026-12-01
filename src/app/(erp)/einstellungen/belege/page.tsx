@@ -72,18 +72,18 @@ export default async function BelegePage() {
       <Card title="Belegverhalten">
         <ActionForm action={belegverhaltenSpeichern}>
           <div style={{ marginBottom: 12 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <label title="Sperrt Verkaufsaufträge beim Bestätigen — danach nur noch stornierbar." style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <input type="checkbox" name="sales_lock" defaultChecked={verkaufSperrt} />
               <span>Verkaufsaufträge beim Bestätigen sperren</span>
               <Zustand ton={verkaufSperrt ? 'ok' : 'off'}>{verkaufSperrt ? 'gesperrt' : 'offen'}</Zustand>
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <label title="Sperrt Bestellungen beim Bestätigen — danach nur noch stornierbar." style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input type="checkbox" name="purchase_lock" defaultChecked={einkaufSperrt} />
               <span>Bestellungen beim Bestätigen sperren</span>
               <Zustand ton={einkaufSperrt ? 'ok' : 'off'}>{einkaufSperrt ? 'gesperrt' : 'offen'}</Zustand>
             </label>
           </div>
-          <button className="primary" type="submit">Speichern</button>
+          <button title="Speichert das Belegverhalten — gilt ab der nächsten Bestätigung." className="primary" type="submit">Speichern</button>
         </ActionForm>
         <p className="small muted" style={{ margin: '10px 0 0' }}>
           Gesperrte Belege lassen sich nach dem Bestätigen nicht mehr ändern, nur stornieren. Die
@@ -106,7 +106,7 @@ export default async function BelegePage() {
               />
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit">Speichern</button>
+              <button title="Speichert die Freigabegrenze für Bestellungen im Einkauf." className="primary" type="submit">Speichern</button>
             </div>
             <div className="shrink field">
               {freigaben.einkauf_limit != null ? (
@@ -183,7 +183,7 @@ export default async function BelegePage() {
               <input className="mono" name="erloeskonto_0" defaultValue={rechnung.erloeskonto_0 ?? '8120'} />
             </label>
           </div>
-          <button className="primary" type="submit">Speichern</button>
+          <button title="Speichert Modus, Zahlungsziel, Mahnfrist und Konten der Kundenrechnungen." className="primary" type="submit">Speichern</button>
         </ActionForm>
         <p className="small muted" style={{ margin: '10px 0 0' }}>
           Shop-Aufträge sind beim Versand bezahlt (Zahlungsart aus Shopify), Firmenkunden bekommen die Rechnung mit
@@ -206,7 +206,7 @@ export default async function BelegePage() {
               <>Kein Testbeleg in der Datenbank{modus === 'test' ? ' — der erste entsteht mit der nächsten gebuchten Lieferung' : ''}.</>
             )}
           </p>
-          <ActionButton
+          <ActionButton title="Löscht alle Testbelege des Probelaufs endgültig — echte Belege bleiben."
             action={probelaufLoeschen}
             disabled={probelauf.testbelege === 0}
             confirm={`Alle ${probelauf.testbelege} Testbelege des Probelaufs unwiderruflich löschen? Echte Belege bleiben unberührt.`}
@@ -257,7 +257,7 @@ export default async function BelegePage() {
                 <input name="prefix" className="mono" style={{ width: 100 }} placeholder="RE-" />
               </label>
               <div className="shrink field">
-                <button type="submit">Setzen</button>
+                <button title="Setzt die nächste Nummer und optional das Präfix des Nummernkreises." type="submit">Setzen</button>
               </div>
             </div>
           </ActionForm>

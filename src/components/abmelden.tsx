@@ -16,7 +16,7 @@ import { useTransition } from 'react'
 export function AbmeldenKnopf({ action }: { action: () => Promise<void> }) {
   const [pending, startTransition] = useTransition()
   return (
-    <button
+    <button title="Meldet ab und führt zur Anmeldeseite."
       className="small"
       type="button"
       disabled={pending}

@@ -36,7 +36,7 @@ export async function RecordComments({
             <input name="note" placeholder="Kommentar hinzufügen…" maxLength={2000} required />
           </label>
           <div className="shrink">
-            <button type="submit">Speichern</button>
+            <button title="Speichert den Kommentar im Verlauf." type="submit">Speichern</button>
           </div>
         </div>
       </ActionForm>

@@ -13,7 +13,7 @@ import { KiChat } from '@/app/(erp)/ki/chat'
 export function KiOverlay({ sprechen }: { sprechen?: boolean }) {
   return (
     <>
-      <button type="button" className="small ticket-tab ki-knopf" popoverTarget="ki-panel" aria-label="KI-Assistent öffnen">
+      <button title="Öffnet den KI-Chat, ohne die Seite zu verlassen." type="button" className="small ticket-tab ki-knopf" popoverTarget="ki-panel" aria-label="KI-Assistent öffnen">
         KI
       </button>
 
@@ -27,10 +27,10 @@ export function KiOverlay({ sprechen }: { sprechen?: boolean }) {
         <div className="ticket-panel-head">
           <span>KI-Analyse</span>
           <span className="actions" style={{ gap: 8 }}>
-            <a className="btn small" href="/ki">
+            <a title="Öffnet den KI-Chat als eigene Seite." className="btn small" href="/ki">
               Als Seite öffnen
             </a>
-            <button
+            <button title="Schließt das Fenster — das Gespräch bleibt erhalten."
               type="button"
               className="small"
               popoverTarget="ki-panel"

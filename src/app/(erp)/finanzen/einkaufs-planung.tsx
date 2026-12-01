@@ -242,7 +242,7 @@ export function EinkaufsPlanung({
                   <span className="plan-chip-fuss">
                     <span className="mono">{money(b.betrag)}</span>
                     <span className="plan-chip-knoepfe">
-                      <button
+                      <button title="Verschiebt die Planbestellung in den Zeitraum davor."
                         type="button"
                         className="small"
                         aria-label={`„${b.bezeichnung}" eine ${zeitraumWort} früher`}
@@ -251,7 +251,7 @@ export function EinkaufsPlanung({
                       >
                         ◀
                       </button>
-                      <button
+                      <button title="Verschiebt die Planbestellung in den Zeitraum danach."
                         type="button"
                         className="small"
                         aria-label={`„${b.bezeichnung}" eine ${zeitraumWort} später`}
@@ -260,7 +260,7 @@ export function EinkaufsPlanung({
                       >
                         ▶
                       </button>
-                      <button
+                      <button title="Nimmt die Planbestellung aus der Prognose."
                         type="button"
                         className="small"
                         aria-label={`„${b.bezeichnung}" entfernen`}
@@ -285,7 +285,7 @@ export function EinkaufsPlanung({
             <span key={b.id}>
               {i > 0 && ' · '}
               {b.bezeichnung} ({money(b.betrag)}){' '}
-              <button
+              <button title="Nimmt die Planbestellung aus der Prognose."
                 type="button"
                 className="small"
                 aria-label={`„${b.bezeichnung}" entfernen`}
@@ -336,7 +336,7 @@ export function EinkaufsPlanung({
             />
           </label>
           {gewaehlt && (
-            <Link className="btn small shrink" href={`/fertigung/stuecklisten/${gewaehlt}/preise`}>
+            <Link title="Öffnet die Einkaufspreise aller Teile dieser Stückliste." className="btn small shrink" href={`/fertigung/stuecklisten/${gewaehlt}/preise`}>
               EK-Preise dieser Stückliste
             </Link>
           )}

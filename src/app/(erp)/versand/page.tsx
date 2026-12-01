@@ -161,9 +161,9 @@ export default async function VersandPage({
                 {configured ? 'DHL verbunden' : 'DHL nicht konfiguriert'}
               </span>
             </span>
-            <Link className="btn" href="/kommissionieren">Kommissionieren</Link>
-            <Link className="btn" href="/versand/retouren">Retourenlabels</Link>
-            <ActionButton action={refreshTracking}>Tracking aktualisieren</ActionButton>
+            <Link title="Öffnet den Arbeitsvorrat zum Kommissionieren." className="btn" href="/kommissionieren">Kommissionieren</Link>
+            <Link title="Öffnet die Retouren und Retourenlabels." className="btn" href="/versand/retouren">Retourenlabels</Link>
+            <ActionButton title="Fragt bei DHL den Status der offenen Sendungen ab." action={refreshTracking}>Tracking aktualisieren</ActionButton>
           </>
         }
       />
@@ -191,7 +191,7 @@ export default async function VersandPage({
                 {gelabelt.length > 5 ? ' …' : ''}).
               </div>
               <div className="shrink">
-                <button className="primary small" type="submit">Alle ausbuchen</button>
+                <button title="Bucht alle gelabelten Lieferungen aus und meldet die Sendungen an Shopify." className="primary small" type="submit">Alle ausbuchen</button>
               </div>
             </div>
           </ActionForm>
@@ -207,7 +207,7 @@ export default async function VersandPage({
               Shopify übernehmen (nur wo KRNL noch keines hat).
             </p>
             <ActionForm action={gewichteAusShopify}>
-              <button className="small" type="submit">Gewichte aus Shopify übernehmen</button>
+              <button title="Übernimmt fehlende Artikelgewichte aus Shopify (dort nur lesend)." className="small" type="submit">Gewichte aus Shopify übernehmen</button>
             </ActionForm>
           </div>
           <TableWrap>
@@ -241,7 +241,7 @@ export default async function VersandPage({
                             <span className="mono-label">g</span>
                           </div>
                           <div className="shrink">
-                            <button className="small" type="submit">Speichern</button>
+                            <button title="Speichert das Gewicht je Stück am Artikel; gilt für alle Varianten." className="small" type="submit">Speichern</button>
                           </div>
                         </div>
                       </ActionForm>
@@ -304,7 +304,7 @@ export default async function VersandPage({
         {/* Filter als GET-Formular: die Adresszeile IST der Filterzustand,
             und der Massendruck druckt exakt diese Liste. */}
         <form method="get" className="row" style={{ padding: '10px 12px 0', alignItems: 'flex-end' }}>
-          <label className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <label title="Zeigt nur Lieferungen mit genau einer Position." className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <input type="checkbox" name="einzel" defaultChecked={filter.nurEinzelposition} />
             <span>nur Einzelposition</span>
           </label>
@@ -326,11 +326,11 @@ export default async function VersandPage({
             </Auswahl>
           </label>
           <div className="shrink field">
-            <button className="small" type="submit">Filtern</button>
+            <button title="Filtert die Liste nach diesen Angaben." className="small" type="submit">Filtern</button>
           </div>
           {gefiltert && (
             <div className="shrink field">
-              <Link className="btn small" href="/versand">Zurücksetzen</Link>
+              <Link title="Hebt alle Filter auf und zeigt wieder die ganze Liste." className="btn small" href="/versand">Zurücksetzen</Link>
             </div>
           )}
         </form>
@@ -555,12 +555,12 @@ export default async function VersandPage({
               <input type="hidden" name="produkt" value={filter.produkt} />
               <div className="row" style={{ alignItems: 'center', gap: 12 }}>
                 <div className="shrink">
-                  <button className="primary" type="submit" disabled={!configured}>
+                  <button title="Erstellt DHL-Labels für die Liste (max. 25), bucht aus und meldet an Shopify." className="primary" type="submit" disabled={!configured}>
                     Massendruck: {Math.min(ready.filter((r) => Number(r.shipment_count) === 0).length, 25)} Labels nach Regeln
                   </button>
                 </div>
                 {/* Jedes Label bucht aus (2026-10-01) — der Haken ist die Ausnahme. */}
-                <label className="shrink" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <label title="Erstellt nur die Labels — ohne Warenausgang und Shopify-Meldung." className="shrink" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <input type="checkbox" name="nicht_ausbuchen" />
                   <span>nicht ausbuchen — nur Labels drucken (sonst: Warenausgang + Shopify-Meldung)</span>
                 </label>
@@ -637,7 +637,7 @@ export default async function VersandPage({
                     <td className="num">
                       <div className="actions" style={{ justifyContent: 'flex-end' }}>
                         {s.hat_label && (
-                          <a className="btn small" href={`/api/label/${s.id}`} target="_blank" rel="noopener">
+                          <a title="Öffnet das Versandlabel als PDF in einem neuen Tab." className="btn small" href={`/api/label/${s.id}`} target="_blank" rel="noopener">
                             Label
                           </a>
                         )}
@@ -654,7 +654,7 @@ export default async function VersandPage({
                           </ActionForm>
                         )}
                         {s.state === 'created' && (
-                          <ActionButton
+                          <ActionButton title="Storniert die Sendung bei DHL; nur vor dem Tagesabschluss möglich."
                             className="small danger"
                             action={cancelLabel.bind(null, s.id)}
                             confirm="Sendung bei DHL stornieren? Das geht nur vor dem Tagesabschluss."

@@ -106,6 +106,9 @@ Sie sind der Grund, warum die Konventionen mitwachsen statt zu verrotten:
 | `tests/formularfelder.test.ts` | `min` ist ein Vielfaches von `step` — sonst sperrt der Browser glatte Werte |
 | `tests/theme-tokens.test.ts` | Dunkelmodus auf beiden Wegen gleich; Text erreicht 4,5:1 Kontrast in hell und dunkel (KRNL-Stil, `--accent-fill` für weiße Schrift auf Orange); Versalien nur für Marke und Display (Beschriftungen in Satzschreibung) |
 | `tests/auswahl.test.ts` | Kein natives `<select>` im internen Teil — Auswahlfelder sind `<Auswahl>` mit Suche (Ausnahmen: zwei öffentliche Formulare) |
+| `tests/tooltips.test.ts` | Jeder Knopf, Link-Knopf und Haken hat einen `title` — ein kurzer Satz, was beim Klick passiert |
+| `tests/protokoll.test.ts` | Jede Belegart, die `log_event` ruft, hat einen Namen fürs Protokoll; der Torwächter schreibt auch Abweisungen mit |
+| `tests/rollen-system.test.ts` | Systemaktionen und Systemseiten sind geschlossene Listen — nur der Systemadministrator |
 | `tests/db-client.test.ts` | App-Client ohne Pipelining (Supavisor), kein `.begin(` — Transaktionen über `tx()`/`transaktion()` |
 | `tests/prozesse/fakes.test.ts` (`after`) | Ein Test ohne Datenbank lässt keine Verbindung offen |
 | `npm audit --audit-level=high` in `.github/workflows/check.yml` | Keine bekannte hohe oder kritische Lücke in einer Abhängigkeit — rot auch ohne Push (wöchentlicher Lauf); Updates kommen von Dependabot als PR, der Produktivgang zeigt den Stand der ausgelieferten Fassung |
@@ -139,6 +142,10 @@ nicht geschlossen. Genau das war der CI-Hänger (Entscheidungslog 2026-08-22).
   `defaultValue`, `required`, `multiple`, `disabled`), dazu Suche ab acht
   Optionen; `data-suche` an einer Option sucht mit (z. B. E-Mail, Ort). In
   Client-Komponenten gesteuert über `value` + `onAuswahl(wert)`.
+- **Tooltips** → jeder `<button>`, `<ActionButton>`, Link-Knopf (`btn`)
+  und Haken bekommt `title="…"`: ein Satz, Verb vorn, was beim Klick
+  passiert („Bestätigt den Auftrag und legt die Lieferung an."); beim Haken
+  am `<label>`. Folgen nennen, wenn es endgültig ist oder nach außen geht.
 - **Kurzanlage** → `kurzanlage={kurzLieferant(user)}` (bzw. `kurzKunde`,
   `kurzArtikel(user, 'einkauf'|'verkauf')`, `kurzKategorie`) aus
   `app/(erp)/kurzanlage.ts` an der Auswahlbox: „+ Neu anlegen" am

@@ -120,8 +120,8 @@ export const PRODUKTE = {
     label: 'Produkt ändern',
     bereich: 'produkte',
     beschreibung:
-      'Ändert Preise, Routen, Steuern, Belegtexte, Zolldaten und Versandmerkmale; ' +
-      'Shopify-verknüpfte Produkte werden nachgezogen (Outbox).',
+      'Ändert Preise, Routen, Steuern, Belegtexte, Zolldaten und Versandmerkmale. ' +
+      'An Shopify geht dabei nichts — Produktdaten pflegt der Shop selbst.',
     bindung: 'beleg',
     prozessfrei: true,
     schema: z.object({

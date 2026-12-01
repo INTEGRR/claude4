@@ -419,7 +419,7 @@ export function Scanner({
               autoComplete="off"
               style={{ maxWidth: 260 }}
             />
-            <button className="small" type="submit">Öffnen</button>
+            <button title="Öffnet den Beleg zur eingetippten Nummer." className="small" type="submit">Öffnen</button>
           </form>
         </div>
       )}
@@ -457,7 +457,7 @@ export function Scanner({
                 </div>
               )}
               <Badge state={doc.state} kind={doc.type} />
-              <button className="small" type="button" onClick={reset}>
+              <button title="Bricht den Beleg ab und verwirft die gescannten Mengen." className="small" type="button" onClick={reset}>
                 Abbrechen (Esc)
               </button>
             </div>
@@ -492,7 +492,7 @@ export function Scanner({
                     </div>
                   </div>
                   <div className="scanner-line-qty">
-                    <button
+                    <button title="Zählt die gescannte Menge um eins herunter."
                       type="button"
                       className="small"
                       onClick={() => adjust(l.moveId, -1, Number(l.qty))}
@@ -506,7 +506,7 @@ export function Scanner({
                       <span className="muted"> / {l.qty} </span>
                       <span className="mono-label">{l.uom}</span>
                     </span>
-                    <button
+                    <button title="Zählt die gescannte Menge um eins hoch."
                       type="button"
                       className="small"
                       onClick={() => adjust(l.moveId, +1, Number(l.qty))}
@@ -532,7 +532,7 @@ export function Scanner({
                       : 'Positionen scannen — oder Beleg erneut scannen, um alles wie geplant zu buchen.'}
                 </div>
                 {/* Diese Taste bucht nicht, sie wechselt nur in die Bestätigung: neutral. */}
-                <button type="button" className="big" onClick={() => onScan(doc.number)}>
+                <button title="Wechselt zur Bestätigung; gebucht wird erst im nächsten Schritt." type="button" className="big" onClick={() => onScan(doc.number)}>
                   Abschließen
                 </button>
               </>
@@ -587,7 +587,7 @@ export function Scanner({
                     Zum Buchen den Beleg ein drittes Mal scannen — oder den Knopf nutzen.
                   </div>
                 </div>
-                <button
+                <button title="Bucht den Beleg jetzt; offene Restmengen gehen in den Rückstand."
                   type="button"
                   className="primary big"
                   onClick={() => void book()}
@@ -611,7 +611,7 @@ export function Scanner({
                   <span className="mono-label">Gebucht</span>
                   <span className="mono">{doc.number}</span>
                 </div>
-                <button type="button" className="big" onClick={reset}>
+                <button title="Leert die Anzeige für den nächsten Beleg." type="button" className="big" onClick={reset}>
                   Nächster Beleg
                 </button>
               </>

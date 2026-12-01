@@ -109,7 +109,7 @@ function RegelFormular({ regel }: { regel?: Regel }) {
             </Auswahl>
           </label>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+        <label title="Lässt die Regel nur greifen, wenn die Ware ins Kleinpaket passt." style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
           <input
             type="checkbox"
             name="require_kleinpaket_fit"
@@ -146,7 +146,7 @@ function RegelFormular({ regel }: { regel?: Regel }) {
           </label>
         </div>
       </fieldset>
-      <button className="primary" type="submit" style={{ marginTop: 10 }}>
+      <button title="Legt die Versandregel an bzw. speichert die Änderungen." className="primary" type="submit" style={{ marginTop: 10 }}>
         {regel ? 'Speichern' : 'Regel anlegen'}
       </button>
     </ActionForm>
@@ -211,8 +211,8 @@ export default async function VersandregelnPage() {
                     <td className="mono">
                       <span className="actions nowrap" style={{ gap: 4 }}>
                         {r.sequence}
-                        <ActionButton className="small" action={moveRule.bind(null, r.id, 'hoch')} disabled={index === 0}>↑</ActionButton>
-                        <ActionButton className="small" action={moveRule.bind(null, r.id, 'runter')} disabled={index === regeln.length - 1}>↓</ActionButton>
+                        <ActionButton title="Schiebt die Regel eine Stelle nach oben — sie wird früher ausgewertet." className="small" action={moveRule.bind(null, r.id, 'hoch')} disabled={index === 0}>↑</ActionButton>
+                        <ActionButton title="Schiebt die Regel eine Stelle nach unten — sie wird später ausgewertet." className="small" action={moveRule.bind(null, r.id, 'runter')} disabled={index === regeln.length - 1}>↓</ActionButton>
                       </span>
                     </td>
                     <td>
@@ -226,12 +226,12 @@ export default async function VersandregelnPage() {
                     <td className="small">{bedingungen(r)}</td>
                     <td className="small mono">{aktionen(r)}</td>
                     <td>
-                      <ActionButton className="small" action={toggleRule.bind(null, r.id)}>
+                      <ActionButton title="Schaltet die Regel ein oder aus." className="small" action={toggleRule.bind(null, r.id)}>
                         {r.active ? 'aktiv' : 'aus'}
                       </ActionButton>
                     </td>
                     <td className="num">
-                      <ActionButton
+                      <ActionButton title="Löscht die Versandregel endgültig."
                         className="small danger"
                         action={deleteRule.bind(null, r.id)}
                         confirm={`Regel „${r.name}" löschen?`}

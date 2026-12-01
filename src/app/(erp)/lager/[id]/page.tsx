@@ -255,19 +255,19 @@ export default async function PickingPage({ params }: { params: Promise<{ id: st
         }
         actions={
           <>
-            <a className="btn" href={`/lager/${id}/druck`} target="_blank" rel="noopener">
+            <a title="Öffnet den Packzettel zum Drucken in einem neuen Tab." className="btn" href={`/lager/${id}/druck`} target="_blank" rel="noopener">
               Packzettel
             </a>
             {picking.state === 'draft' && (
-              <ActionButton action={confirmPicking.bind(null, id)}>
+              <ActionButton title="Bestätigt den Transfer-Entwurf und reserviert je nach Vorgangsart Bestand." action={confirmPicking.bind(null, id)}>
                 Bestätigen
               </ActionButton>
             )}
             {open && picking.state !== 'draft' && (
-              <ActionButton action={checkAvailability.bind(null, id)}>Verfügbarkeit prüfen</ActionButton>
+              <ActionButton title="Reserviert den Transfer erneut aus inzwischen eingetroffenem Bestand." action={checkAvailability.bind(null, id)}>Verfügbarkeit prüfen</ActionButton>
             )}
             {picking.state === 'done' && (
-              <ActionButton
+              <ActionButton title="Legt zu diesem Transfer eine Retoure mit getauschten Lagerorten an."
                 action={returnPicking.bind(null, id)}
                 confirm="Retoure zu diesem Transfer anlegen?"
               >
@@ -276,7 +276,7 @@ export default async function PickingPage({ params }: { params: Promise<{ id: st
             )}
             {open && (
               <MehrMenue>
-                <ActionButton className="danger" action={cancelPicking.bind(null, id)} confirm="Transfer stornieren?">
+                <ActionButton title="Storniert den Transfer samt seinen Bewegungen." className="danger" action={cancelPicking.bind(null, id)} confirm="Transfer stornieren?">
                   Stornieren …
                 </ActionButton>
               </MehrMenue>
@@ -452,7 +452,7 @@ export default async function PickingPage({ params }: { params: Promise<{ id: st
                   </Auswahl>
                 </label>
                 <div className="shrink field">
-                  <button className="primary" type="submit">Validieren</button>
+                  <button title="Bucht die Mengen in den Bestand und meldet Shop-Sendungen an Shopify." className="primary" type="submit">Validieren</button>
                 </div>
               </div>
             </div>
@@ -555,7 +555,7 @@ export default async function PickingPage({ params }: { params: Promise<{ id: st
             </TableWrap>
             <div className="row" style={{ padding: 12, borderTop: '1px solid var(--border)', alignItems: 'center' }}>
               <div className="shrink">
-                <button type="submit">Artikel-Etiketten drucken</button>
+                <button title="Druckt die Artikel-Etiketten am Etikettendrucker, ohne Drucker als PDF." type="submit">Artikel-Etiketten drucken</button>
               </div>
               <span className="small muted">0 = Zeile auslassen</span>
             </div>

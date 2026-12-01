@@ -206,10 +206,10 @@ export async function KiVorschlaegeKarte({
                   )}
                   {darf && istOffen && (
                     <div className="actions" style={{ marginTop: 8 }}>
-                      <ActionButton className="small primary" action={vorschlagAnnehmen.bind(null, z.id, pfad)}>
+                      <ActionButton title="Führt die vorgeschlagene Aktion mit den eigenen Rechten aus." className="small primary" action={vorschlagAnnehmen.bind(null, z.id, pfad)}>
                         Annehmen
                       </ActionButton>
-                      <ActionButton className="small" action={vorschlagVerwerfen.bind(null, z.id, pfad)}>
+                      <ActionButton title="Verwirft den Vorschlag — es wird nichts ausgeführt." className="small" action={vorschlagVerwerfen.bind(null, z.id, pfad)}>
                         Verwerfen
                       </ActionButton>
                       <details>
@@ -223,7 +223,7 @@ export async function KiVorschlaegeKarte({
                           <p className="small muted" style={{ margin: '6px 0' }}>
                             Leere Felder fallen weg. Geprüft wird gegen die Aktion; ausgeführt erst mit „Annehmen".
                           </p>
-                          <button className="small" type="submit">
+                          <button title="Speichert die geänderten Angaben — ausgeführt wird erst mit Annehmen." className="small" type="submit">
                             Speichern
                           </button>
                         </ActionForm>

@@ -117,7 +117,7 @@ function ArtikelAnsicht({
               </Auswahl>
               <span className="small muted">Shop-Projekt</span>
               <input name="projekt" defaultValue={a.projekt ?? ''} placeholder="z. B. NATIVE 75" aria-label="Shop-Projekt" style={{ width: 170 }} />
-              <button type="submit" className="small">Speichern</button>
+              <button title="Speichert Modus und Shop-Projekt; der Abgleich mit Shopify läuft sofort an." type="submit" className="small">Speichern</button>
             </span>
           </ActionForm>
           <ActionForm action={gewichtSetzen}>
@@ -128,7 +128,7 @@ function ArtikelAnsicht({
             >
               <span className="small muted">Gewicht</span>
               <input name="gewicht" inputMode="decimal" defaultValue={a.gewicht ?? ''} placeholder="1" aria-label={`Gewicht ${a.name}`} style={{ width: 56 }} />
-              <button type="submit" className="small">OK</button>
+              <button title="Speichert das Gewicht des Artikels für die Verteilung knapper Teile." type="submit" className="small">OK</button>
             </span>
           </ActionForm>
         </div>
@@ -161,8 +161,8 @@ function ArtikelAnsicht({
           {darf && mehrereFarben && (
             <div className="small muted" style={{ margin: '8px 0 4px' }}>
               Sperren und Gewichte gelten für:{' '}
-              <Link href={alleHref} scroll={false} className="btn small" aria-current={alleFarben ? undefined : 'true'}>nur diese Farbe</Link>{' '}
-              <Link href={`${alleHref}${alleHref.includes('?') ? '&' : '?'}alle=1`} scroll={false} className="btn small" aria-current={alleFarben ? 'true' : undefined}>alle Farben</Link>
+              <Link title="Beschränkt Sperren und Gewichte der Optionswerte auf diese Farbe." href={alleHref} scroll={false} className="btn small" aria-current={alleFarben ? undefined : 'true'}>nur diese Farbe</Link>{' '}
+              <Link title="Wendet Sperren und Gewichte auf alle Farben des Shop-Projekts an." href={`${alleHref}${alleHref.includes('?') ? '&' : '?'}alle=1`} scroll={false} className="btn small" aria-current={alleFarben ? 'true' : undefined}>alle Farben</Link>
             </div>
           )}
           <div className="shop-optionen">
@@ -206,7 +206,7 @@ function ArtikelAnsicht({
                                   aria-label={`Gewicht ${w.name}`} title="Erwartete Nachfrage (Gewicht) — leer = 1"
                                   style={{ width: 46 }}
                                 />
-                                <button type="submit" className="small" aria-label={`Gewicht ${w.name} speichern`}>OK</button>
+                                <button title="Speichert das Gewicht dieses Optionswerts für die Verteilung knapper Teile." type="submit" className="small" aria-label={`Gewicht ${w.name} speichern`}>OK</button>
                               </span>
                             </ActionForm>
                           )}
@@ -215,7 +215,7 @@ function ArtikelAnsicht({
                             <input type="hidden" name="ptav_id" value={w.ptavId} />
                             <input type="hidden" name="gesperrt" value={w.gesperrt ? 'false' : 'true'} />
                             {alleFarben && <input type="hidden" name="alle_farben" value="on" />}
-                            <button type="submit" className={w.gesperrt ? 'small' : 'small danger'}>
+                            <button title="Sperrt den Optionswert im Shop (Varianten melden 0) oder gibt ihn frei." type="submit" className={w.gesperrt ? 'small' : 'small danger'}>
                               {w.gesperrt ? 'Freigeben' : 'Sperren'}
                             </button>
                           </ActionForm>
@@ -272,7 +272,7 @@ function ArtikelAnsicht({
                               </option>
                             ))}
                           </Auswahl>
-                          <button type="submit" className="small">
+                          <button title="Speichert die Shop-Steuerung der Variante und stößt den Abgleich an." type="submit" className="small">
                             OK
                           </button>
                         </div>
@@ -344,15 +344,15 @@ export default async function ShopVerfuegbarkeitPage({ searchParams }: { searchP
         actions={
           darf && (
             <>
-              <ActionButton action={standHolen} className="small">
+              <ActionButton title="Liest Mengen und Verkaufbarkeit aller Varianten aus Shopify (nur lesend)." action={standHolen} className="small">
                 Shop-Stand holen
               </ActionButton>
               {notAus ? (
-                <ActionButton action={notAusAb} className="small" confirm="Not-Aus aufheben? Die Kontingente werden neu verteilt und an den Shop gemeldet.">
+                <ActionButton title="Hebt den Not-Aus auf; Kontingente werden neu verteilt und an Shopify gemeldet." action={notAusAb} className="small" confirm="Not-Aus aufheben? Die Kontingente werden neu verteilt und an den Shop gemeldet.">
                   Not-Aus aufheben
                 </ActionButton>
               ) : (
-                <ActionButton action={notAusAn} className="small danger" confirm="Not-Aus: ALLE Angebote im Shop sofort auf ausverkauft setzen?">
+                <ActionButton title="Setzt sofort alle Angebote in Shopify auf ausverkauft — bis zum Aufheben." action={notAusAn} className="small danger" confirm="Not-Aus: ALLE Angebote im Shop sofort auf ausverkauft setzen?">
                   Not-Aus
                 </ActionButton>
               )}
@@ -420,7 +420,7 @@ export default async function ShopVerfuegbarkeitPage({ searchParams }: { searchP
             ['zweit', 'Zweitangebote', daten.zweitangebote.length],
           ] as const
         ).map(([key, label, zahl]) => (
-          <Link
+          <Link title="Wechselt zu dieser Ansicht der Shop-Verfügbarkeit."
             key={key}
             href={key === 'tastaturen' ? PFAD : `${PFAD}?ansicht=${key}`}
             className="btn small"
@@ -454,14 +454,14 @@ export default async function ShopVerfuegbarkeitPage({ searchParams }: { searchP
               darf && (
                 // Verkauf starten/stoppen für ALLE Artikel der Karte (Release per Knopfdruck).
                 <>
-                  <ActionButton
+                  <ActionButton title="Stellt alle Artikel der Karte auf berechnet; die Mengen gehen an Shopify."
                     action={verkaufSchalten.bind(null, p.artikel.map((x) => x.id), true)}
                     className="small primary"
                     confirm={`Verkauf starten: ${p.artikel.length === 1 ? 'den Artikel' : `alle ${p.artikel.length} Artikel`} von „${p.name}" auf „berechnet" stellen? Die Regeln greifen, die Mengen gehen an Shopify.`}
                   >
                     Verkauf starten
                   </ActionButton>
-                  <ActionButton
+                  <ActionButton title="Stellt alle Artikel der Karte auf aus; Shopify bekommt Menge 0."
                     action={verkaufSchalten.bind(null, p.artikel.map((x) => x.id), false)}
                     className="small danger"
                     confirm={`Verkauf stoppen: ${p.artikel.length === 1 ? 'den Artikel' : `alle ${p.artikel.length} Artikel`} von „${p.name}" auf „aus" stellen? Shopify bekommt 0.`}
@@ -511,13 +511,13 @@ export default async function ShopVerfuegbarkeitPage({ searchParams }: { searchP
           <div className="actions" style={{ padding: 12, rowGap: 8 }}>
             <span className="mono-label">Stücklistenartikel</span>
             {([[null, 'alle'], ['ja', 'ja'], ['nein', 'nein']] as const).map(([wert, label]) => (
-              <Link key={`stl-${label}`} href={filterHref(params, 'stl', wert)} className="btn small" aria-current={stl === wert ? 'true' : undefined}>
+              <Link title="Filtert die Liste danach, ob der Artikel in Stücklisten steckt." key={`stl-${label}`} href={filterHref(params, 'stl', wert)} className="btn small" aria-current={stl === wert ? 'true' : undefined}>
                 {label}
               </Link>
             ))}
             <span className="mono-label" style={{ marginLeft: 12 }}>Shopartikel</span>
             {([[null, 'alle'], ['ja', 'ja'], ['nein', 'nein']] as const).map(([wert, label]) => (
-              <Link key={`shop-${label}`} href={filterHref(params, 'shop', wert)} className="btn small" aria-current={shop === wert ? 'true' : undefined}>
+              <Link title="Filtert die Liste danach, ob der Artikel ein Shopartikel ist." key={`shop-${label}`} href={filterHref(params, 'shop', wert)} className="btn small" aria-current={shop === wert ? 'true' : undefined}>
                 {label}
               </Link>
             ))}
@@ -534,7 +534,7 @@ export default async function ShopVerfuegbarkeitPage({ searchParams }: { searchP
                 defaultValue={q}
                 style={{ width: 240 }}
               />
-              <button type="submit" className="small">Suchen</button>
+              <button title="Sucht in der Liste nach Name oder Artikelnummer." type="submit" className="small">Suchen</button>
             </form>
           </div>
           <details style={{ padding: '0 12px 10px' }}>
@@ -638,7 +638,7 @@ export default async function ShopVerfuegbarkeitPage({ searchParams }: { searchP
                                   Achtung: sperrt auch {plural(z.stuecklisten, 'Tastatur', 'Tastaturen')}
                                 </span>
                               )}
-                              <button type="submit" className="small">
+                              <button title="Speichert die Shop-Regeln des Artikels und stößt den Abgleich an." type="submit" className="small">
                                 OK
                               </button>
                             </div>
@@ -711,7 +711,7 @@ export default async function ShopVerfuegbarkeitPage({ searchParams }: { searchP
                                 <option value="immer">immer verfügbar</option>
                                 <option value="aus">aus (ausverkauft)</option>
                               </Auswahl>
-                              <button type="submit" className="small">
+                              <button title="Speichert die Steuerung des Zweitangebots und stößt den Abgleich an." type="submit" className="small">
                                 OK
                               </button>
                             </div>

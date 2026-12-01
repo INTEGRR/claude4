@@ -108,7 +108,7 @@ export default async function MusterRundePage({ params }: { params: Promise<{ id
           </>
         }
         actions={
-          <Link className="btn" href="/einkauf/muster">
+          <Link title="Öffnet die Übersicht der Muster-Runden." className="btn" href="/einkauf/muster">
             Alle Muster
           </Link>
         }
@@ -225,7 +225,7 @@ export default async function MusterRundePage({ params }: { params: Promise<{ id
                 <span>Notiz</span>
                 <textarea name="notiz" rows={2} defaultValue={b.notiz ?? ''} />
               </label>
-              <button type="submit" className="small">Speichern</button>
+              <button title="Speichert die nachgetragenen Daten der Muster-Runde." type="submit" className="small">Speichern</button>
             </ActionForm>
           </details>
         )}
@@ -245,7 +245,7 @@ export default async function MusterRundePage({ params }: { params: Promise<{ id
                   <input name="tracking" className="mono" placeholder={b.tracking ?? ''} />
                 </label>
                 <div className="shrink field">
-                  <button type="submit" className="small primary">Eingang erfassen</button>
+                  <button title="Erfasst den Eingang des Musters zum angegebenen Datum." type="submit" className="small primary">Eingang erfassen</button>
                 </div>
               </div>
             </ActionForm>
@@ -281,7 +281,7 @@ export default async function MusterRundePage({ params }: { params: Promise<{ id
                 <input name="naechste_revision" placeholder={naechsteRevision(b.revision) ?? 'z. B. B'} />
               </label>
             </div>
-            <label className="small" style={{ display: 'block', margin: '4px 0 8px' }}>
+            <label title="Markiert das Muster beim Freigeben als Golden Sample — ersetzt ein früheres." className="small" style={{ display: 'block', margin: '4px 0 8px' }}>
               <input type="checkbox" name="golden" defaultChecked /> Beim Freigeben als <strong>Golden Sample</strong>{' '}
               (Referenz für die Serie) markieren — ersetzt ein früheres dieses Lieferanten
             </label>
@@ -289,7 +289,7 @@ export default async function MusterRundePage({ params }: { params: Promise<{ id
               <span>Befund (Pflicht beim Nachbessern und Ablehnen)</span>
               <textarea name="bewertung" rows={3} placeholder="z. B. Farbe zu hell, Einfallstellen an den Domen …" />
             </label>
-            <button type="submit" className="small primary">Bewertung speichern</button>
+            <button title="Speichert die Bewertung — Nachbessern legt sofort die nächste Runde an." type="submit" className="small primary">Bewertung speichern</button>
             <p className="small muted" style={{ margin: '6px 0 0' }}>
               Nachbessern legt sofort die nächste Runde an. Ohne erfassten Eingang gilt das Muster beim Freigeben oder
               Nachbessern als heute eingegangen.
@@ -304,7 +304,7 @@ export default async function MusterRundePage({ params }: { params: Promise<{ id
             <input type="hidden" name="partner_id" value={b.partner_id} />
             <input type="hidden" name="vorlage" value="muster_feedback" />
             <input type="hidden" name="einkaufsprojekt_id" value={b.projekt_id} />
-            <button type="submit" className="small">Mail-Entwurf „Muster-Feedback"</button>
+            <button title="Legt einen Mail-Entwurf mit der Vorlage Muster-Feedback an und öffnet ihn." type="submit" className="small">Mail-Entwurf „Muster-Feedback"</button>
             <span className="small muted" style={{ marginLeft: 8 }}>
               in der Sprache des Lieferanten, mit Deutsch zum Mitlesen — Befund einfügen, gegenlesen, freigeben.
             </span>

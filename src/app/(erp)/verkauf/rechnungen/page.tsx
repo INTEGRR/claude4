@@ -128,7 +128,7 @@ export default async function KundenrechnungenPage({
       <PageHeader
         title="Kundenrechnungen"
         subtitle="Rechnungen entstehen mit der Lieferung — Shop-Aufträge sind bezahlt, Firmenkunden zahlen auf Rechnung"
-        actions={<Link className="btn" href="/verkauf">Verkaufsaufträge</Link>}
+        actions={<Link title="Öffnet die Liste der Verkaufsaufträge." className="btn" href="/verkauf">Verkaufsaufträge</Link>}
       />
 
       {lage.modus !== 'scharf' && (
@@ -172,7 +172,7 @@ export default async function KundenrechnungenPage({
       <Card tight>
         <div className="actions" style={{ padding: 12, flexWrap: 'wrap' }}>
           {(Object.keys(FILTER) as Filter[]).map((f) => (
-            <Link key={f} className="btn small" aria-current={f === filter ? 'page' : undefined} href={`/verkauf/rechnungen?filter=${f}`}>
+            <Link title="Zeigt in der Liste nur die Belege dieser Auswahl." key={f} className="btn small" aria-current={f === filter ? 'page' : undefined} href={`/verkauf/rechnungen?filter=${f}`}>
               {FILTER[f]}
             </Link>
           ))}
@@ -296,12 +296,12 @@ export default async function KundenrechnungenPage({
                 <input type="date" name="bis" defaultValue={monatsende} required />
               </label>
               <div className="shrink field">
-                <a className="btn" href={`/api/verkauf/datev?von=${monatsanfang}&bis=${monatsende}`}>
+                <a title="Lädt den DATEV-Buchungsstapel des laufenden Monats als Datei herunter." className="btn" href={`/api/verkauf/datev?von=${monatsanfang}&bis=${monatsende}`}>
                   Stapel dieses Monats herunterladen
                 </a>
               </div>
               <div className="shrink field">
-                <button type="submit">Zeitraum als übergeben markieren</button>
+                <button title="Markiert alle Kundenbelege des Zeitraums als an DATEV übergeben." type="submit">Zeitraum als übergeben markieren</button>
               </div>
             </div>
           </ActionForm>

@@ -34,7 +34,7 @@ export function VorschlagKnopf({ feld, vorschlag }: { feld: string; vorschlag: s
 /** Füllt alle leeren Felder des Formulars, die einen Vorschlag tragen (data-vorschlag). */
 export function AlleVorschlaege({ anzahl }: { anzahl: number }) {
   return (
-    <button
+    <button title="Trägt die Vorschläge in alle leeren Felder ein — noch ohne zu speichern."
       type="button"
       className="small"
       onClick={(e) => {

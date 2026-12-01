@@ -285,7 +285,7 @@ export default async function Dashboard({
             style={{ justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}
           >
             {haeufig.map((h) => (
-              <Link key={h.href} className="btn small" href={h.href}>
+              <Link title="Öffnet diese häufig genutzte Aktion oder Seite." key={h.href} className="btn small" href={h.href}>
                 {h.label}
               </Link>
             ))}

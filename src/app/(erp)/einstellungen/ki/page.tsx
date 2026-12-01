@@ -75,7 +75,7 @@ export default async function KiModellePage() {
               </Auswahl>
             </label>
             <div className="field shrink">
-              <button className="primary" type="submit">Speichern</button>
+              <button title="Speichert, wo die KI rechnet (Standard oder EU)." className="primary" type="submit">Speichern</button>
             </div>
           </div>
         </ActionForm>
@@ -113,7 +113,7 @@ export default async function KiModellePage() {
               </label>
             ))}
           </div>
-          <button className="primary" type="submit">Speichern</button>
+          <button title="Speichert das Modell je KI-Ebene — gilt ab der nächsten Anfrage." className="primary" type="submit">Speichern</button>
         </ActionForm>
         <p className="small muted" style={{ margin: '10px 0 0' }}>
           Gilt ab der nächsten Anfrage. Faustregel: Opus für den Prozess-Entwurf, Sonnet für
@@ -134,7 +134,7 @@ export default async function KiModellePage() {
         </div>
         <ActionForm action={kiEinkaufSpeichern}>
           <div className="row">
-            <label className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <label title="Lässt den Einkaufs-Agenten jede eingehende Lieferanten-Mail sichten." className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <input type="checkbox" name="aktiv" defaultChecked={einkauf.aktiv} />
               <span>Agent einschalten</span>
             </label>
@@ -149,7 +149,7 @@ export default async function KiModellePage() {
               />
             </label>
             <div className="field shrink">
-              <button className="primary" type="submit">
+              <button title="Speichert Schalter und Token-Obergrenze des Einkaufs-Agenten." className="primary" type="submit">
                 Speichern
               </button>
             </div>

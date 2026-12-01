@@ -72,7 +72,7 @@ export default async function EntwuerfePage({ searchParams }: { searchParams: Pr
         title="Mail-Entwürfe"
         subtitle="Mails an Lieferanten — gegenlesen, übersetzen, freigeben"
         actions={
-          <Link className="btn" href="/einkauf/posteingang">
+          <Link title="Öffnet den Posteingang des Einkaufs." className="btn" href="/einkauf/posteingang">
             Posteingang
           </Link>
         }
@@ -80,7 +80,7 @@ export default async function EntwuerfePage({ searchParams }: { searchParams: Pr
       <Card tight>
         <div className="actions" style={{ padding: 12 }}>
           {ANSICHTEN.map((a) => (
-            <Link
+            <Link title="Zeigt nur die Entwürfe dieser Ansicht."
               key={a.key}
               href={`/einkauf/entwuerfe?ansicht=${a.key}`}
               className="btn small"

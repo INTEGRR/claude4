@@ -223,7 +223,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                   im Shop
                 </span>
               ) : tpl.can_be_sold ? (
-                <ActionButton
+                <ActionButton title="Legt das Produkt mit allen Varianten in Shopify an, dort sofort aktiv."
                   action={produktZuShopify.bind(null, id)}
                   confirm="Produkt mit allen Varianten in Shopify anlegen? Es erscheint dort sofort als aktives Produkt."
                 >
@@ -231,15 +231,15 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 </ActionButton>
               ) : null)}
             {boms.length > 0 ? (
-            <Link className="btn" href={`/fertigung/stuecklisten/${boms[0].id}`}>
+            <Link title="Öffnet die Stückliste dieses Produkts." className="btn" href={`/fertigung/stuecklisten/${boms[0].id}`}>
               Stückliste ({boms[0].lines} Positionen)
             </Link>
             ) : tpl.route_manufacture ? (
-              <Link className="btn" href="/fertigung/stuecklisten">Stückliste anlegen</Link>
+              <Link title="Öffnet die Stücklisten-Übersicht, um eine Stückliste anzulegen." className="btn" href="/fertigung/stuecklisten">Stückliste anlegen</Link>
             ) : null}
             {istAdmin(user.rollen) &&
               (tpl.active ? (
-                <ActionButton
+                <ActionButton title="Löscht das Produkt endgültig; kommt es in Belegen vor, wird es archiviert."
                   action={deleteProduct.bind(null, id)}
                   className="danger"
                   confirm={`„${tpl.name}" löschen? Ohne Belege wird das Produkt mit Varianten und Stückliste endgültig gelöscht. Kommt es in Belegen vor, wird es archiviert.`}
@@ -247,7 +247,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                   Löschen
                 </ActionButton>
               ) : (
-                <ActionButton action={restoreProduct.bind(null, id)}>Wiederherstellen</ActionButton>
+                <ActionButton title="Macht das archivierte Produkt mit seinen Varianten wieder aktiv." action={restoreProduct.bind(null, id)}>Wiederherstellen</ActionButton>
               ))}
           </>
         }
@@ -424,7 +424,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             </label>
           </div>
           <div className="row" style={{ alignItems: 'flex-end' }}>
-            <label className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <label title="Erlaubt DHL Kleinpaket, wenn alle Positionen der Lieferung markiert sind." className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <input type="checkbox" name="kleinpaket" defaultChecked={tpl.kleinpaket} />
               <span>passt ins DHL Kleinpaket (35,5 × 25 × 8 cm, bis 1 kg)</span>
             </label>
@@ -470,23 +470,23 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             </div>
           </details>
           <div className="row" style={{ alignItems: 'center', marginBottom: 12 }}>
-            <label className="shrink">
+            <label title="Macht das Produkt in Verkaufsaufträgen auswählbar." className="shrink">
               <input type="checkbox" name="can_be_sold" defaultChecked={tpl.can_be_sold} /> Verkaufbar
             </label>
-            <label className="shrink">
+            <label title="Macht das Produkt in Bestellungen auswählbar." className="shrink">
               <input type="checkbox" name="can_be_purchased" defaultChecked={tpl.can_be_purchased} /> Einkaufbar
             </label>
-            <label className="shrink">
+            <label title="Deckt Bedarf über den Einkauf: Vorschläge werden zu Bestellungen." className="shrink">
               <input type="checkbox" name="route_buy" defaultChecked={tpl.route_buy} /> Route: Einkaufen
             </label>
-            <label className="shrink">
+            <label title="Deckt Bedarf über Fertigungsaufträge; braucht eine Stückliste." className="shrink">
               <input type="checkbox" name="route_manufacture" defaultChecked={tpl.route_manufacture} /> Route: Fertigen
             </label>
-            <label className="shrink">
+            <label title="Legt mit Route Fertigen je Auftragsposition einen Fertigungsauftrag an." className="shrink">
               <input type="checkbox" name="route_mto" defaultChecked={tpl.route_mto} /> Route: Auf Bestellung (MTO)
             </label>
           </div>
-          <button className="primary" type="submit">Speichern</button>
+          <button title="Speichert die Eigenschaften des Produkts." className="primary" type="submit">Speichern</button>
         </ActionForm>
 
         {luecken.length === 0 && tpl.route_manufacture && boms.length === 0 && (
@@ -532,7 +532,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                           : 'unbegrenzt'}
                       </td>
                       <td className="num">
-                        <ActionButton
+                        <ActionButton title="Löscht diese Preiszeile aus der Preisliste des Lieferanten."
                           className="small danger"
                           action={deleteVendorPrice.bind(null, id, z.id)}
                           confirm="Diese Preiszeile löschen?"
@@ -583,7 +583,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 <input type="date" name="gueltig_bis" />
               </label>
               <div className="shrink field">
-                <button className="primary" type="submit">Staffel anlegen</button>
+                <button title="Legt eine Preisstaffel des Lieferanten ab der Mindestmenge an." className="primary" type="submit">Staffel anlegen</button>
               </div>
             </div>
           </ActionForm>
@@ -643,7 +643,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               </Auswahl>
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit">Varianten erzeugen</button>
+              <button title="Weist dem Produkt das Attribut zu und erzeugt daraus die Varianten." className="primary" type="submit">Varianten erzeugen</button>
             </div>
           </div>
         </ActionForm>
@@ -700,7 +700,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                   <input name={`name:${v.id}`} required maxLength={200} defaultValue={`${tpl.name}${v.werte ? ` ${v.werte}` : ''}`} />
                 </label>
               ))}
-              <button className="primary" type="submit">In {variants.length} Artikel aufteilen</button>
+              <button title="Macht jede Variante zum eigenen Produkt und archiviert dieses Produkt." className="primary" type="submit">In {variants.length} Artikel aufteilen</button>
             </ActionForm>
           </Schublade>
         </div>
@@ -781,7 +781,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               </table>
             </TableWrap>
             <div className="actions" style={{ padding: '10px 14px' }}>
-              <button className="primary" type="submit">Artikelnummern und Barcodes speichern</button>
+              <button title="Speichert die geänderten Artikelnummern und Barcodes der Varianten." className="primary" type="submit">Artikelnummern und Barcodes speichern</button>
               <span className="muted small">Leer = kein Code. Gespeichert wird nur, was sich geändert hat.</span>
             </div>
           </ActionForm>

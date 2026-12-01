@@ -60,7 +60,7 @@ export function Zelle({
   breit?: boolean
 }) {
   if (typeof wert === 'boolean') {
-    return <input type="checkbox" checked={wert} onChange={(e) => onChange(e.target.checked)} />
+    return <input title="Schaltet diesen Wert im Vorschlag ein oder aus." type="checkbox" checked={wert} onChange={(e) => onChange(e.target.checked)} />
   }
   if (typeof wert === 'number') {
     return (
@@ -183,7 +183,7 @@ function Feld({
             </table>
           </div>
         )}
-        <button
+        <button title="Fügt der Liste eine leere Zeile hinzu."
           type="button"
           className="small"
           style={{ marginTop: 4 }}

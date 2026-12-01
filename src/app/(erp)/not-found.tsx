@@ -14,7 +14,7 @@ export default function BelegNichtGefunden() {
           Diesen Beleg bzw. diese Seite gibt es nicht — vielleicht wurde er gelöscht oder der Link ist veraltet.
           Über die Navigation oder die Suche geht es weiter.
         </p>
-        <Link className="btn primary" href="/">Zur Übersicht</Link>
+        <Link title="Öffnet die Übersicht." className="btn primary" href="/">Zur Übersicht</Link>
       </Card>
     </>
   )

@@ -272,11 +272,11 @@ export default async function KontaktPage({ params }: { params: Promise<{ id: st
             </label>
           </div>
           <div className="row" style={{ alignItems: 'center', marginBottom: 12 }}>
-            <label className="shrink field"><input type="checkbox" name="is_company" defaultChecked={partner.is_company} /> Firma</label>
-            <label className="shrink field"><input type="checkbox" name="is_customer" defaultChecked={partner.is_customer} /> Kunde</label>
-            <label className="shrink field"><input type="checkbox" name="is_vendor" defaultChecked={partner.is_vendor} /> Lieferant</label>
+            <label title="Kennzeichnet den Kontakt als Firma statt als Person." className="shrink field"><input type="checkbox" name="is_company" defaultChecked={partner.is_company} /> Firma</label>
+            <label title="Führt den Kontakt als Kunden." className="shrink field"><input type="checkbox" name="is_customer" defaultChecked={partner.is_customer} /> Kunde</label>
+            <label title="Führt den Kontakt als Lieferanten." className="shrink field"><input type="checkbox" name="is_vendor" defaultChecked={partner.is_vendor} /> Lieferant</label>
           </div>
-          <button className="primary" type="submit">Speichern</button>
+          <button title="Speichert die Änderungen am Kontakt." className="primary" type="submit">Speichern</button>
         </ActionForm>
       </Card>
 
@@ -338,7 +338,7 @@ export default async function KontaktPage({ params }: { params: Promise<{ id: st
                 <input name="city" />
               </label>
               <div className="shrink field">
-                <button type="submit">Anlegen</button>
+                <button title="Legt den Ansprechpartner oder die Adresse als Unterkontakt an." type="submit">Anlegen</button>
               </div>
             </div>
           </ActionForm>

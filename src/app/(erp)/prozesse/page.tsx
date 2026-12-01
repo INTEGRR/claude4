@@ -91,19 +91,19 @@ export default async function ProzesseRepositoryPage({
         actions={
           <>
             {/* Violett: hier wird gebaut — der Entscheidungsakzent. */}
-            <Link className="btn wichtig" href="/prozesse/werkstatt">
+            <Link title="Öffnet die Prozess-Werkstatt." className="btn wichtig" href="/prozesse/werkstatt">
               Werkstatt
             </Link>
-            <Link
+            <Link title="Zeigt die Abläufe und die Geschäftsmodell-Pakete."
               className={`btn${aktiv === 'ablaeufe' ? ' primary' : ''}`}
               href="/prozesse?reiter=ablaeufe"
             >
               Abläufe
             </Link>
-            <Link className={`btn${aktiv === 'aktionen' ? ' primary' : ''}`} href="/prozesse">
+            <Link title="Zeigt alle registrierten Aktionen." className={`btn${aktiv === 'aktionen' ? ' primary' : ''}`} href="/prozesse">
               Aktionen ({repo.aktionen.length})
             </Link>
-            <Link
+            <Link title="Zeigt die Dienste und Ereignisse der Prozesse."
               className={`btn${aktiv === 'dienste' ? ' primary' : ''}`}
               href="/prozesse?reiter=dienste"
             >
@@ -198,7 +198,7 @@ export default async function ProzesseRepositoryPage({
                   ))}
                 </ul>
                 {admin && !paketPasst(paket.prozess_codes) && (
-                  <ActionButton
+                  <ActionButton title="Aktiviert genau die Prozesse dieses Pakets und schaltet alle anderen ab."
                     action={paketAktivieren.bind(null, paket.code)}
                     confirm={`Paket „${paket.name}" aktivieren? Genau diese Prozesse werden aktiv, alle anderen abgeschaltet (der Bug-Loop bleibt an). Belege und Historie bleiben lesbar.`}
                   >
@@ -237,7 +237,7 @@ export default async function ProzesseRepositoryPage({
                 <input name="q" defaultValue={q} placeholder="z. B. rechnung oder lager" />
               </label>
               <div className="shrink field">
-                <button className="small" type="submit">Suchen</button>
+                <button title="Sucht in der Liste nach dem eingegebenen Begriff." className="small" type="submit">Suchen</button>
               </div>
             </form>
             {gesamt === 0 ? (

@@ -66,7 +66,7 @@ export function WerkstattAufnahme() {
             </button>
           ) : (
             <span style={{ display: 'inline-flex', gap: 8 }}>
-              <button onClick={() => trennen(true)} style={{ minWidth: 140 }}>
+              <button title="Beendet das Sprach-Interview und trennt Mikrofon und Verbindung." onClick={() => trennen(true)} style={{ minWidth: 140 }}>
                 Interview beenden
               </button>
               <button

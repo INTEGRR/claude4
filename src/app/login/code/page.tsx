@@ -68,16 +68,16 @@ export default async function CodeSeite({
             placeholder="123 456"
           />
         </label>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0 12px' }}>
+        <label title="Merkt dieses Gerät 30 Tage; so lange ist hier kein Code nötig." style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0 12px' }}>
           <input type="checkbox" name="merken" />
           <span className="small">Dieses Gerät 30 Tage merken (kein Code auf diesem Browser)</span>
         </label>
-        <button className="primary" type="submit" style={{ width: '100%', justifyContent: 'center' }}>
+        <button title="Prüft den Code und schließt die Anmeldung ab." className="primary" type="submit" style={{ width: '100%', justifyContent: 'center' }}>
           Bestätigen
         </button>
       </form>
       <form action={abbrechen} style={{ marginTop: 10 }}>
-        <button className="small" type="submit" style={{ width: '100%', justifyContent: 'center' }}>
+        <button title="Bricht die Anmeldung ab und meldet ab." className="small" type="submit" style={{ width: '100%', justifyContent: 'center' }}>
           Abbrechen und abmelden
         </button>
       </form>

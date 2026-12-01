@@ -129,7 +129,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
             <span className="mono-label">
               {!e.active ? 'ausgetreten' : e.present ? 'im Haus' : 'nicht da'}
             </span>
-            <Link className="btn" href="/personal">Zur Übersicht</Link>
+            <Link title="Öffnet die Personalübersicht." className="btn" href="/personal">Zur Übersicht</Link>
           </>
         }
       />
@@ -231,11 +231,11 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
               <span>Notiz</span>
               <input name="note" defaultValue={e.note ?? ''} />
             </label>
-            <label className="shrink field">
+            <label title="Führt den Mitarbeiter als aktiv; ohne Haken gilt er als ausgetreten." className="shrink field">
               <input type="checkbox" name="active" defaultChecked={e.active} /> aktiv
             </label>
             <div className="shrink field">
-              <button className="primary" type="submit">Speichern</button>
+              <button title="Speichert die Änderungen am Mitarbeiter." className="primary" type="submit">Speichern</button>
             </div>
           </div>
         </ActionForm>
@@ -291,7 +291,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
                     </td>
                     <td className="num">
                       {z.kind === 'attendance' && z.ended_at && (
-                        <ActionButton
+                        <ActionButton title="Löscht diese Zeitbuchung endgültig."
                           className="small danger"
                           action={deleteTimeEntry.bind(null, id, z.id)}
                           confirm="Diese Buchung löschen?"
@@ -328,7 +328,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
                 <input name="note" placeholder="Ausweis vergessen" />
               </label>
               <div className="shrink">
-                <button type="submit">Nachtragen</button>
+                <button title="Trägt die Zeitbuchung für den Mitarbeiter nach." type="submit">Nachtragen</button>
               </div>
             </div>
           </ActionForm>
@@ -387,7 +387,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
                 <span>Bis</span>
                 <input type="date" name="ends_on" required />
               </label>
-              <label className="shrink field" style={{ marginBottom: 0 }}>
+              <label title="Erfasst nur einen halben Tag am Von-Datum." className="shrink field" style={{ marginBottom: 0 }}>
                 <input type="checkbox" name="half_day" /> halber Tag
               </label>
               <label className="field" style={{ flex: 2, marginBottom: 0 }}>
@@ -395,14 +395,14 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
                 <input name="reason" />
               </label>
               <div className="shrink">
-                <button type="submit">Beantragen</button>
+                <button title="Erfasst den Abwesenheitsantrag für den Mitarbeiter." type="submit">Beantragen</button>
               </div>
             </div>
           </ActionForm>
         </div>
       </Card>
 
-      <Card title="Geplante Schichten" actions={<Link className="btn small" href="/personal/schichtplan">Zum Plan</Link>} tight>
+      <Card title="Geplante Schichten" actions={<Link title="Öffnet den Schichtplan." className="btn small" href="/personal/schichtplan">Zum Plan</Link>} tight>
         {schichten.length === 0 ? (
           <Empty>Keine Schichten geplant.</Empty>
         ) : (

@@ -139,21 +139,21 @@ export default async function KundenrechnungPage({ params }: { params: Promise<{
         }
         actions={
           <>
-            <a className="btn" href={`/api/verkauf/rechnung/${k.id}`} target="_blank" rel="noreferrer">
+            <a title="Öffnet den Beleg als PDF in einem neuen Tab." className="btn" href={`/api/verkauf/rechnung/${k.id}`} target="_blank" rel="noreferrer">
               PDF
             </a>
             {istRechnung && k.mahnstufe > 0 && (
-              <a className="btn" href={`/api/verkauf/rechnung/${k.id}?art=mahnung`} target="_blank" rel="noreferrer">
+              <a title="Öffnet das Mahnschreiben als PDF in einem neuen Tab." className="btn" href={`/api/verkauf/rechnung/${k.id}?art=mahnung`} target="_blank" rel="noreferrer">
                 {mahntext} (PDF)
               </a>
             )}
             {k.status === 'offen' && !darfFinanzen && (
-              <ActionButton className="primary" action={rechnungAlsBezahlt.bind(null, id)}>
+              <ActionButton title="Markiert den Beleg als bezahlt bzw. erstattet, ohne Zahlung zu buchen." className="primary" action={rechnungAlsBezahlt.bind(null, id)}>
                 {istRechnung ? 'Als bezahlt markieren' : 'Als erstattet markieren'}
               </ActionButton>
             )}
             {istRechnung && k.status === 'offen' && k.ueberfaellig && k.mahnstufe < 3 && (
-              <ActionButton action={rechnungMahnen.bind(null, id)}>
+              <ActionButton title="Erstellt die nächste Mahnstufe; das Schreiben liegt dann als PDF am Beleg." action={rechnungMahnen.bind(null, id)}>
                 {['Zahlungserinnerung', '1. Mahnung', '2. Mahnung'][Number(k.mahnstufe)]} erstellen
               </ActionButton>
             )}
@@ -280,10 +280,10 @@ export default async function KundenrechnungPage({ params }: { params: Promise<{
                 </Auswahl>
               </label>
               <div className="shrink field">
-                <button className="primary" type="submit">{istRechnung ? 'Zahlung erfassen' : 'Erstattung erfassen'}</button>
+                <button title="Erfasst den Betrag im Zahlungsregister; Teilzahlungen sind möglich." className="primary" type="submit">{istRechnung ? 'Zahlung erfassen' : 'Erstattung erfassen'}</button>
               </div>
               <div className="shrink field">
-                <ActionButton action={rechnungAlsBezahlt.bind(null, id)}>
+                <ActionButton title="Markiert den Beleg als bezahlt bzw. erstattet, ohne Zahlung zu buchen." action={rechnungAlsBezahlt.bind(null, id)}>
                   {istRechnung ? 'Nur als bezahlt markieren' : 'Nur als erstattet markieren'}
                 </ActionButton>
               </div>
@@ -302,7 +302,7 @@ export default async function KundenrechnungPage({ params }: { params: Promise<{
                       <td className="num">{money(z.betrag_eur)}</td>
                       <td style={{ textAlign: 'right' }}>
                         {!z.storniert && (
-                          <ActionButton className="small danger" action={zahlungStornieren.bind(null, z.id)}>Stornieren</ActionButton>
+                          <ActionButton title="Storniert die Zahlung; eine bezahlte Rechnung wird wieder offen." className="small danger" action={zahlungStornieren.bind(null, z.id)}>Stornieren</ActionButton>
                         )}
                       </td>
                     </tr>
@@ -328,7 +328,7 @@ export default async function KundenrechnungPage({ params }: { params: Promise<{
                     <td className="num">{money(z.betrag_eur)}</td>
                     <td style={{ textAlign: 'right' }}>
                       {!z.storniert && (
-                        <ActionButton className="small danger" action={zahlungStornieren.bind(null, z.id)}>Stornieren</ActionButton>
+                        <ActionButton title="Storniert die Zahlung; eine bezahlte Rechnung wird wieder offen." className="small danger" action={zahlungStornieren.bind(null, z.id)}>Stornieren</ActionButton>
                       )}
                     </td>
                   </tr>
@@ -377,7 +377,7 @@ export default async function KundenrechnungPage({ params }: { params: Promise<{
                 <input name="grund" placeholder="z. B. Rücknahme, Preisnachlass" />
               </label>
               <div className="shrink field">
-                <button type="submit">Teilgutschrift erstellen</button>
+                <button title="Erstellt eine Gutschrift über die eingetragenen Mengen und öffnet sie." type="submit">Teilgutschrift erstellen</button>
               </div>
             </div>
           </ActionForm>
@@ -389,7 +389,7 @@ export default async function KundenrechnungPage({ params }: { params: Promise<{
                   <input name="grund" placeholder="z. B. Bestellung storniert" />
                 </label>
                 <div className="shrink field">
-                  <button className="danger" type="submit">Rechnung stornieren (Gutschrift über alles)</button>
+                  <button title="Storniert die ganze Rechnung durch eine Gutschrift über alle Positionen." className="danger" type="submit">Rechnung stornieren (Gutschrift über alles)</button>
                 </div>
               </div>
             </ActionForm>
@@ -412,7 +412,7 @@ export default async function KundenrechnungPage({ params }: { params: Promise<{
                 </label>
               )}
               <div className="shrink field">
-                <button type="submit">Speichern</button>
+                <button title="Speichert Notiz und Fälligkeit des Belegs." type="submit">Speichern</button>
               </div>
             </div>
           </ActionForm>

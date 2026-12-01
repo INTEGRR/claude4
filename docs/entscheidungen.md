@@ -9,6 +9,35 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-01 — Tooltips: jeder Knopf und jeder Haken erklärt sich
+
+Der Betreiber will an allen Knöpfen und Haken eine Erklärung beim
+Überfahren mit der Maus — kurz und knackig.
+
+- **Jeder Knopf, jeder Link-Knopf und jeder Haken trägt einen `title`:**
+  ein Satz, der sagt, was beim Klick passiert bzw. was der Haken bewirkt —
+  nicht die Beschriftung noch einmal. Folgen stehen dabei, wenn etwas
+  endgültig ist oder nach außen geht (löscht, druckt, sendet, meldet an
+  Shopify/DHL). 764 Stellen in 174 Dateien nachgezogen.
+- **Der Tooltip des Browsers, keine eigene Blase.** `title` ist der eine
+  Weg, den es schon an rund 300 Stellen gab; er braucht kein Skript, wird
+  von Vorlesehilfen gelesen und kann nicht hinter Tabellen oder Dialogen
+  verschwinden. Preis: er erscheint erst nach kurzem Verweilen und nicht
+  auf Touch-Geräten. Eine eigene, sofort sichtbare Blase müsste den
+  `title` zur Laufzeit umhängen — das verträgt sich schlecht mit Knöpfen,
+  deren Hinweis vom Zustand abhängt.
+- **Haken:** der Hinweis sitzt am umschließenden `<label>`, damit er schon
+  über dem Text erscheint, nicht nur über dem Kästchen.
+- **Wächter:** `tests/tooltips.test.ts` — ein neuer `<button>`,
+  `<ActionButton>`, Link-Knopf (`btn`) oder Haken ohne `title` macht die
+  Suite rot; feste Texte sind höchstens 110 Zeichen lang und nie leer, und
+  ein zustandsabhängiger Hinweis (`title={… ? '…' : undefined}`) braucht in
+  jedem Zustand einen Satz.
+- **Grenze:** die Texte beschreiben, was der Code tut. Ändert sich eine
+  Aktion, gehört der Hinweis am Knopf mit geändert — der Wächter prüft,
+  dass es einen gibt, nicht, dass er stimmt.
+- Doku: [entwicklung.md](entwicklung.md) (Wächter, „Wo liegt was?").
+
 ## 2026-12-01 — Protokoll: wer hat wann was gemacht
 
 Der Betreiber will sehen, wer wann was gemacht hat. Die Spur gab es schon

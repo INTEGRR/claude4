@@ -32,7 +32,7 @@ export function Seiten({
             g === seite.groesse ? (
               <span key={g} className="btn small" aria-current="true">{g}</span>
             ) : (
-              <Link key={g} className="btn small" href={groesseHref(pfad, params, g)}>{g}</Link>
+              <Link title="Zeigt so viele Einträge je Seite — die Liste beginnt wieder bei Seite 1." key={g} className="btn small" href={groesseHref(pfad, params, g)}>{g}</Link>
             ),
           )}
         </span>
@@ -40,7 +40,7 @@ export function Seiten({
       {letzte > 1 && (
         <span className="seiten-blaettern">
           {seite.seite > 1 ? (
-            <Link className="btn small" href={seitenHref(pfad, params, seite.seite - 1)} aria-label="Vorherige Seite">‹</Link>
+            <Link title="Öffnet die vorherige Seite der Liste." className="btn small" href={seitenHref(pfad, params, seite.seite - 1)} aria-label="Vorherige Seite">‹</Link>
           ) : (
             <span className="btn small disabled" aria-hidden="true">‹</span>
           )}
@@ -50,11 +50,11 @@ export function Seiten({
             ) : n === seite.seite ? (
               <span key={n} className="btn small" aria-current="page">{n}</span>
             ) : (
-              <Link key={n} className="btn small" href={seitenHref(pfad, params, n)} aria-label={`Seite ${n}`}>{n}</Link>
+              <Link title="Öffnet diese Seite der Liste." key={n} className="btn small" href={seitenHref(pfad, params, n)} aria-label={`Seite ${n}`}>{n}</Link>
             ),
           )}
           {seite.seite < letzte ? (
-            <Link className="btn small" href={seitenHref(pfad, params, seite.seite + 1)} aria-label="Nächste Seite">›</Link>
+            <Link title="Öffnet die nächste Seite der Liste." className="btn small" href={seitenHref(pfad, params, seite.seite + 1)} aria-label="Nächste Seite">›</Link>
           ) : (
             <span className="btn small disabled" aria-hidden="true">›</span>
           )}

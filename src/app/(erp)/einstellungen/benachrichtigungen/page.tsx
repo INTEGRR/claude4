@@ -47,10 +47,10 @@ export default async function BenachrichtigungenPage() {
         title="Telegram"
         actions={
           <>
-            <ActionButton className="small" action={telegramTest} disabled={!telegram}>
+            <ActionButton title="Sendet sofort eine Testnachricht an Telegram — prüft Token und Chat-ID." className="small" action={telegramTest} disabled={!telegram}>
               Testnachricht senden
             </ActionButton>
-            <ActionButton className="small" action={telegramChats}>
+            <ActionButton title="Fragt beim Bot ab, welche Chats ihm zuletzt geschrieben haben." className="small" action={telegramChats}>
               Chat-IDs ermitteln
             </ActionButton>
           </>
@@ -65,13 +65,13 @@ export default async function BenachrichtigungenPage() {
           <fieldset style={{ border: 0, padding: 0, margin: '0 0 12px' }}>
             <legend className="mono-label" style={{ marginBottom: 8 }}>Was gemeldet wird</legend>
             {(Object.keys(SCHALTER_LABELS) as (keyof typeof SCHALTER_LABELS)[]).map((k) => (
-              <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+              <label title="Meldet diese Ereignisart per Telegram." key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                 <input type="checkbox" name={k} defaultChecked={schalter[k]} />
                 <span className="small">{SCHALTER_LABELS[k]}</span>
               </label>
             ))}
           </fieldset>
-          <button className="primary" type="submit">Speichern</button>
+          <button title="Speichert, welche Ereignisse an Telegram gemeldet werden." className="primary" type="submit">Speichern</button>
         </ActionForm>
         <p className="small muted" style={{ margin: '10px 0 0' }}>
           Einrichten: Bot beim @BotFather anlegen, Token als <span className="mono">TELEGRAM_BOT_TOKEN</span>{' '}

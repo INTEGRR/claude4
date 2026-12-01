@@ -23,7 +23,7 @@ export function FeldEingabe({
   switch (feld.typ) {
     case 'schalter':
       return (
-        <label className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <label title="Schaltet diese Angabe ein — ohne Haken gilt sie als aus." className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {/* Abgewählte Checkboxen fehlen im FormData — der stille Begleiter
               sorgt dafür, dass „aus" überhaupt übertragen wird (die Auswertung
               nimmt den LETZTEN Wert des Namens). */}

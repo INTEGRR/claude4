@@ -69,7 +69,7 @@ export default async function BestandPage({
       <PageHeader
         title="Bestand"
         subtitle="Prognose = Bestand + erwartete Eingänge − geplante Abgänge"
-        actions={<Link className="btn" href="/lager/inventur">Inventur</Link>}
+        actions={<Link title="Öffnet die Inventur zum Erfassen und Buchen von Zählungen." className="btn" href="/lager/inventur">Inventur</Link>}
       />
 
       {under > 0 && filter !== 'unterdeckung' && (
@@ -89,11 +89,11 @@ export default async function BestandPage({
               <input type="search" name="q" placeholder="Produkt oder Artikelnummer" defaultValue={q ?? ''} />
             </label>
             <div className="shrink field">
-              <button type="submit">Suchen</button>
+              <button title="Durchsucht die Liste nach dem eingegebenen Begriff." type="submit">Suchen</button>
             </div>
           </form>
           {filter === 'unterdeckung' && (
-            <Link className="btn small" href="/lager/bestand">Filter aufheben</Link>
+            <Link title="Hebt den Filter auf und zeigt wieder alle Produkte." className="btn small" href="/lager/bestand">Filter aufheben</Link>
           )}
         </div>
 
@@ -162,7 +162,7 @@ export default async function BestandPage({
               <input name="reason" placeholder="z. B. Transportschaden" />
             </label>
             <div className="shrink field">
-              <button type="submit">Ausbuchen</button>
+              <button title="Bucht die Menge als Ausschuss aus dem Bestand des Hauptlagers aus." type="submit">Ausbuchen</button>
             </div>
           </div>
         </ActionForm>

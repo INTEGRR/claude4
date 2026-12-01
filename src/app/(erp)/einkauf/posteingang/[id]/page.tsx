@@ -160,12 +160,12 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
             <>
               <Badge state={t.status} kind="mail_thread" led />
               {t.status !== 'erledigt' && (
-                <ActionButton className="primary" action={mailStatusSetzen.bind(null, id, 'erledigt')}>
+                <ActionButton title="Setzt den Thread auf erledigt — eine neue Antwort holt ihn zurück." className="primary" action={mailStatusSetzen.bind(null, id, 'erledigt')}>
                   Erledigt
                 </ActionButton>
               )}
               {t.status !== 'offen' && (
-                <ActionButton action={mailStatusSetzen.bind(null, id, 'offen')}>Wieder öffnen</ActionButton>
+                <ActionButton title="Setzt den Thread wieder auf offen — er steht erneut im Posteingang." action={mailStatusSetzen.bind(null, id, 'offen')}>Wieder öffnen</ActionButton>
               )}
               {t.status === 'offen' && (
                 <ActionButton action={mailStatusSetzen.bind(null, id, 'ignoriert')} title="Newsletter, Spam — kommt nicht zurück in den Posteingang">
@@ -219,7 +219,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
               )}
               {!n.text_de && darf && ki && n.sprache && n.sprache !== 'de' && neu && (
                 <div style={{ marginTop: 8 }}>
-                  <ActionButton className="small" action={nachrichtUebersetzen.bind(null, n.id, pfad)}>
+                  <ActionButton title="Übersetzt die Nachricht per KI ins Deutsche — steht dann neben dem Original." className="small" action={nachrichtUebersetzen.bind(null, n.id, pfad)}>
                     Ins Deutsche übersetzen
                   </ActionButton>
                 </div>
@@ -291,7 +291,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
                 </Auswahl>
               </label>
               <div className="field shrink">
-                <button className="primary" type="submit">
+                <button title="Legt einen Antwort-Entwurf in diesem Thread an und öffnet ihn." className="primary" type="submit">
                   Antwort entwerfen
                 </button>
               </div>
@@ -342,13 +342,13 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
                 </Auswahl>
               </label>
               <div className="field shrink">
-                <button className="primary" type="submit">
+                <button title="Ordnet den Thread Lieferant, Bestellung und Zuständigem zu." className="primary" type="submit">
                   Zuordnen
                 </button>
               </div>
             </div>
             {kennung && (
-              <label className="small" style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+              <label title="Merkt den Absender in der Lieferantenakte — künftige Mails ordnen sich zu." className="small" style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                 <input type="checkbox" name="absender_merken" defaultChecked={!t.partner_id} />
                 <span>
                   <span className="mono">{kennung}</span> in der Lieferantenakte merken — künftige Mails werden
@@ -387,7 +387,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
               <textarea name="text" rows={3} required />
             </label>
             <div style={{ marginTop: 8 }}>
-              <button className="small" type="submit">
+              <button title="Erfasst die Nachricht von Hand in diesem Thread." className="small" type="submit">
                 Erfassen
               </button>
             </div>

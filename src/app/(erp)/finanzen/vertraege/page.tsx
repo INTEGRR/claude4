@@ -49,7 +49,7 @@ export default async function VertraegeSeite() {
         title="Verträge"
         subtitle="Fixkosten: Miete, Lizenzen, Personal-Posten — mit Kündigungsfristen"
         actions={
-          <Link className="btn small" href="/aktion/finanzen.vertrag_anlegen">
+          <Link title="Öffnet das Formular für einen neuen Vertrag." className="btn small" href="/aktion/finanzen.vertrag_anlegen">
             Vertrag anlegen
           </Link>
         }

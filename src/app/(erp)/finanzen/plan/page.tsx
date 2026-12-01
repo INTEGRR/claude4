@@ -162,7 +162,7 @@ export default async function PlanSeite() {
         title="Umsatz"
         subtitle="Ist aus dem Verkauf und Plan — netto, nach Bestelldatum"
         actions={
-          <ActionButton className="small" action={planVorschlaegeAktualisieren}>
+          <ActionButton title="Rechnet die Vorschlagswerte des Umsatzplans neu; Handeingaben bleiben." className="small" action={planVorschlaegeAktualisieren}>
             Vorschläge aktualisieren
           </ActionButton>
         }
@@ -234,7 +234,7 @@ export default async function PlanSeite() {
                 <span>Preis netto (leer = Schnitt aus dem Ist)</span>
                 <input name="preis_netto" inputMode="decimal" placeholder="z. B. 377,31" />
               </label>
-              <button type="submit" className="primary">
+              <button title="Legt das Planprodukt für den Umsatzplan an." type="submit" className="primary">
                 Anlegen
               </button>
             </ActionForm>
@@ -288,12 +288,12 @@ export default async function PlanSeite() {
                           ))}
                         </Auswahl>
                       </label>
-                      <button type="submit" className="primary">
+                      <button title="Speichert Name und Artikel; der Umsatzplan wird neu gerechnet." type="submit" className="primary">
                         Speichern
                       </button>
                     </ActionForm>
                     <div style={{ marginTop: 16 }}>
-                      <ActionButton
+                      <ActionButton title="Entfernt das Planprodukt endgültig samt allen geplanten Mengen."
                         className="small danger"
                         action={planproduktEntfernen.bind(null, p.id)}
                         confirm={`Planprodukt „${p.name}" mit allen geplanten Mengen entfernen?`}

@@ -31,7 +31,7 @@ export default async function MontagePage() {
       <PageHeader
         title="Montage-Übersicht"
         subtitle="Was noch zu bauen ist — live aus den offenen Fertigungsaufträgen, gruppiert zum Vorbereiten am Stück"
-        actions={<Link className="btn" href="/fertigung/montage/zaehlliste">Zählliste drucken</Link>}
+        actions={<Link title="Öffnet die Montage-Zählliste zum Ausdrucken." className="btn" href="/fertigung/montage/zaehlliste">Zählliste drucken</Link>}
       />
       <MontageBrett anfang={stand} />
       {darf && (
@@ -48,7 +48,7 @@ export default async function MontagePage() {
                 <input name="attribute" defaultValue={e.attribute.join(', ')} placeholder="z. B. Mounting Plate, Switches" />
               </label>
               <div className="shrink field">
-                <button type="submit">Speichern</button>
+                <button title="Speichert die Gruppierung der Montage-Übersicht; Aufträge bleiben unverändert." type="submit">Speichern</button>
               </div>
             </div>
             <p className="small muted" style={{ margin: 0 }}>
