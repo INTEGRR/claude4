@@ -152,6 +152,37 @@ mit Mahnung und Teilzahlung, Storno, DATEV), Fixture `kundenrechnung`
 (drei Läufe), Abnahmetest (Rechnungen je Status, Rechnungssumme,
 Forderungen in `finanz_faellig`).
 
+### Beträge: vom Bruttopreis des Shops herunter (Migration 0156, seit 2026-12-01)
+
+Der Shop führt **Bruttopreise**. Die Auftragszeile trägt deshalb zwei Preise:
+`price_unit` (netto, zwei Stellen — für Umsatz und Auswertungen) und
+`preis_brutto` (der Stückpreis nach Rabatt, wie ihn der Shop berechnet);
+der Auftrag trägt neben `versandkosten` (netto) auch `versand_brutto`.
+
+| Zeile | Rechnung rechnet |
+|---|---|
+| mit `preis_brutto` (Shop) | Brutto = Menge × Bruttopreis · USt = Brutto × Satz / (100 + Satz) · Netto = Brutto − USt |
+| ohne (eigener Auftrag, netto) | Netto = Menge × Nettopreis · USt = Netto × Satz / 100 · Brutto = Netto + USt |
+
+Warum: aus dem gerundeten Netto lässt sich ein Bruttopreis nicht immer
+zurückrechnen. Switch Tester 9,99 € → 8,39 netto → 8,39 + 1,59 = **9,98 €**.
+Im Probelauf wichen 164 von 400 Bestellungen um einen Cent ab, bei Mengen
+mehr (10 × 0,60 € = 6,00 € im Shop, 5,95 € auf der Rechnung).
+
+- Die Rechnungsposition merkt den Bruttopreis (`einzelpreis_brutto`); das
+  PDF zeigt ihn statt „Netto × 1,19".
+- **Gutschrift:** die ganze Position übernimmt die Beträge der Rechnung
+  unverändert (hebt sie auf den Cent auf); eine Teilmenge rechnet wie die
+  Rechnung vom Brutto herunter.
+- **Aufträge von vor der Umstellung** haben nur das Netto. Für offene
+  Shop-Aufträge liest KRNL den Bruttopreis einmal aus dem Shop nach
+  (`integrationen/brutto-nachziehen.ts`, nur lesend, fünf je Minute); passt
+  er nicht zum gespeicherten Netto, bleibt die Zeile, wie sie ist.
+- **Grenze:** der Shop liefert den Stückpreis nach Rabatt auf zwei Stellen.
+  Verteilt er einen Bestellrabatt auf eine Position mit mehreren Stück,
+  kann Menge × Stückpreis um einen Cent von seiner Zeilensumme abweichen —
+  der Vergleich im Probelauf zeigt solche Fälle.
+
 ### Probelauf (Migration 0117, seit 2026-10-16)
 
 Die Rechnung aus KRNL ist ein heikles Thema: Nummernkreise sind lückenlos,

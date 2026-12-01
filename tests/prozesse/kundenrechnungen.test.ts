@@ -197,16 +197,19 @@ describe('Kundenrechnungen: Shop-Änderungen, Rechnung bei Lieferung, Gutschrift
     assert.match(r[0].nummer, /^RE-\d{4}$/)
     assert.equal(r[0].status, 'bezahlt')
     assert.equal(r[0].zahlungsart, 'Shopify Payments')
-    // 1 × 199 + 3 × 29 + 10 × 0,50 + Versand 5,87 = 296,87 netto; Steuer 19 % je Zeile
-    assert.equal(Number(r[0].netto), 296.87)
-    assert.equal(Number(r[0].steuer), 56.41)
-    assert.equal(Number(r[0].brutto), 353.28)
+    // 0156 — vom Bruttopreis des Shops herunter: 3 × 34,51 + 236,81 + 10 × 0,60 + Versand 6,99
+    // = 353,33 brutto, genau der Betrag des Shops. Vom Netto hochgerechnet wären es 353,28
+    // (10 × 0,50 netto + 19 % = 5,95 statt 6,00).
+    assert.equal(Number(r[0].brutto), 353.33)
+    assert.equal(Number(r[0].steuer), 56.42)
+    assert.equal(Number(r[0].netto), 296.91)
+    assert.equal(Math.round((Number(r[0].netto) + Number(r[0].steuer)) * 100), 35333, 'Netto + Steuer = Brutto')
     const pos = await h.sql<{ art: string; bezeichnung: string; menge: number; brutto: number }[]>`
       select art, bezeichnung, menge, brutto from kundenrechnung_positionen where rechnung_id = ${r[0].id} order by sequence`
     assert.deepEqual(pos.map((x) => [x.art, x.bezeichnung, Number(x.menge), Number(x.brutto)]), [
       ['position', 'Deskmat', 3, 103.53],
       ['position', 'ANVIL NATIVE 75 - Polycarbonat / FR4 / Silent Red', 1, 236.81],
-      ['position', 'Switch Silent Red', 10, 5.95],
+      ['position', 'Switch Silent Red', 10, 6],
       ['versand', 'Versand', 1, 6.99],
     ])
     assert.deepEqual((await zeilen(so.id)).map((x) => [x.sku, Number(x.qty_invoiced)]), [['DESKMAT', 3], ['KB-PC', 1], ['SW-RED', 10]])
@@ -261,7 +264,7 @@ describe('Kundenrechnungen: Shop-Änderungen, Rechnung bei Lieferung, Gutschrift
     await aktion('lager.transfer_buchen', p.id, { mengen: {}, lose: {}, backorder: false })
     const r = (await rechnungen(so.id)).filter((x) => x.art === 'rechnung')
     assert.equal(r.length, 2)
-    assert.equal(Number(r[1].brutto), 5.95, 'nur die Nachlieferung, kein zweiter Versand')
+    assert.equal(Number(r[1].brutto), 6, 'nur die Nachlieferung (10 × 0,60 brutto), kein zweiter Versand')
     assert.equal(r[1].status, 'bezahlt')
   })
 

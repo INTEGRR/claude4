@@ -98,9 +98,14 @@ export async function GET(request: Request) {
         // Versand-Wächter (0155): was in KRNL versendet ist, muss im Shop als
         // versendet stehen — unabhängige Gegenprobe zur Meldung. Im Peak ruht
         // er (nur lesend, aber Shop-Aufrufe) und holt danach nach. Nie blockierend.
-        const versandWaechter = (await peakAktiv().catch(() => null))
-          ? null
-          : await versandMeldungenPruefen().catch(() => null)
+        const imPeak = await peakAktiv().catch(() => null)
+        const versandWaechter = imPeak ? null : await versandMeldungenPruefen().catch(() => null)
+        // Bruttopreise für Aufträge von vor 0156 nachlesen (nur lesend, fünf
+        // je Lauf), bis nichts mehr offen ist — danach kostet es eine Abfrage.
+        const bruttoNachgezogen =
+          imPeak || !shopifyConfigured()
+            ? null
+            : await import('@/modules/integrationen/brutto-nachziehen').then((m) => m.bruttoNachziehen(5)).catch(() => null)
         // Fällige Aufgaben der Verwaltung: eine Telegram-Nachricht am Fälligkeitstag (0140).
         const aufgaben = await faelligeAufgabenMelden(
           sql,
@@ -108,7 +113,7 @@ export async function GET(request: Request) {
             (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null),
         ).catch(() => 0)
         const benachrichtigungen = await benachrichtigungenVersenden()
-        return NextResponse.json({ task, ...jobs, auflage_nummern: auflage?.vergeben ?? 0, jobs_gemeldet: gemeldet, versand_waechter: versandWaechter, aufgaben_gemeldet: aufgaben, benachrichtigungen })
+        return NextResponse.json({ task, ...jobs, auflage_nummern: auflage?.vergeben ?? 0, jobs_gemeldet: gemeldet, versand_waechter: versandWaechter, brutto_nachgezogen: bruttoNachgezogen, aufgaben_gemeldet: aufgaben, benachrichtigungen })
       }
 
       case 'mail': {

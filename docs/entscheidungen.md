@@ -9,6 +9,30 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-01 — Rechnungen rechnen vom Bruttopreis des Shops herunter
+
+Im Rechnungsprobelauf wichen 164 von 400 Bestellungen um einen Cent vom
+Shop ab. Der Shop führt Bruttopreise; KRNL speicherte je Position nur das
+Netto (zwei Stellen) und rechnete auf der Rechnung 19 % wieder hoch. Für
+9,99 € gibt es kein solches Netto: 8,39 → 9,98, 8,40 → 10,00.
+
+- **Entscheidung (Betreiber: „Ja"):** Shop-Positionen tragen zusätzlich den
+  Bruttopreis; die Rechnung rechnet davon herunter (USt = Brutto × 19/119,
+  Netto = Rest). Damit ist die Rechnung genau der Betrag, den der Kunde im
+  Shop bezahlt hat.
+- **Verworfen: mehr Nachkommastellen am Netto.** 9,99 / 1,19 = 8,3950 — die
+  Position müsste trotzdem auf 8,39 oder 8,40 gerundet werden; der Cent
+  bliebe. Die Richtung der Rechnung ist das Problem, nicht die Genauigkeit.
+- **Netto bleibt, wo es war:** `price_unit` und `sale_line_subtotal` sind
+  unverändert — Umsatz-Ist, Auswertungen und Auftragssummen rechnen weiter
+  netto. Nur Rechnung und Gutschrift nehmen den Bruttopreis.
+- **Eigene Aufträge** (ohne Bruttopreis) rechnen wie bisher vom Netto hoch.
+- **Bestand:** offene Shop-Aufträge von vor der Umstellung bekommen den
+  Bruttopreis einmal aus dem Shop nachgelesen (nur lesend); bestehende
+  Testrechnungen bleiben, wie sie sind.
+- Migration 0156; Doku: [module/verkauf.md](module/verkauf.md)
+  (Kundenrechnungen › Beträge).
+
 ## 2026-12-01 — Versand-Wächter: jede Sendung wird im Shop gegengeprüft
 
 Sieben Sendungen gingen hinaus, ohne dass der Shop davon erfuhr — und

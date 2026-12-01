@@ -69,6 +69,24 @@ export function positionNetto(
   }
 }
 
+/**
+ * Brutto-Stückpreis nach Rabatt (0156, Entscheidungslog 2026-12-01): der
+ * Betrag, den der Shop dem Kunden berechnet — nur bekannt, wenn der Shop
+ * Preise inkl. Steuer führt. Die Rechnung rechnet davon herunter statt vom
+ * gerundeten Netto hoch; sonst fehlt bei Preisen wie 9,99 € ein Cent
+ * (8,39 + 19 % = 9,98). `listenBrutto` nur, wenn es einen Rabatt gab.
+ */
+export function positionBrutto(
+  p: ShopifyPositionPreis,
+  steuernInklusive: boolean | null | undefined,
+): { stueckBrutto: number; listenBrutto: number | null } | null {
+  if (steuernInklusive !== true) return null
+  const brutto = p.nachRabatt ?? p.listenpreis
+  if (!Number.isFinite(brutto)) return null
+  const rabatt = p.nachRabatt != null && p.nachRabatt < p.listenpreis - 0.004
+  return { stueckBrutto: runden(brutto, 2), listenBrutto: rabatt ? runden(p.listenpreis, 2) : null }
+}
+
 /** Steuersatz aus einem Steuernamen wie „DE MwSt 19%" oder „VAT 7.0%" — dezimal. */
 export function satzAusName(name: string | null | undefined): number | null {
   const treffer = name?.match(/(\d+(?:[.,]\d+)?)\s*%/)

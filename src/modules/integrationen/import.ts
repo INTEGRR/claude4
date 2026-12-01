@@ -7,7 +7,7 @@ import { stornoNachlauf } from '@/modules/verkauf/storno-nachlauf'
 import { ShopifyError, fetchOrder, fetchOrders, type ShopifyOrder } from './shopify'
 import { haltNachziehen, shopHaltLesen } from './shop-halt'
 import { listenpreisNetto, positionsName, rechnungsanschrift, zahlungsartText } from './bestellung-felder'
-import { netto, positionNetto, runden, satzAusSteuerzeilen } from './shopify-preise'
+import { netto, positionBrutto, positionNetto, runden, satzAusSteuerzeilen } from './shopify-preise'
 import { plural } from '@/modules/shared/format'
 import { peakAktiv } from '@/modules/einstellungen/peak'
 import { type Hinfaellig, fertigungHinfaellig, hinfaelligText, hinfaelligeDerBestellung } from '@/modules/fertigung/bestellaenderung'
@@ -154,6 +154,24 @@ export function positionsPreis(
   )
 }
 
+/** Brutto-Stückpreis nach Rabatt und Brutto-Listenpreis (0156) — null, wenn der Shop netto führt. */
+export function positionsBrutto(
+  item: Position,
+  taxesIncluded: boolean | null | undefined,
+): { stueckBrutto: number | null; listenBrutto: number | null } {
+  const r = positionBrutto(
+    {
+      menge: item.currentQuantity ?? item.quantity,
+      listenpreis: Number(item.originalUnitPriceSet.shopMoney.amount),
+      nachRabatt: item.discountedUnitPriceAfterAllDiscountsSet
+        ? Number(item.discountedUnitPriceAfterAllDiscountsSet.shopMoney.amount)
+        : null,
+    },
+    taxesIncluded,
+  )
+  return { stueckBrutto: r?.stueckBrutto ?? null, listenBrutto: r?.listenBrutto ?? null }
+}
+
 /**
  * Zahlstatus nachziehen (0130, Entscheidungslog 2026-10-17): der Import hat
  * den offenen Betrag laut Shopify schon am Auftrag gespeichert;
@@ -237,6 +255,14 @@ export function versandNetto(order: ShopifyOrder): number {
     ),
     2,
   )
+}
+
+/** Versandkosten brutto nach Rabatt (0156) — null ohne Versandzeile oder wenn der Shop netto führt. */
+export function versandBrutto(order: Pick<ShopifyOrder, 'shippingLine' | 'taxesIncluded'>): number | null {
+  const zeile = order.shippingLine
+  if (!zeile || order.taxesIncluded !== true) return null
+  const wert = Number(zeile.discountedPriceSet.shopMoney.amount)
+  return Number.isFinite(wert) ? runden(wert, 2) : null
 }
 
 export interface ImportResult {
@@ -411,15 +437,17 @@ export async function importShopifyOrder(
           join product_templates pt on pt.id = pv.template_id
           where pv.id = ${zeile.resolved_variant}`
         const preis = positionsPreis(item, order.taxesIncluded)
+        const brutto = positionsBrutto(item, order.taxesIncluded)
         await t`
           insert into sales_order_lines (order_id, sequence, variant_id, name, qty, uom_id,
-                                         price_unit, tax_rate, listenpreis)
+                                         price_unit, tax_rate, listenpreis, preis_brutto, listenpreis_brutto)
           values (
             ${existing.id},
             coalesce((select max(sequence) + 10 from sales_order_lines
                       where order_id = ${existing.id}), 10),
             ${zeile.resolved_variant}, ${positionsName(item)}, ${zeile.qty},
-            ${uomRow.uom_id}, ${preis.stueckNetto}, ${preis.steuersatz}, ${listenpreisNetto(item, order.taxesIncluded)})`
+            ${uomRow.uom_id}, ${preis.stueckNetto}, ${preis.steuersatz}, ${listenpreisNetto(item, order.taxesIncluded)},
+            ${brutto.stueckBrutto}, ${brutto.listenBrutto})`
         await t`update shopify_unmatched_lines set attached_at = now() where id = ${zeile.id}`
         nachgezogen++
       }
@@ -464,13 +492,13 @@ export async function importShopifyOrder(
     const [created] = await t<{ id: string }[]>`
       insert into sales_orders (
         number, partner_id, source, shopify_order_id, shopify_order_name,
-        order_date, currency, versandkosten, shopify_brutto, shopify_zahlstatus, shopify_offen, shopify_stand_at,
+        order_date, currency, versandkosten, versand_brutto, shopify_brutto, shopify_zahlstatus, shopify_offen, shopify_stand_at,
         ship_name, ship_street, ship_house_number, ship_street2,
         ship_zip, ship_city, ship_country_code, ship_phone, ship_email,
         rechnungsanschrift, zahlungsart)
       values (
         next_sequence('sale'), ${partnerId}, 'shopify', ${order.id}, ${order.name},
-        ${order.createdAt}, ${order.totalPriceSet.shopMoney.currencyCode}, ${versandNetto(order)}, ${shopBrutto(order)},
+        ${order.createdAt}, ${order.totalPriceSet.shopMoney.currencyCode}, ${versandNetto(order)}, ${versandBrutto(order)}, ${shopBrutto(order)},
         ${order.displayFinancialStatus ?? null}, ${shopOffen(order)}, ${order.updatedAt ?? null},
         ${addr?.name ?? null}, ${street}, ${houseNumber}, ${addr?.address2 ?? null},
         ${addr?.zip ?? null}, ${addr?.city ?? null}, ${addr?.countryCodeV2 ?? 'DE'},
@@ -509,11 +537,13 @@ export async function importShopifyOrder(
         join product_templates pt on pt.id = pv.template_id where pv.id = ${variantId}`
 
       const preis = positionsPreis(item, order.taxesIncluded)
+      const brutto = positionsBrutto(item, order.taxesIncluded)
       await t`
         insert into sales_order_lines (order_id, sequence, variant_id, name, qty, uom_id,
-                                       price_unit, tax_rate, listenpreis)
+                                       price_unit, tax_rate, listenpreis, preis_brutto, listenpreis_brutto)
         values (${created.id}, ${sequence}, ${variantId}, ${positionsName(item)}, ${qty},
-                ${uomRow.uom_id}, ${preis.stueckNetto}, ${preis.steuersatz}, ${listenpreisNetto(item, order.taxesIncluded)})`
+                ${uomRow.uom_id}, ${preis.stueckNetto}, ${preis.steuersatz}, ${listenpreisNetto(item, order.taxesIncluded)},
+                ${brutto.stueckBrutto}, ${brutto.listenBrutto})`
       sequence += 10
     }
 
@@ -641,13 +671,17 @@ export async function bestellaenderungNachziehen(
     await t`update sales_orders set shopify_brutto = ${brutto} where id = ${auftragId}`
   }
 
-  const soll = new Map<string, { qty: number; preis: number; steuer: number; name: string; listenpreis: number | null }>()
+  const soll = new Map<
+    string,
+    { qty: number; preis: number; steuer: number; name: string; listenpreis: number | null; brutto: number | null; listenBrutto: number | null }
+  >()
   for (const item of order.lineItems.nodes) {
     const qty = item.currentQuantity ?? item.quantity
     if (qty <= 0) continue
     const variantId = await matchVariant(t, item.sku, item.variant?.id ?? null)
     if (!variantId) continue // nicht zuordenbare Zeilen bleiben Klärfälle des Imports
     const preis = positionsPreis(item, order.taxesIncluded)
+    const brutto = positionsBrutto(item, order.taxesIncluded)
     const bisher = soll.get(variantId)
     soll.set(variantId, {
       qty: (bisher?.qty ?? 0) + qty,
@@ -655,13 +689,15 @@ export async function bestellaenderungNachziehen(
       steuer: preis.steuersatz,
       name: positionsName(item),
       listenpreis: listenpreisNetto(item, order.taxesIncluded),
+      brutto: brutto.stueckBrutto,
+      listenBrutto: brutto.listenBrutto,
     })
   }
 
   const ist = await t<
-    { id: string; variant_id: string; name: string; qty: number; qty_delivered: number; qty_invoiced: number; price_unit: number }[]
+    { id: string; variant_id: string; name: string; qty: number; qty_delivered: number; qty_invoiced: number; price_unit: number; preis_brutto: number | null }[]
   >`
-    select id, variant_id, name, qty, qty_delivered, qty_invoiced, price_unit
+    select id, variant_id, name, qty, qty_delivered, qty_invoiced, price_unit, preis_brutto
     from sales_order_lines where order_id = ${auftragId} and variant_id is not null order by sequence`
 
   // Fertigungsaufträge, die schon VOR dieser Änderung hinfällig waren — gemeldet wird unten nur, was neu dazukommt.
@@ -697,9 +733,15 @@ export async function bestellaenderungNachziehen(
     soll.delete(zeile.variant_id)
     const neueMenge = Math.max(s.qty, geliefert)
     const preisGeaendert = Math.abs(s.preis - Number(zeile.price_unit)) >= 0.005
+    // Der Bruttopreis (0156) zieht still mit — auch an Zeilen von vor der Umstellung.
+    const bruttoGeaendert = s.brutto !== null && (zeile.preis_brutto === null || Math.abs(s.brutto - Number(zeile.preis_brutto)) >= 0.005)
+    if (bruttoGeaendert && !(neueMenge !== Number(zeile.qty) || preisGeaendert)) {
+      await t`update sales_order_lines set preis_brutto = ${s.brutto}, listenpreis_brutto = ${s.listenBrutto} where id = ${zeile.id}`
+    }
     if (neueMenge !== Number(zeile.qty) || preisGeaendert) {
       await t`update sales_order_lines
-              set qty = ${neueMenge}, price_unit = ${s.preis}, listenpreis = ${s.listenpreis}
+              set qty = ${neueMenge}, price_unit = ${s.preis}, listenpreis = ${s.listenpreis},
+                  preis_brutto = ${s.brutto}, listenpreis_brutto = ${s.listenBrutto}
               where id = ${zeile.id}`
       aenderungen.push(
         `${zeile.name}: ${Number(zeile.qty)} → ${neueMenge}${preisGeaendert ? ` (Preis ${Number(zeile.price_unit).toFixed(2)} → ${s.preis.toFixed(2)})` : ''}`,
@@ -715,10 +757,12 @@ export async function bestellaenderungNachziehen(
     const [uomRow] = await t<{ uom_id: string }[]>`
       select pt.uom_id from product_variants pv join product_templates pt on pt.id = pv.template_id where pv.id = ${variantId}`
     const [neueZeile] = await t<{ id: string }[]>`
-      insert into sales_order_lines (order_id, sequence, variant_id, name, qty, uom_id, price_unit, tax_rate, listenpreis)
+      insert into sales_order_lines (order_id, sequence, variant_id, name, qty, uom_id, price_unit, tax_rate, listenpreis,
+                                     preis_brutto, listenpreis_brutto)
       values (${auftragId},
               coalesce((select max(sequence) + 10 from sales_order_lines where order_id = ${auftragId}), 10),
-              ${variantId}, ${s.name}, ${s.qty}, ${uomRow.uom_id}, ${s.preis}, ${s.steuer}, ${s.listenpreis})
+              ${variantId}, ${s.name}, ${s.qty}, ${uomRow.uom_id}, ${s.preis}, ${s.steuer}, ${s.listenpreis},
+              ${s.brutto}, ${s.listenBrutto})
       returning id`
     aenderungen.push(`${s.name} neu (${s.qty})`)
     // Nummerierte Auflage: gehört der neue Artikel zur selben Auflage wie eine eben entfernte
@@ -747,6 +791,9 @@ export async function bestellaenderungNachziehen(
     await t`update sales_orders set versandkosten = ${versand} where id = ${auftragId}`
     aenderungen.push(`Versand ${Number(so.versandkosten).toFixed(2)} → ${versand.toFixed(2)}`)
   }
+  // Brutto-Versand (0156) zieht still mit.
+  await t`update sales_orders set versand_brutto = ${versandBrutto(order)}
+          where id = ${auftragId} and versand_brutto is distinct from ${versandBrutto(order)}`
   if (aenderungen.length === 0) return null
 
   await t`select sales_order_lieferung_angleichen(${auftragId}, 'shopify')`

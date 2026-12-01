@@ -69,6 +69,9 @@ export interface RechnungPosition {
   netto: number
   steuer: number
   brutto: number
+  /** Bruttopreise des Shops (0156) — damit steht auf dem Beleg 9,99 € und nicht 8,39 × 1,19 = 9,98 €. */
+  einzelpreis_brutto?: number | null
+  listenpreis_brutto?: number | null
 }
 
 /** Belegtitel nach Art und Mahnstufe. */
@@ -155,8 +158,9 @@ export function rechnungDokument(
     ),
     ...positionen.map((p, i) => {
       const faktor = brutto ? 1 + Number(p.steuersatz) / 100 : 1
-      const listen = p.listenpreis != null ? r2(Number(p.listenpreis) * faktor) : null
-      const einzel = r2(Number(p.einzelpreis) * faktor)
+      const listen =
+        brutto && p.listenpreis_brutto != null ? Number(p.listenpreis_brutto) : p.listenpreis != null ? r2(Number(p.listenpreis) * faktor) : null
+      const einzel = brutto && p.einzelpreis_brutto != null ? Number(p.einzelpreis_brutto) : r2(Number(p.einzelpreis) * faktor)
       const gesamt = brutto ? Number(p.brutto) : Number(p.netto)
       const rabatt = listen != null ? r2((listen - einzel) * Number(p.menge)) : 0
       return h(
@@ -273,7 +277,8 @@ export async function rechnungPdf(
     where k.id = ${id}`
   if (!k) throw new Error('Rechnung nicht gefunden')
   const positionen = await sql<RechnungPosition[]>`
-    select bezeichnung, menge, einheit, einzelpreis, listenpreis, rabatt_pct, steuersatz, netto, steuer, brutto
+    select bezeichnung, menge, einheit, einzelpreis, listenpreis, rabatt_pct, steuersatz, netto, steuer, brutto,
+           einzelpreis_brutto, listenpreis_brutto
     from kundenrechnung_positionen where rechnung_id = ${id} order by sequence`
   const firma = await firmaLaden()
   const [einst] = await sql<{ mahnfrist: number | null }[]>`
