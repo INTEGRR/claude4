@@ -32,6 +32,10 @@ export async function artikelgewichtSetzen(formData: FormData): Promise<ActionRe
   return serverAktion('versand.artikelgewicht_setzen', { formData })
 }
 
+export async function zolldatenSetzen(formData: FormData): Promise<ActionResult> {
+  return serverAktion('versand.zolldaten_setzen', { formData })
+}
+
 export async function gewichteAusShopify(formData: FormData): Promise<ActionResult> {
   return serverAktion('versand.gewichte_aus_shopify', { formData })
 }

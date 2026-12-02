@@ -30,6 +30,7 @@ export interface AbgeholterAuftrag {
   mo_number: string | null
   variant_sku: string | null
   label_pdf: Uint8Array | null
+  zoll_pdf: Uint8Array | null
   drucker_typ: 'label' | 'a4' | null
   breite_mm: string | null
   hoehe_mm: string | null
@@ -64,7 +65,7 @@ export async function auftraegeAbholen(wer: Abholer, limit = JE_ABRUF): Promise<
 
   return sql<AbgeholterAuftrag[]>`
     select d.id, d.art, d.ziel, d.shipment_id, d.mo_id, d.picking_id, d.variant_id, d.anzahl,
-           s.shipment_number, mo.number as mo_number, pv.sku as variant_sku, s.label_pdf,
+           s.shipment_number, mo.number as mo_number, pv.sku as variant_sku, s.label_pdf, s.zoll_pdf,
            dr.typ as drucker_typ, dr.breite_mm, dr.hoehe_mm
     from druckauftraege d
     left join shipments s on s.id = d.shipment_id
@@ -85,6 +86,9 @@ export async function auftragsPdf(
       // Aufrufer quittiert ihn sofort als Fehler.
       if (!job.label_pdf) throw new Error('Kein Label-PDF an der Sendung gespeichert')
       return { pdf: Buffer.from(job.label_pdf), dateiname: `${job.shipment_number}.pdf` }
+    case 'zolldokument':
+      if (!job.zoll_pdf) throw new Error('Kein Zolldokument an der Sendung gespeichert')
+      return { pdf: Buffer.from(job.zoll_pdf), dateiname: `zoll-${job.shipment_number}.pdf` }
     case 'zettel': {
       // Der A4-Fertigungszettel ist seit 2026-11-29 derselbe Zettel wie auf dem
       // großen Etikett (Kacheln, zwei Barcodes), auf DIN A4 gezogen — die alte

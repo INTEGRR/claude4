@@ -33,6 +33,8 @@ export interface ZielDrucker {
 
 export type Beleg =
   | { art: 'label'; shipmentId: string }
+  /** Zolldokument CN23 einer Drittland-Sendung (0157) — A4, kommt mit ins Paket. */
+  | { art: 'zolldokument'; shipmentId: string }
   | { art: 'zettel' | 'fertigungsetikett'; moId: string }
   | { art: 'packzettel'; pickingId: string }
   | { art: 'artikeletikett'; variantId: string; anzahl?: number }
@@ -119,7 +121,7 @@ export async function druckEinreihen(
   beleg: Beleg,
   von: string,
 ): Promise<boolean> {
-  const shipmentId = beleg.art === 'label' ? beleg.shipmentId : null
+  const shipmentId = beleg.art === 'label' || beleg.art === 'zolldokument' ? beleg.shipmentId : null
   const moId = beleg.art === 'zettel' || beleg.art === 'fertigungsetikett' ? beleg.moId : null
   const pickingId = beleg.art === 'packzettel' ? beleg.pickingId : null
   const variantId = beleg.art === 'artikeletikett' ? beleg.variantId : null
@@ -186,4 +188,21 @@ export async function drucken(
     }
   }
   return { gedruckt: false }
+}
+
+/**
+ * Zolldokument (CN23) einer Drittland-Sendung drucken (0157): auf dem
+ * A4-Drucker des Platzes — derselbe Weg wie der Packzettel. Ohne Drucker
+ * steht in der Meldung, dass es von Hand ausgedruckt werden muss; das PDF
+ * liegt an der Sendung (/api/label/<id>?dok=zoll). Nie still: das CN23
+ * gehört ins Paket.
+ */
+export async function zolldokumentDrucken(
+  shipmentId: string,
+  kontext: { arbeitsplatzId?: string | null; von: string },
+): Promise<string> {
+  const druck = await drucken('packzettel', { art: 'zolldokument', shipmentId }, kontext)
+  return druck.gedruckt
+    ? `Zolldokument (CN23): ${druck.meldung.replace(/^Gedruckt/, 'gedruckt')} Bitte ins Paket legen.`
+    : 'Zolldokument (CN23) liegt an der Sendung — bitte ausdrucken (Versand › Sendungen › „Zoll") und ins Paket legen.'
 }

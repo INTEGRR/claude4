@@ -1,5 +1,5 @@
 import { sql, tx } from '@/db/client'
-import { drucken, zielDrucker } from '@/modules/druck/auftrag'
+import { drucken, zielDrucker, zolldokumentDrucken } from '@/modules/druck/auftrag'
 import { dhlConfigured } from '@/modules/versand/dhl'
 import { createLabelForRepair, createReturnLabelForPartner } from '@/modules/versand/service'
 import type { AktionsErgebnis, AktionsKontext } from './typen.ts'
@@ -253,6 +253,10 @@ export async function rueckversandLabel(
       ziel,
     )
     if (druck.gedruckt) text += ` ${druck.meldung}`
+    // Drittland: das Zolldokument (CN23) gehört mit ins Paket (0157).
+    if (label.zolldokument) {
+      text += ` ${await zolldokumentDrucken(label.shipmentId, { arbeitsplatzId: ctx.arbeitsplatzId, von: ctx.actor })}`
+    }
   }
   return { text, recordId: id }
 }

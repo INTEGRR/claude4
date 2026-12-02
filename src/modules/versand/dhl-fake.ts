@@ -90,6 +90,8 @@ export async function fakeCreateShipment(input: CreateShipmentInput): Promise<Cr
     shipmentNumber,
     trackingUrl: trackingUrl(shipmentNumber),
     labelBase64: LEERES_PDF_BASE64,
+    // Wie DHL Paket International: mit Zolldaten kommt das CN23 als eigenes Dokument.
+    ...(input.customs ? { zollBase64: LEERES_PDF_BASE64 } : {}),
     warnings: warnungenLesbar(antwort.json.items?.[0]),
   }
 }

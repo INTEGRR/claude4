@@ -484,11 +484,42 @@ brechen den Lauf nicht ab und stehen am jeweiligen Beleg.
 ## Zolldaten (Drittland)
 
 Sendungen in Nicht-EU-Länder (auch CH, GB, NO) bekommen automatisch einen
-`customs`-Block (CN23): Positionen aus der Lieferung mit HS-Code und
-Ursprungsland vom Produkt, Warenwert aus den Auftragszeilen (sonst
-Listenpreis), `exportType COMMERCIAL_GOODS`, Rechnungsnummer =
-Auftragsnummer. Fehlt ein HS-Code, wird das Label trotzdem erstellt und ein
-Hinweis an der Sendung hinterlegt.
+`customs`-Block: je **Variante** eine Position mit HS-Code und
+Herkunftsland vom Produkt, Warenwert aus der Auftragszeile dieser Variante
+(sonst Listenpreis), Gewicht je Stück, `exportType COMMERCIAL_GOODS`.
+Fehlen HS-Code oder Herkunftsland, wird das Label trotzdem erstellt und ein
+Hinweis an der Sendung hinterlegt (beides ist bei DHL optional; der Zoll
+kann das Paket aber aufhalten).
+
+Seit 2026-12-02 (Migration 0157):
+
+- **Rechnungsnummer** im Zolldokument ist die Bestellnummer, die der Kunde
+  kennt (`#45270`), sonst die Auftragsnummer.
+- **Versandkosten** (`postalCharges`): die Versandkosten, die der Kunde
+  bezahlt hat (brutto, sonst netto) — DHL verlangt sie, und sie müssen zur
+  Rechnung passen. Bis dahin stand dort 0.
+- **Zolldokument CN23:** bei DHL Paket International kommt es als eigenes
+  Dokument neben dem Label (`customsDoc`; `combine` hängt es nicht ans
+  Label). KRNL speichert es an der Sendung (`shipments.zoll_pdf`) und
+  druckt es mit dem Label auf dem **A4-Drucker des Platzes** — Druckweg
+  „Packzettel/Lieferschein", Druckauftrag `zolldokument`. Ohne A4-Weg sagt
+  die Meldung, dass es von Hand gedruckt werden muss; in der
+  Sendungsliste steht dafür „Zoll" (`/api/label/<id>?dok=zoll`). **Das CN23
+  gehört ausgedruckt ins Paket.** Gilt für Label, Packtisch, Massendruck
+  und den Rückversand von Reparaturen.
+- **Ein unbekannter Ländercode** als Herkunft wird weggelassen statt still
+  als Deutschland gemeldet (`toAlpha3` fiele auf DEU zurück).
+- **„Zolldaten fehlen"** oben im Versand (wie „Gewichte fehlen"): Artikel
+  in offenen Drittland-Lieferungen ohne Zolltarifnummer, Herkunftsland oder
+  Gewicht, mit Feldern zum Nachtragen (Registry
+  `versand.zolldaten_setzen`, gilt für alle Varianten). Für die
+  Zolltarifnummer steht ein **Vorschlag** im Feld
+  (`versand/zoll-vorschlag.ts`: Tastatur 8471 60, Teile und Zubehör 8473 30,
+  Schalter 8536 50) — ein Ausgangspunkt, kein Bescheid: für die Angaben
+  haftet der Absender. Für das Herkunftsland gibt es bewusst keinen
+  Vorschlag (die Lieferantenadresse ist nicht das Ursprungsland).
+- **Noch nicht genutzt:** papierlose Verzollung (Pilot nur Schweiz:
+  Handelsrechnung vorab als PDF hochladen, `services.paperlessCustoms`).
 
 ## Sendungen (`shipments`)
 

@@ -309,3 +309,46 @@ describe('Druckwege', () => {
     assert.equal(wege, 0)
   })
 })
+
+/**
+ * Zolldokument (0157, Entscheidungslog 2026-12-02): ein Schweiz-Paket bringt
+ * von DHL ein CN23 mit — es wird mit dem Label auf dem A4-Drucker des Platzes
+ * gedruckt (Druckweg wie der Packzettel); ohne Weg sagt die Meldung, dass es
+ * von Hand gedruckt werden muss.
+ */
+describe('Zolldokument', () => {
+  async function schweiz(sku: string): Promise<string> {
+    const p = await lieferung(sku)
+    await h.sql`
+      update sales_orders set ship_name = 'Tony Brunner', ship_street = 'Dorfstrasse', ship_house_number = '5',
+             ship_zip = '6064', ship_city = 'Kerns', ship_country_code = 'CH'
+      where id = (select origin_id from stock_pickings where id = ${p})`
+    return p
+  }
+
+  test('mit A4-Weg am Platz: Label am Labeldrucker, CN23 am A4-Drucker — und das PDF ist druckbar', async () => {
+    const a4 = await druckerAnlegen({ name: 'A4 Packtisch 1', work_center_id: platz.pack1, typ: 'a4' })
+    await weg(platz.pack1, 'packzettel', a4)
+    const p = await schweiz('DW-CH-1')
+    const r = await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: p, arbeitsplatzId: platz.pack1 }, ADMIN)
+    assert.match(r.text ?? '', /Zolldokument \(CN23\): gedruckt auf A4 Packtisch 1/)
+    assert.match(r.text ?? '', /ins Paket/)
+    const [sendung] = await h.sql<{ id: string }[]>`select id from shipments where picking_id = ${p}`
+    assert.deepEqual((await offeneAuftraege(a4)).map((a) => [a.art, a.shipment_id]), [['zolldokument', sendung.id]])
+
+    const { auftragsPdf } = await import('../../src/modules/druck/abholen.ts')
+    const [job] = await auftraegeAbholen({ druckerId: a4 })
+    assert.equal(job.art, 'zolldokument')
+    const { pdf, dateiname } = await auftragsPdf(job)
+    assert.equal(pdf.subarray(0, 4).toString(), '%PDF')
+    assert.match(dateiname, /^zoll-/)
+  })
+
+  test('ohne A4-Weg: das Label geht raus, die Meldung sagt, dass das CN23 von Hand gedruckt werden muss', async () => {
+    const p = await schweiz('DW-CH-2')
+    const r = await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: p, arbeitsplatzId: platz.pack2 }, ADMIN)
+    assert.match(r.text ?? '', /Zolldokument \(CN23\) liegt an der Sendung — bitte ausdrucken/)
+    const [s] = await h.sql<{ zoll: boolean }[]>`select zoll_pdf is not null as zoll from shipments where picking_id = ${p}`
+    assert.equal(s.zoll, true)
+  })
+})

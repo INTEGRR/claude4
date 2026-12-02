@@ -9,6 +9,34 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-02 — Drittland-Versand: Zolldaten korrigiert, CN23 mit dem Label gedruckt
+
+Schweiz-Pakete ließen sich in KRNL weder prüfen noch labeln („subquery uses
+ungrouped column"): die Zollabfrage fasste nach Produkt zusammen, suchte den
+Preis aber je Variante — seit 15.10., nie aufgefallen, weil es keinen Test
+mit einem Drittland gab. Sechs Schweiz-Lieferungen waren offen. Der
+Betreiber wollte vor dem Umbau wissen, ob das Zolldokument mitkommt; die
+DHL-Spezifikation (Parcel DE Shipping v2.4) sagt: für DHL Paket
+International kommt das CN23 als **eigenes** Dokument — KRNL las nur das
+Label.
+
+- **Zollabfrage je Variante** (die eigentliche Ursache).
+- **CN23 speichern und drucken:** an der Sendung (Migration 0157), auf dem
+  A4-Drucker des Platzes über den Druckweg des Packzettels — keine neue
+  Druckart zum Einrichten. Ohne Drucker sagt die Meldung es ausdrücklich.
+- **Versandkosten statt 0** und **Bestellnummer statt Auftragsnummer** im
+  Zolldokument — beides verlangt DHL so („müssen zur Rechnung passen").
+- **„Zolldaten fehlen" im Versand** mit Vorschlag für die Zolltarifnummer
+  (Betreiber: „ggf. schon mit HS-Vorschlag"). Herkunftsland ohne
+  Vorschlag: die Lieferantenadresse ist nicht das Ursprungsland, ein
+  falscher Vorschlag wäre schlimmer als keiner.
+- **Grenze:** HS-Codes und Herkunft fehlen heute an allen 82 Produkten; das
+  Label geht trotzdem, der Zoll kann aber nachfragen. Wie DHL das CN23
+  formatiert, zeigt erst das erste echte Paket.
+- **Nicht in diesem Schritt:** Packstation/Postfiliale (eigener
+  Empfängertyp bei DHL) und papierlose Verzollung (Pilot Schweiz).
+- Doku: [module/versand.md](module/versand.md) (Zolldaten).
+
 ## 2026-12-02 — Backlog für vorgemerkte Arbeiten
 
 Der Betreiber will Arbeiten vormerken, ohne sie gleich zu beauftragen

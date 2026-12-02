@@ -45,6 +45,17 @@ export function toAlpha3(code: string | null | undefined): string {
   return ALPHA3[upper] ?? 'DEU'
 }
 
+/** Ist das ein Ländercode, den KRNL an DHL übersetzen kann? (toAlpha3 fiele sonst still auf DEU zurück.) */
+export function istBekanntesLand(code: string | null | undefined): boolean {
+  const upper = (code ?? '').trim().toUpperCase()
+  return upper.length === 2 ? upper in ALPHA3 : Object.values(ALPHA3).includes(upper)
+}
+
+/** Alle Ländercodes, die KRNL an DHL übersetzen kann — für Auswahllisten. */
+export function bekannteLaender(): string[] {
+  return Object.keys(ALPHA3).sort()
+}
+
 /** Versandzone des Ziellands: entscheidet Produktwahl und Zollpflicht. */
 export function zoneForCountry(code: string | null | undefined): Zone {
   const alpha2 = toAlpha2(code)

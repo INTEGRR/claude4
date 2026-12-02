@@ -187,6 +187,35 @@ export const VERSAND = {
     revalidate: ['/versand', '/scanner'],
   },
 
+  'versand.zolldaten_setzen': {
+    label: 'Zolldaten setzen',
+    bereich: 'versand',
+    beschreibung:
+      'Setzt Zolltarifnummer (HS-Code) und Herkunftsland eines Artikels direkt im Versand — für ' +
+      'Drittland-Pakete (Schweiz, UK …), deren Zolldokument diese Angaben braucht. Gilt für alle ' +
+      'Varianten des Artikels.',
+    bindung: 'frei',
+    prozessfrei: true,
+    schema: z.object({
+      template_id: z.string().guid(),
+      hs_code: z
+        .string()
+        .transform((v) => v.replace(/[\s.]/g, ''))
+        .pipe(z.string().regex(/^[0-9]{6,11}$/, 'Zolltarifnummer: 6 bis 11 Ziffern')),
+      country_of_origin: z
+        .string()
+        .transform((v) => v.trim().toUpperCase())
+        .pipe(z.string().regex(/^[A-Z]{2}$/, 'Herkunftsland als Ländercode, z. B. CN oder DE')),
+    }),
+    zusammenfassung: (p) => `Zolldaten: HS ${p.hs_code}, Herkunft ${p.country_of_origin}`,
+    formdata: (fd) => ({
+      template_id: String(fd.get('template_id') ?? ''),
+      hs_code: String(fd.get('hs_code') ?? ''),
+      country_of_origin: String(fd.get('country_of_origin') ?? ''),
+    }),
+    revalidate: ['/versand', '/produkte'],
+  },
+
   'versand.gewichte_aus_shopify': {
     label: 'Gewichte aus Shopify übernehmen',
     bereich: 'versand',

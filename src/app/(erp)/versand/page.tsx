@@ -7,6 +7,8 @@ import { ActionButton, ActionForm } from '@/components/action-button'
 import { Badge, Card, Empty, PageHeader, TableWrap, Zustand } from '@/components/ui'
 import { dateTime, money, plural, qty } from '@/modules/shared/format'
 import { dhlConfigured, productForCountry } from '@/modules/versand/dhl'
+import { bekannteLaender, brauchtZoll, istBekanntesLand } from '@/modules/versand/dhl-codes'
+import { hatLuecke, hsVorschlag, lueckenText, zollLuecken } from '@/modules/versand/zoll-vorschlag'
 import { sammelMarken } from '@/modules/versand/kommissionieren'
 import { gelabeltNichtAusgebucht } from '@/modules/versand/gelabelt'
 import { angehalteneLieferungen } from '@/modules/versand/angehalten'
@@ -20,6 +22,7 @@ import {
   gewichteAusShopify,
   massLabels,
   refreshTracking,
+  zolldatenSetzen,
 } from './actions'
 import { AuswahlAlle, AuswahlBereich, AuswahlBox, PackzettelLeiste } from './packzettel-auswahl'
 import { Auswahl } from '@/components/auswahl'
@@ -95,6 +98,36 @@ export default async function VersandPage({
     order by count(distinct p.id) desc, 2
     limit 30`
 
+  // Zolldaten fehlen (2026-12-02): Artikel in offenen Drittland-Lieferungen
+  // (Schweiz, UK …) ohne Zolltarifnummer, Herkunftsland oder Gewicht — das
+  // Zolldokument (CN23) braucht sie. Hier direkt nachtragen, mit Vorschlag.
+  const drittlandZeilen = await sql<
+    { template_id: string; artikel: string; land: string; picking_id: string; hs_code: string | null; country_of_origin: string | null; weight_g: number | null }[]
+  >`
+    select distinct pt.id as template_id, pt.name as artikel, coalesce(so.ship_country_code, part.country_code, 'DE') as land,
+           p.id as picking_id, pt.hs_code, pt.country_of_origin, pt.weight_g
+    from stock_pickings p
+    join operation_types ot on ot.id = p.operation_type_id and ot.kind = 'delivery'
+    left join sales_orders so on so.id = p.origin_id and p.origin_model = 'sales_order'
+    left join partners part on part.id = p.partner_id
+    join stock_moves m on m.picking_id = p.id and m.state <> 'cancel'
+    join product_variants pv on pv.id = m.variant_id
+    join product_templates pt on pt.id = pv.template_id
+    where p.state in ('assigned', 'confirmed', 'waiting')
+      and coalesce(so.ship_country_code, part.country_code, 'DE') not in ('DE', 'DEU')`
+  const zollJeArtikel = new Map<string, { template_id: string; artikel: string; laender: Set<string>; lieferungen: Set<string>; luecke: ReturnType<typeof zollLuecken>; hs_code: string | null; country_of_origin: string | null }>()
+  for (const z of drittlandZeilen) {
+    if (!brauchtZoll(z.land)) continue
+    const luecke = zollLuecken(z, istBekanntesLand)
+    if (!hatLuecke(luecke)) continue
+    const e = zollJeArtikel.get(z.template_id) ?? { template_id: z.template_id, artikel: z.artikel, laender: new Set<string>(), lieferungen: new Set<string>(), luecke, hs_code: z.hs_code, country_of_origin: z.country_of_origin }
+    e.laender.add(z.land.toUpperCase())
+    e.lieferungen.add(z.picking_id)
+    zollJeArtikel.set(z.template_id, e)
+  }
+  const ohneZolldaten = [...zollJeArtikel.values()].sort((a, b) => b.lieferungen.size - a.lieferungen.size || a.artikel.localeCompare(b.artikel))
+  const laender = bekannteLaender()
+
   // Seitenaufteilung (F3, 2026-10-18: 10/25/100 wählbar) — nur die
   // Sendungshistorie; Versandbereit und „Gewichte fehlen" sind Arbeitslisten.
   const seite = seitenParameter(params)
@@ -105,6 +138,7 @@ export default async function VersandPage({
       state: string
       tracking_url: string
       hat_label: boolean
+      hat_zoll: boolean
       dhl_product: string
       created_at: string
       picking_number: string | null
@@ -122,6 +156,7 @@ export default async function VersandPage({
   >`
     select count(*) over ()::int as gesamt, s.id, s.shipment_number, s.state, s.tracking_url, s.dhl_product,
            (s.label_pdf is not null or s.label_path is not null) as hat_label,
+           s.zoll_pdf is not null as hat_zoll,
            s.created_at, p.number as picking_number, p.id as picking_id,
            r.id as repair_id, r.number as repair_number,
            coalesce(part.name, rpart.name) as customer, coalesce(part.id, rpart.id) as customer_id,
@@ -248,6 +283,89 @@ export default async function VersandPage({
                     </td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        </Card>
+      )}
+
+      {ohneZolldaten.length > 0 && (
+        <Card title={`Zolldaten fehlen (${ohneZolldaten.length})`} tight>
+          <p className="muted small" style={{ margin: '10px 12px' }}>
+            Diese Artikel stecken in offenen Paketen in Drittländer (Schweiz, UK …). Das Zolldokument (CN23) braucht
+            je Artikel die Zolltarifnummer (HS-Code) und das Herkunftsland — ohne sie geht das Label zwar raus, der
+            Zoll kann das Paket aber aufhalten. Vorgeschlagene Werte sind ein Ausgangspunkt: bitte prüfen, für die
+            Angaben haftet der Absender. Gilt für alle Varianten des Artikels.
+          </p>
+          <TableWrap>
+            <table>
+              <thead>
+                <tr>
+                  <th>Artikel</th>
+                  <th>Fehlt</th>
+                  <th className="num">Pakete</th>
+                  <th style={{ width: 420 }}>Zolltarifnummer · Herkunftsland</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ohneZolldaten.map((a) => {
+                  const vorschlag = a.luecke.hs ? hsVorschlag(a.artikel) : null
+                  return (
+                    <tr key={a.template_id}>
+                      <td>
+                        <BereichsLink darf={siehtProdukte} href={`/produkte/${a.template_id}`}>{a.artikel}</BereichsLink>
+                        <div className="muted small">nach {[...a.laender].sort().join(', ')}</div>
+                      </td>
+                      <td className="small">{lueckenText(a.luecke)}</td>
+                      <td className="num">{a.lieferungen.size}</td>
+                      <td>
+                        {a.luecke.hs || a.luecke.herkunft ? (
+                          <ActionForm action={zolldatenSetzen}>
+                            <input type="hidden" name="template_id" value={a.template_id} />
+                            <div className="row" style={{ gap: 6, alignItems: 'center' }}>
+                              <div className="shrink">
+                                <input
+                                  name="hs_code"
+                                  inputMode="numeric"
+                                  required
+                                  defaultValue={a.hs_code ?? vorschlag?.code ?? ''}
+                                  placeholder="z. B. 847160"
+                                  aria-label={`Zolltarifnummer von ${a.artikel}`}
+                                  title="Zolltarifnummer (HS-Code), 6 bis 11 Ziffern."
+                                  className="mono"
+                                  style={{ width: 110 }}
+                                />
+                              </div>
+                              <div className="shrink">
+                                <Auswahl
+                                  name="country_of_origin"
+                                  defaultValue={a.country_of_origin && istBekanntesLand(a.country_of_origin) ? a.country_of_origin : ''}
+                                  required
+                                  style={{ width: 96 }}
+                                >
+                                  <option value="">Land …</option>
+                                  {laender.map((l) => (
+                                    <option key={l} value={l}>{l}</option>
+                                  ))}
+                                </Auswahl>
+                              </div>
+                              <div className="shrink">
+                                <button title="Speichert Zolltarifnummer und Herkunftsland am Artikel; gilt für alle Varianten." className="small" type="submit">Speichern</button>
+                              </div>
+                            </div>
+                            {vorschlag && (
+                              <div className="muted small" style={{ marginTop: 4 }}>
+                                Vorschlag: {vorschlag.code} — {vorschlag.text}. Bitte prüfen.
+                              </div>
+                            )}
+                          </ActionForm>
+                        ) : (
+                          <span className="muted small">Gewicht oben unter „Gewichte fehlen" setzen.</span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </TableWrap>
@@ -639,6 +757,11 @@ export default async function VersandPage({
                         {s.hat_label && (
                           <a title="Öffnet das Versandlabel als PDF in einem neuen Tab." className="btn small" href={`/api/label/${s.id}`} target="_blank" rel="noopener">
                             Label
+                          </a>
+                        )}
+                        {s.hat_zoll && (
+                          <a title="Öffnet das Zolldokument (CN23) als PDF — gehört ausgedruckt ins Paket." className="btn small" href={`/api/label/${s.id}?dok=zoll`} target="_blank" rel="noopener">
+                            Zoll
                           </a>
                         )}
                         {s.ersatz_moeglich && s.picking_id && (

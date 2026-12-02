@@ -10,12 +10,26 @@ import { currentUser } from '@/modules/auth'
  * Erste Quelle ist die Datenbank; die Datei-Ablage bleibt als Rückfallebene
  * für Sendungen aus der Zeit vor Migration 0025 erhalten.
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await currentUser())) {
     return NextResponse.json({ error: 'Nicht angemeldet' }, { status: 401 })
   }
 
   const { id } = await params
+
+  // Zolldokument CN23 einer Drittland-Sendung (0157): /api/label/<id>?dok=zoll
+  if (new URL(request.url).searchParams.get('dok') === 'zoll') {
+    const [zoll] = await sql<{ zoll_pdf: Uint8Array | null; shipment_number: string }[]>`
+      select zoll_pdf, shipment_number from shipments where id = ${id}`
+    if (!zoll?.zoll_pdf) return NextResponse.json({ error: 'Kein Zolldokument gespeichert' }, { status: 404 })
+    return new NextResponse(new Uint8Array(zoll.zoll_pdf) as unknown as BodyInit, {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `inline; filename="zoll-${zoll.shipment_number}.pdf"`,
+      },
+    })
+  }
+
   const [shipment] = await sql<
     { label_path: string | null; label_pdf: Uint8Array | null; shipment_number: string }[]
   >`select label_path, label_pdf, shipment_number from shipments where id = ${id}`

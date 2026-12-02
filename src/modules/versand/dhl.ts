@@ -217,6 +217,8 @@ export interface CreatedShipment {
   trackingUrl: string
   labelBase64?: string
   labelUrl?: string
+  /** Zolldokument CN23 (0157) — nur bei Drittland-Sendungen; gehört ausgedruckt ins Paket. */
+  zollBase64?: string
   warnings: string[]
 }
 
@@ -320,9 +322,17 @@ export async function createShipment(input: CreateShipmentInput): Promise<Create
 
   const json = (await res.json().catch(() => null)) as DhlAntwort | null
 
-  // Fürs Protokoll ohne das Label-PDF (Base64 wäre nur Ballast).
+  // Fürs Protokoll ohne Label- und Zoll-PDF (Base64 wäre nur Ballast); dass
+  // ein Zolldokument kam, bleibt sichtbar.
   const responseOhneLabel = json
-    ? { ...json, items: json.items?.map((i) => ({ ...i, label: i.label?.url ? { url: i.label.url } : undefined })) }
+    ? {
+        ...json,
+        items: json.items?.map((i) => ({
+          ...i,
+          label: i.label?.url ? { url: i.label.url } : undefined,
+          customsDoc: i.customsDoc ? { url: i.customsDoc.url, b64: i.customsDoc.b64 ? '(PDF)' : undefined } : undefined,
+        })),
+      }
     : null
   const logCreate = (ok: boolean, error?: string) =>
     protokoll({
@@ -353,6 +363,7 @@ export async function createShipment(input: CreateShipmentInput): Promise<Create
     trackingUrl: trackingUrl(item.shipmentNo),
     labelBase64: item.label?.b64,
     labelUrl: item.label?.url,
+    zollBase64: item.customsDoc?.b64,
     // Weiche Adressvalidierung: DHL warnt, bucht aber trotzdem. Nicht
     // leitcodierbare Adressen kosten Nachcodierungs-Entgelt.
     warnings: warnungenLesbar(item),

@@ -10,7 +10,7 @@ import {
 } from '@/modules/versand/service'
 import { fertigungsNachfrageNachLieferung } from '@/modules/verkauf/extern-versand'
 import { pruefText } from '@/modules/versand/dhl-validierung'
-import { drucken, zielDrucker } from '@/modules/druck/auftrag'
+import { drucken, zielDrucker, zolldokumentDrucken } from '@/modules/druck/auftrag'
 import { packtischAbgleich } from '@/modules/versand/packtisch-logik'
 import { gelabeltNichtAusgebucht } from '@/modules/versand/gelabelt'
 import { gewichteAusShopify } from '@/modules/integrationen/gewichte'
@@ -110,12 +110,15 @@ export async function labelErstellen(
     { arbeitsplatzId: ctx.arbeitsplatzId, von: ctx.actor },
     ziel,
   )
+  const zoll = result.zolldokument
+    ? await zolldokumentDrucken(result.shipmentId, { arbeitsplatzId: ctx.arbeitsplatzId, von: ctx.actor })
+    : null
   const teile = [
     `Label ${result.shipmentNumber} erstellt (${result.product})`,
     buchung.ausgebucht ? 'ausgebucht, Shop-Rückmeldung eingereiht' : buchung.hinweis,
   ].filter(Boolean)
   return {
-    text: `${teile.join(' — ')}.${druck.gedruckt ? ` ${druck.meldung}` : ''}`,
+    text: `${teile.join(' — ')}.${druck.gedruckt ? ` ${druck.meldung}` : ''}${zoll ? ` ${zoll}` : ''}`,
     recordId: result.shipmentId,
     ...(druck.gedruckt ? {} : { link: `/api/label/${result.shipmentId}` }),
   }
@@ -249,9 +252,14 @@ export async function packtischAbschliessen(
     { arbeitsplatzId: ctx.arbeitsplatzId, von: ctx.actor },
     ziel,
   )
+  // Drittland: das Zolldokument (CN23) gehört mit ins Paket (0157).
+  const [mitZoll] = await sql<{ ja: boolean }[]>`select zoll_pdf is not null as ja from shipments where id = ${shipmentId}`
+  const zoll = mitZoll?.ja
+    ? await zolldokumentDrucken(shipmentId, { arbeitsplatzId: ctx.arbeitsplatzId, von: ctx.actor })
+    : null
 
   return {
-    text: `Sendung ${sendung} abgeschlossen — Ware gebucht, Shop-Rückmeldung eingereiht.${druck.gedruckt ? ` ${druck.meldung}` : ''}`,
+    text: `Sendung ${sendung} abgeschlossen — Ware gebucht, Shop-Rückmeldung eingereiht.${druck.gedruckt ? ` ${druck.meldung}` : ''}${zoll ? ` ${zoll}` : ''}`,
     recordId: pickingId,
     ...(druck.gedruckt ? {} : { link: `/api/label/${shipmentId}` }),
   }
@@ -299,6 +307,7 @@ export async function massendruck(
   const ziel = await zielDrucker(ctx.arbeitsplatzId, 'versandlabel')
   let meldung: string | null = null
   let ausgebucht = 0
+  const zollHinweise: string[] = []
 
   for (const r of stapel) {
     try {
@@ -313,6 +322,9 @@ export async function massendruck(
         ziel,
       )
       if (druck.gedruckt) meldung = druck.meldung
+      if (result.zolldokument) {
+        zollHinweise.push(`${r.picking_number}: ${await zolldokumentDrucken(result.shipmentId, { arbeitsplatzId: ctx.arbeitsplatzId, von: ctx.actor })}`)
+      }
       const buchung = await nachLabelAusbuchen(r.picking_id, result.shipmentId, p.nicht_ausbuchen)
       if (buchung.ausgebucht) ausgebucht++
       else if (!p.nicht_ausbuchen && buchung.hinweis) fehler.push(`${r.picking_number}: ${buchung.hinweis}`)
@@ -330,6 +342,7 @@ export async function massendruck(
     p.nicht_ausbuchen ? 'nicht ausgebucht (nur Labels)' : `${ausgebucht} ausgebucht`,
     rest > 0 ? `${rest} weitere warten (Grenze ${MASSENDRUCK_LIMIT} je Lauf)` : null,
     fehler.length ? `${fehler.length} Fehler: ${fehler.slice(0, 3).join(' | ')}` : null,
+    zollHinweise.length ? `Drittland — ${zollHinweise.join(' | ')}` : null,
   ].filter(Boolean)
 
   if (shipmentIds.length === 0) throw new Error(teile.join(' — '))
@@ -352,6 +365,31 @@ export async function artikelgewichtSetzen(
   await sql`select log_event('product_template', ${artikel.id}, 'note',
     ${`Gewicht im Versand gesetzt: ${p.weight_g} g`}, ${ctx.actor})`
   return { text: `${artikel.name}: ${p.weight_g} g gespeichert.`, daten: { weight_g: p.weight_g } }
+}
+
+/**
+ * Zolldaten im Versand setzen (2026-12-02) — Zolltarifnummer und
+ * Herkunftsland am Artikel, für das Zolldokument von Drittland-Paketen.
+ */
+export async function zolldatenSetzen(
+  p: { template_id: string; hs_code: string; country_of_origin: string },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  const { istBekanntesLand } = await import('@/modules/versand/dhl-codes')
+  if (!istBekanntesLand(p.country_of_origin)) {
+    throw new Error(`Herkunftsland „${p.country_of_origin}" ist kein bekannter Ländercode — z. B. CN, DE, TW, US.`)
+  }
+  const [artikel] = await sql<{ id: string; name: string }[]>`
+    update product_templates set hs_code = ${p.hs_code}, country_of_origin = ${p.country_of_origin}
+    where id = ${p.template_id}
+    returning id, name`
+  if (!artikel) throw new Error('Artikel nicht gefunden')
+  await sql`select log_event('product_template', ${artikel.id}, 'note',
+    ${`Zolldaten im Versand gesetzt: HS ${p.hs_code}, Herkunft ${p.country_of_origin}`}, ${ctx.actor})`
+  return {
+    text: `${artikel.name}: Zolltarifnummer ${p.hs_code}, Herkunft ${p.country_of_origin} gespeichert.`,
+    recordId: artikel.id,
+  }
 }
 
 /** Gewichte aus Shopify übernehmen (2026-10-01) — nur wo keines gepflegt ist. */

@@ -20,7 +20,7 @@ import {
   unifiedTracking,
   validateShipment,
 } from './dhl'
-import { brauchtZoll } from './dhl-codes'
+import { brauchtZoll, istBekanntesLand } from './dhl-codes'
 import { type AdressPruefung, adresseEinzeilig, fehlendeAdressfelder } from './dhl-validierung'
 import { type FirmaAdresse, versandAbsender } from './absender'
 import { billingNumberForProduct } from './regeln-logik'
@@ -74,6 +74,8 @@ export interface CreateLabelResult {
   warnings: string[]
   product: string
   ruleName: string | null
+  /** DHL hat ein Zolldokument (CN23) geliefert — es muss mit ins Paket (0157). */
+  zolldokument: boolean
 }
 
 /**
@@ -85,6 +87,11 @@ async function zolldatenFuerPicking(
   salesOrderId: string | null,
   invoiceNo: string,
 ): Promise<{ customs: ZollDaten; hinweise: string[] }> {
+  // Je Variante eine Zollposition — der Wert kommt aus der Auftragszeile
+  // DIESER Variante. Bis 2026-12-02 war nach Produkt gruppiert, die
+  // Unterabfrage griff aber auf die Variante zu: Postgres lehnte jede
+  // Drittland-Sendung ab („subquery uses ungrouped column"), Adressprüfung
+  // wie Label.
   const positionen = await sql<
     {
       name: string
@@ -100,33 +107,51 @@ async function zolldatenFuerPicking(
            coalesce(
              (select sol.price_unit from sales_order_lines sol
                where sol.order_id = ${salesOrderId} and sol.variant_id = m.variant_id
+               order by sol.sequence
                limit 1),
              pt.list_price, 1)::float as value
     from stock_moves m
     join product_variants pv on pv.id = m.variant_id
     join product_templates pt on pt.id = pv.template_id
     where m.picking_id = ${pickingId} and m.state <> 'cancel'
-    group by pt.name, pt.hs_code, pt.country_of_origin, pt.weight_g`
+    group by m.variant_id, pt.name, pt.hs_code, pt.country_of_origin, pt.weight_g, pt.list_price
+    order by pt.name`
+
+  // Versandkosten, die der Kunde bezahlt hat — laut DHL Pflicht und „müssen
+  // zur Rechnung passen" (sie zählen zum Zollwert). Bis 2026-12-02 stand hier 0.
+  const [auftrag] = salesOrderId
+    ? await sql<{ versand: number | null; shop_nummer: string | null }[]>`
+        select coalesce(versand_brutto, versandkosten)::float as versand, shopify_order_name as shop_nummer
+        from sales_orders where id = ${salesOrderId}`
+    : []
+  const versand = Math.max(0, Math.round(Number(auftrag?.versand ?? 0) * 100) / 100)
+  // Rechnungsnummer im CN23: die Bestellnummer, die auch der Kunde kennt (#45270), sonst die Auftragsnummer.
+  const rechnungsnummer = auftrag?.shop_nummer || invoiceNo
 
   const ohneHsCode = positionen.filter((p) => !p.hs_code).map((p) => p.name)
   return {
     customs: {
-      invoiceNo: invoiceNo.slice(0, 35),
+      invoiceNo: rechnungsnummer.slice(0, 35),
       exportType: 'COMMERCIAL_GOODS',
-      // Versandkosten werden nicht je Auftrag geführt; 0 ist zulässig.
-      postalCharges: { currency: 'EUR', value: 0 },
+      postalCharges: { currency: 'EUR', value: versand },
       items: positionen.map((p) => ({
         itemDescription: p.name.slice(0, 50),
-        countryOfOrigin: p.country_of_origin ? toAlpha3(p.country_of_origin) : undefined,
+        // Ein unbekannter Ländercode fiele in toAlpha3 still auf DEU zurück — dann lieber weglassen (optional bei DHL).
+        countryOfOrigin: p.country_of_origin && istBekanntesLand(p.country_of_origin) ? toAlpha3(p.country_of_origin) : undefined,
         hsCode: p.hs_code ?? undefined,
         packagedQuantity: Math.max(Math.round(Number(p.qty)), 1),
         itemValue: { currency: 'EUR', value: Math.round(Number(p.value) * 100) / 100 },
         itemWeight: { uom: 'g', value: Math.max(Number(p.weight_g), 1) },
       })),
     },
-    hinweise: ohneHsCode.length
-      ? [`Zoll: HS-Code fehlt bei ${ohneHsCode.join(', ')} — am Produkt pflegen, sonst drohen Verzögerungen.`]
-      : [],
+    hinweise: [
+      ...(ohneHsCode.length
+        ? [`Zoll: HS-Code fehlt bei ${ohneHsCode.join(', ')} — am Produkt pflegen, sonst drohen Verzögerungen.`]
+        : []),
+      ...positionen
+        .filter((p) => !p.country_of_origin || !istBekanntesLand(p.country_of_origin))
+        .map((p) => `Zoll: Herkunftsland fehlt bei ${p.name} — am Produkt pflegen.`),
+    ],
   }
 }
 
@@ -415,14 +440,15 @@ export async function createLabelForPicking(
     insert into shipments (
       picking_id, sales_order_id, dhl_product, billing_number, weight_g,
       insured_value, rule_name, packaging_id,
-      shipment_number, tracking_url, label_path, label_pdf, label_format, dhl_warnings)
+      shipment_number, tracking_url, label_path, label_pdf, label_format, dhl_warnings, zoll_pdf)
     values (
       ${pickingId}, ${sendung.salesOrderId}, ${product}, ${billingNumber},
       ${weightG}, ${insuredValue}, ${ruleName}, ${vorschlag?.kartonage?.id ?? null},
       ${result.shipmentNumber}, ${result.trackingUrl}, ${labelPath},
       ${result.labelBase64 ? Buffer.from(result.labelBase64, 'base64') : null},
       ${printFormat},
-      ${warnings.length ? sql.json(warnings) : null})
+      ${warnings.length ? sql.json(warnings) : null},
+      ${result.zollBase64 ? Buffer.from(result.zollBase64, 'base64') : null})
     returning id`
 
   await sql`select log_event('stock_picking', ${pickingId}, 'note',
@@ -438,6 +464,7 @@ export async function createLabelForPicking(
     warnings,
     product,
     ruleName,
+    zolldokument: Boolean(result.zollBase64),
   }
 }
 
@@ -558,13 +585,14 @@ export async function createLabelForRepair(
   const [shipment] = await sql<{ id: string }[]>`
     insert into shipments (
       repair_order_id, dhl_product, billing_number, weight_g,
-      shipment_number, tracking_url, label_path, label_pdf, label_format, dhl_warnings)
+      shipment_number, tracking_url, label_path, label_pdf, label_format, dhl_warnings, zoll_pdf)
     values (
       ${repairId}, ${product}, ${billingNumber}, ${weightG},
       ${result.shipmentNumber}, ${result.trackingUrl}, ${labelPath},
       ${result.labelBase64 ? Buffer.from(result.labelBase64, 'base64') : null},
       ${printFormat},
-      ${warnings.length ? sql.json(warnings) : null})
+      ${warnings.length ? sql.json(warnings) : null},
+      ${result.zollBase64 ? Buffer.from(result.zollBase64, 'base64') : null})
     returning id`
 
   await sql`select log_event('repair_order', ${repairId}, 'note',
@@ -577,6 +605,7 @@ export async function createLabelForRepair(
     warnings,
     product,
     ruleName: null,
+    zolldokument: Boolean(result.zollBase64),
   }
 }
 

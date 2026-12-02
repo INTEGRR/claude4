@@ -24,6 +24,8 @@ export interface DhlAntwortItem {
   sstatus?: { title?: string; statusCode?: number; detail?: string }
   validationMessages?: DhlValidierungsMeldung[]
   label?: { b64?: string; url?: string }
+  /** Zolldokument CN23 — bei DHL Paket International ein eigenes Dokument neben dem Label (0157). */
+  customsDoc?: { b64?: string; url?: string }
 }
 
 /** Antwort von POST /orders — Fehler kommen verschachtelt (status) ODER flach (title/detail). */

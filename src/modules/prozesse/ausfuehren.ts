@@ -349,6 +349,7 @@ export const AUSFUEHRUNG = {
   'versand.massendruck': versand.massendruck,
   'versand.gelabelte_ausbuchen': versand.gelabelteAusbuchen,
   'versand.artikelgewicht_setzen': versand.artikelgewichtSetzen,
+  'versand.zolldaten_setzen': versand.zolldatenSetzen,
   'versand.gewichte_aus_shopify': versand.gewichteAusShopifyUebernehmen,
   'versand.packzettel_drucken': versand.packzettelDrucken,
   'versand.retourenlabel_erstellen': versand.retourenlabelErstellen,
