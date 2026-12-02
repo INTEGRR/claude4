@@ -9,6 +9,18 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-02 — Backlog für vorgemerkte Arbeiten
+
+Der Betreiber will Arbeiten vormerken, ohne sie gleich zu beauftragen
+(„nein, aber packs ins Backlog, damit wir es bald angehen").
+
+- **Ein Ort:** [backlog.md](backlog.md), in der Landkarte verlinkt. Ein
+  Eintrag ist kein Auftrag — angefangen wird erst nach Freigabe; Erledigtes
+  kommt ins Entscheidungslog und wird im Backlog gestrichen.
+- **Erster Eintrag:** die Artikelabfrage des Bestandsabgleichs verbraucht
+  rund drei Viertel der Datenbank-Rechenzeit (0,8 bis 4,3 s je Lauf,
+  minütlich). Heute unkritisch, beim nächsten Drop der Engpass.
+
 ## 2026-12-01 — Rechnungen rechnen vom Bruttopreis des Shops herunter
 
 Im Rechnungsprobelauf wichen 164 von 400 Bestellungen um einen Cent vom

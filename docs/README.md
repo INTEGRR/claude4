@@ -84,6 +84,9 @@ der [AGENTS.md](../AGENTS.md).
 
 ## Entscheidungsvorlagen (offen, Betreiber entscheidet)
 
+- [backlog.md](backlog.md) — **Backlog**: vorgemerkte Arbeiten, die der
+  Betreiber bald angehen will — kein Auftrag, bis er sie freigibt.
+
 - [vorlagen/auftragsaenderung.md](vorlagen/auftragsaenderung.md) — Auftrag
   nach der Bestätigung ändern: heutiger Weg (Shopify führt, KRNL zieht
   nach), Aufpreis, rechtlicher Rahmen, Optionen mit Empfehlung.
