@@ -171,6 +171,14 @@ async function dhlFetch(path: string, init: RequestInit = {}): Promise<Response>
 
 export interface DhlAddress {
   name: string
+  /** Firma (2026-12-02) — zweite Namenszeile (name2) auf dem Label. */
+  company?: string
+  /**
+   * Packstation (2026-12-02): vollständig erkannt (Stationsnummer +
+   * Postnummer, Deutschland) — dann geht der Empfänger im DHL-Format
+   * „Locker" raus statt als Hausadresse.
+   */
+  packstation?: { nummer: number; postnummer: string }
   street: string
   houseNumber: string
   addition?: string
@@ -257,6 +265,38 @@ function absenderPruefen(input: CreateShipmentInput): void {
 }
 
 /**
+ * Der Empfänger, wie DHL ihn erwartet (2026-12-02): eine vollständige
+ * Packstation als „Locker" (Name, Stationsnummer, Postnummer, PLZ, Ort —
+ * Straße und Zusatz gehören dort nicht hin), sonst die Hausadresse mit der
+ * Firma als zweiter Namenszeile.
+ */
+export function empfaengerFuerDhl(c: DhlAddress): Record<string, unknown> {
+  if (c.packstation) {
+    return ohneLeere({
+      name: c.name,
+      lockerID: c.packstation.nummer,
+      postNumber: c.packstation.postnummer,
+      postalCode: c.zip,
+      city: c.city,
+      country: c.country,
+    })
+  }
+  return ohneLeere({
+    name1: c.name,
+    // DHL: höchstens 50 Zeichen je Namenszeile.
+    name2: c.company?.trim().slice(0, 50),
+    addressStreet: c.street,
+    addressHouse: c.houseNumber,
+    additionalAddressInformation1: c.addition,
+    postalCode: c.zip,
+    city: c.city,
+    country: c.country,
+    email: c.email,
+    phone: c.phone,
+  })
+}
+
+/**
  * Der Request für POST /orders — EINE Zusammenstellung für Labeldruck und
  * Adressprüfung (validate=true): geprüft wird exakt, was gedruckt würde.
  */
@@ -281,17 +321,7 @@ function sendungsAnfrage(input: CreateShipmentInput, validate: boolean): { pfad:
           email: input.shipper.email,
           phone: input.shipper.phone,
         }),
-        consignee: ohneLeere({
-          name1: input.consignee.name,
-          addressStreet: input.consignee.street,
-          addressHouse: input.consignee.houseNumber,
-          additionalAddressInformation1: input.consignee.addition,
-          postalCode: input.consignee.zip,
-          city: input.consignee.city,
-          country: input.consignee.country,
-          email: input.consignee.email,
-          phone: input.consignee.phone,
-        }),
+        consignee: empfaengerFuerDhl(input.consignee),
         details: { weight: { uom: 'g', value: input.weightG } },
         ...(input.insuredValue
           ? { services: { additionalInsurance: { currency: 'EUR', value: input.insuredValue } } }

@@ -216,6 +216,21 @@ export const VERSAND = {
     revalidate: ['/versand', '/produkte'],
   },
 
+  'versand.adresse_freigeben': {
+    label: 'Adresse trotzdem freigeben',
+    bereich: 'versand',
+    beschreibung:
+      'Gibt einen Auftrag, dessen Lieferadresse die Eingangsprüfung beanstandet hat (Packstation ohne ' +
+      'Postnummer, DHL lehnt die Adresse ab), bewusst zum Versand frei — etwa wenn der Kunde die Adresse ' +
+      'bestätigt hat. Das Label entsteht dann mit der Adresse, wie sie ist.',
+    bindung: 'beleg',
+    modell: 'sales_order',
+    prozessfrei: true,
+    schema: z.object({}),
+    zusammenfassung: () => 'Lieferadresse trotz Beanstandung zum Versand freigeben',
+    revalidate: ['/versand', '/verkauf/:id'],
+  },
+
   'versand.gewichte_aus_shopify': {
     label: 'Gewichte aus Shopify übernehmen',
     bereich: 'versand',

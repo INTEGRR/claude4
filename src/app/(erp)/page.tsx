@@ -77,7 +77,10 @@ export default async function Dashboard({
         where p.state not in ('done','cancel')
           and coalesce(po.eta_confirmed::timestamptz, p.scheduled_date) < now())::int
         as zulauf_ueberfaellig,
-      (select count(*) from shipping_ready)::int as versandbereit,
+      -- Ohne Aufträge, deren Adresse zu klären ist (0158) — wie die Liste im Versand.
+      (select count(*) from shipping_ready r
+        where not exists (select 1 from sales_orders so where so.id = r.sales_order_id
+                            and so.adresse_mangel is not null and so.adresse_freigabe_at is null))::int as versandbereit,
       (select count(*) from orderpoint_suggestions())::int as beschaffung,
       ((select count(*) from integration_jobs where status = 'failed')
        + (select count(*) from shopify_unmatched_lines where resolved_at is null))::int as fehler,

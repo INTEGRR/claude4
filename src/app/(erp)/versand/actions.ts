@@ -36,6 +36,11 @@ export async function zolldatenSetzen(formData: FormData): Promise<ActionResult>
   return serverAktion('versand.zolldaten_setzen', { formData })
 }
 
+/** Adresse klären (0158): Auftrag trotz Beanstandung zum Versand freigeben. */
+export async function adresseFreigeben(orderId: string): Promise<ActionResult> {
+  return serverAktion('versand.adresse_freigeben', { recordId: orderId })
+}
+
 export async function gewichteAusShopify(formData: FormData): Promise<ActionResult> {
   return serverAktion('versand.gewichte_aus_shopify', { formData })
 }

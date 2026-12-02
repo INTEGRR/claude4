@@ -392,6 +392,25 @@ export async function zolldatenSetzen(
   }
 }
 
+/**
+ * Adresse trotzdem freigeben (0158): der Auftrag geht trotz Beanstandung der
+ * Eingangsprüfung in den Versand — bewusst, mit Name im Verlauf. Gilt für
+ * den Mangel, wie er jetzt steht.
+ */
+export async function adresseFreigeben(_p: Record<string, never>, ctx: AktionsKontext): Promise<AktionsErgebnis> {
+  const [so] = await sql<{ id: string; name: string; mangel: string | null }[]>`
+    update sales_orders set adresse_freigabe_at = now(), adresse_freigabe_von = ${ctx.actor}
+    where id = ${ctx.recordId!} and adresse_freigabe_at is null
+    returning id, coalesce(shopify_order_name, number) as name, adresse_mangel as mangel`
+  if (!so) throw new Error('Auftrag nicht gefunden oder bereits freigegeben.')
+  await sql`select log_event('sales_order', ${so.id}, 'note',
+    ${`Lieferadresse trotz Beanstandung zum Versand freigegeben${so.mangel ? ` (${so.mangel})` : ''}`.slice(0, 1000)}, ${ctx.actor})`
+  return {
+    text: `${so.name}: zum Versand freigegeben — das Label entsteht mit der Adresse, wie sie ist.`,
+    recordId: so.id,
+  }
+}
+
 /** Gewichte aus Shopify übernehmen (2026-10-01) — nur wo keines gepflegt ist. */
 export async function gewichteAusShopifyUebernehmen(p: { ueberschreiben: boolean }): Promise<AktionsErgebnis> {
   const r = await gewichteAusShopify(p.ueberschreiben)

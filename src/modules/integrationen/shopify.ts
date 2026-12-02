@@ -330,6 +330,8 @@ export interface ShopifyOrder {
   } | null
   shippingAddress: {
     name: string | null
+    /** Firma (0158) — fehlt in älteren Antworten und Attrappen; manche Kunden schreiben hier „Packstation 577". */
+    company?: string | null
     address1: string | null
     address2: string | null
     zip: string | null
@@ -386,7 +388,7 @@ const ORDER_FIELDS = `
   currentTotalPriceSet { shopMoney { amount } }
   totalOutstandingSet { shopMoney { amount } }
   customer { id firstName lastName defaultEmailAddress { emailAddress } }
-  shippingAddress { name address1 address2 zip city countryCodeV2 phone }
+  shippingAddress { name company address1 address2 zip city countryCodeV2 phone }
   billingAddress { name company address1 address2 zip city countryCodeV2 }
   paymentGatewayNames
   shippingLine { discountedPriceSet { shopMoney { amount } } taxLines { rate } }

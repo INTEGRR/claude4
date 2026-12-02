@@ -493,14 +493,14 @@ export async function importShopifyOrder(
       insert into sales_orders (
         number, partner_id, source, shopify_order_id, shopify_order_name,
         order_date, currency, versandkosten, versand_brutto, shopify_brutto, shopify_zahlstatus, shopify_offen, shopify_stand_at,
-        ship_name, ship_street, ship_house_number, ship_street2,
+        ship_name, ship_company, ship_street, ship_house_number, ship_street2,
         ship_zip, ship_city, ship_country_code, ship_phone, ship_email,
         rechnungsanschrift, zahlungsart)
       values (
         next_sequence('sale'), ${partnerId}, 'shopify', ${order.id}, ${order.name},
         ${order.createdAt}, ${order.totalPriceSet.shopMoney.currencyCode}, ${versandNetto(order)}, ${versandBrutto(order)}, ${shopBrutto(order)},
         ${order.displayFinancialStatus ?? null}, ${shopOffen(order)}, ${order.updatedAt ?? null},
-        ${addr?.name ?? null}, ${street}, ${houseNumber}, ${addr?.address2 ?? null},
+        ${addr?.name ?? null}, ${addr?.company?.trim() || null}, ${street}, ${houseNumber}, ${addr?.address2 ?? null},
         ${addr?.zip ?? null}, ${addr?.city ?? null}, ${addr?.countryCodeV2 ?? 'DE'},
         ${addr?.phone ?? null}, ${order.email ?? null},
         ${rechnungsanschrift(order) ? t.json(rechnungsanschrift(order) as never) : null}, ${zahlungsartText(order)})

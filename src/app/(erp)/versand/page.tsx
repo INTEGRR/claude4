@@ -12,8 +12,10 @@ import { hatLuecke, hsVorschlag, lueckenText, zollLuecken } from '@/modules/vers
 import { sammelMarken } from '@/modules/versand/kommissionieren'
 import { gelabeltNichtAusgebucht } from '@/modules/versand/gelabelt'
 import { angehalteneLieferungen } from '@/modules/versand/angehalten'
+import { adressKlaerfaelle } from '@/modules/versand/adress-eingang'
 import { versandbereitMitVorschlag } from '@/modules/versand/regeln'
 import {
+  adresseFreigeben,
   adressePruefen,
   artikelgewichtSetzen,
   cancelLabel,
@@ -80,6 +82,7 @@ export default async function VersandPage({
   // Zeit, als Ausbuchen ein Haken war, oder bewusst „nur Label".
   // Im Shop angehalten (0134): fehlen in „Versandbereit", stehen hier mit Grund.
   const angehalten = await angehalteneLieferungen()
+  const adresseKlaeren = await adressKlaerfaelle()
   const gelabelt = await gelabeltNichtAusgebucht()
   const gelabeltIds = new Set(gelabelt.map((g) => g.picking_id))
   // Artikel ohne Gewicht in versandbereiten Lieferungen (2026-10-01): aus
@@ -231,6 +234,51 @@ export default async function VersandPage({
             </div>
           </ActionForm>
         </div>
+      )}
+
+      {adresseKlaeren.length > 0 && (
+        <Card title={`Adresse klären (${adresseKlaeren.length})`} tight>
+          <p className="muted small" style={{ margin: '8px 12px' }}>
+            Die Eingangsprüfung beanstandet diese Lieferadressen — die Aufträge sind angehalten und fehlen unter
+            „Versandbereit". Bitte den Kunden kontaktieren. Hat er die Adresse bestätigt oder ist die Beanstandung
+            unkritisch, gibt „Trotzdem freigeben" den Auftrag mit der Adresse, wie sie ist, zum Versand frei.
+          </p>
+          <TableWrap>
+            <table>
+              <thead>
+                <tr>
+                  <th>Auftrag</th>
+                  <th>Empfänger</th>
+                  <th>Was fehlt</th>
+                  <th>Geprüft</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {adresseKlaeren.map((a) => (
+                  <tr key={a.id}>
+                    <td><Link href={`/verkauf/${a.id}`} className="mono">{a.name}</Link></td>
+                    <td>
+                      {a.kunde}
+                      <div className="muted small">{a.adresse}</div>
+                    </td>
+                    <td className="small">{a.mangel}</td>
+                    <td className="nowrap">{dateTime(a.seit)}</td>
+                    <td>
+                      <ActionButton
+                        className="small"
+                        action={adresseFreigeben.bind(null, a.id)}
+                        title="Gibt den Auftrag trotz Beanstandung zum Versand frei — das Label entsteht mit der Adresse, wie sie ist."
+                      >
+                        Trotzdem freigeben
+                      </ActionButton>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        </Card>
       )}
 
       {ohneGewicht.length > 0 && (

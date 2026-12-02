@@ -308,9 +308,36 @@ export function fakePruefMeldungen(empfaenger: {
   zip: string
   /** ISO alpha-3 wie im DHL-Aufruf. */
   country: string
+  /** Packstation (2026-12-02): Locker statt Hausadresse — ohne Hausnummer. */
+  packstation?: { nummer: number; postnummer: string }
 }): DhlValidierungsMeldung[] {
   if (empfaenger.country !== 'DEU') return []
   const meldungen: DhlValidierungsMeldung[] = []
+  if (empfaenger.packstation) {
+    // Wie das DHL-Schema: Postnummer 6–10 Ziffern, Station 100–999.
+    if (!/^[0-9]{6,10}$/.test(empfaenger.packstation.postnummer)) {
+      meldungen.push({
+        property: 'shipments[0].consignee.postNumber',
+        validationMessage: 'Die Postnummer ist ungültig.',
+        validationState: 'Error',
+      })
+    }
+    if (empfaenger.packstation.nummer < 100 || empfaenger.packstation.nummer > 999) {
+      meldungen.push({
+        property: 'shipments[0].consignee.lockerID',
+        validationMessage: 'Die Packstationsnummer ist ungültig.',
+        validationState: 'Error',
+      })
+    }
+    if (!/^\d{5}$/.test(empfaenger.zip.trim())) {
+      meldungen.push({
+        property: 'shipments[0].consignee.postalCode',
+        validationMessage: `PLZ „${empfaenger.zip.trim()}" ist ungültig — in Deutschland hat die PLZ fünf Ziffern.`,
+        validationState: 'Error',
+      })
+    }
+    return meldungen
+  }
   const plz = empfaenger.zip.trim()
   if (!/^\d{5}$/.test(plz)) {
     meldungen.push({

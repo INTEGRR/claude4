@@ -24,6 +24,7 @@ import { brauchtZoll, istBekanntesLand } from './dhl-codes'
 import { type AdressPruefung, adresseEinzeilig, fehlendeAdressfelder } from './dhl-validierung'
 import { type FirmaAdresse, versandAbsender } from './absender'
 import { billingNumberForProduct } from './regeln-logik'
+import { packstationErkennen, packstationVollstaendig } from './packstation'
 import { vorschlaegeFuerPickings } from './regeln'
 import { money } from '@/modules/shared/format'
 
@@ -158,6 +159,8 @@ async function zolldatenFuerPicking(
 /** Empfänger eines Labels — Adresse ohne Beleg-Bezug (Lieferung ODER Reparatur). */
 export interface LabelEmpfaenger {
   name: string
+  /** Firma (0158) — zweite Namenszeile; bei Packstation-Kunden steht hier mitunter „Packstation 577". */
+  company?: string
   street: string
   houseNumber: string
   addition?: string
@@ -193,6 +196,7 @@ async function dhlEingabe(input: SendungsDaten): Promise<{ eingabe: CreateShipme
     select value ->> 'print_format' as print_format from settings where key = 'dhl'`
   const printFormat = input.printFormat || settings?.print_format || '910-300-700'
   const e = input.empfaenger
+  const packstation = packstationVollstaendig(packstationErkennen(e), e.countryAlpha2)
   return {
     printFormat,
     eingabe: {
@@ -213,8 +217,12 @@ async function dhlEingabe(input: SendungsDaten): Promise<{ eingabe: CreateShipme
         email: company.email,
         phone: company.phone,
       },
+      // Packstation (0158): vollständig erkannt → DHL-Format „Locker";
+      // sonst die Hausadresse wie bisher, mit der Firma als zweiter Zeile.
       consignee: {
         name: e.name,
+        company: packstation ? undefined : e.company,
+        packstation: packstation ?? undefined,
         street: e.street,
         houseNumber: e.houseNumber,
         addition: e.addition,
@@ -275,6 +283,7 @@ async function sendungFuerPicking(
       sales_order_id: string | null
       sales_order_number: string | null
       ship_name: string | null
+      ship_company: string | null
       ship_street: string | null
       ship_house_number: string | null
       ship_street2: string | null
@@ -295,7 +304,7 @@ async function sendungFuerPicking(
   >`
     select p.id, p.number, p.state,
            so.id as sales_order_id, so.number as sales_order_number,
-           so.ship_name, so.ship_street, so.ship_house_number, so.ship_street2,
+           so.ship_name, so.ship_company, so.ship_street, so.ship_house_number, so.ship_street2,
            so.ship_zip, so.ship_city, so.ship_country_code, so.ship_email, so.ship_phone,
            part.name as partner_name, part.street as partner_street,
            part.house_number as partner_house, part.zip as partner_zip,
@@ -316,6 +325,7 @@ async function sendungFuerPicking(
 
   const empfaenger: LabelEmpfaenger = {
     name: picking.ship_name ?? picking.partner_name ?? '',
+    company: picking.ship_company ?? undefined,
     street: picking.ship_street ?? picking.partner_street ?? '',
     houseNumber: picking.ship_house_number ?? picking.partner_house ?? '',
     addition: picking.ship_street2 ?? undefined,
@@ -413,6 +423,10 @@ export async function createLabelForPicking(
   // kostet und ausbucht — angehaltene Bestellungen gehen nicht raus.
   const { versandHaltPruefen } = await import('@/modules/integrationen/shop-halt')
   await versandHaltPruefen(pickingId)
+  // Adresse klären (0158): ein Mangel aus der Eingangsprüfung hält das
+  // Label an, bis die Adresse stimmt oder der Auftrag freigegeben ist.
+  const { adresseSperrePruefen } = await import('./adress-eingang')
+  await adresseSperrePruefen(pickingId)
 
   const sendung = await sendungFuerPicking(pickingId, opts)
   if (sendung.state === 'done') {

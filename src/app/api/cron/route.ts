@@ -106,6 +106,12 @@ export async function GET(request: Request) {
           imPeak || !shopifyConfigured()
             ? null
             : await import('@/modules/integrationen/brutto-nachziehen').then((m) => m.bruttoNachziehen(5)).catch(() => null)
+        // Adresse klären (0158): neue Aufträge gleich nach dem Eingang prüfen
+        // (Packstation vollständig? DHL validate=true, ohne Label) — die
+        // jüngsten zuerst, drei je Lauf. Im Peak ruht sie. Nie blockierend.
+        const adressen = imPeak
+          ? null
+          : await import('@/modules/versand/adress-eingang').then((m) => m.adressenBeiEingangPruefen(3)).catch(() => null)
         // Fällige Aufgaben der Verwaltung: eine Telegram-Nachricht am Fälligkeitstag (0140).
         const aufgaben = await faelligeAufgabenMelden(
           sql,
@@ -113,7 +119,7 @@ export async function GET(request: Request) {
             (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null),
         ).catch(() => 0)
         const benachrichtigungen = await benachrichtigungenVersenden()
-        return NextResponse.json({ task, ...jobs, auflage_nummern: auflage?.vergeben ?? 0, jobs_gemeldet: gemeldet, versand_waechter: versandWaechter, brutto_nachgezogen: bruttoNachgezogen, aufgaben_gemeldet: aufgaben, benachrichtigungen })
+        return NextResponse.json({ task, ...jobs, auflage_nummern: auflage?.vergeben ?? 0, jobs_gemeldet: gemeldet, versand_waechter: versandWaechter, brutto_nachgezogen: bruttoNachgezogen, adressen_geprueft: adressen, aufgaben_gemeldet: aufgaben, benachrichtigungen })
       }
 
       case 'mail': {

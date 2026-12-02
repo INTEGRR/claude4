@@ -580,6 +580,67 @@ lassen sich wie beim Label überschreiben.
   `tests/prozesse/adresse-pruefen.test.ts`.
 - **Sandbox** in Entwicklung/Tests (`api-sandbox.dhl.com`, Test-Abrechnungsnummern); Produktions-Keys nur in Vercel-Prod-Env.
 
+## Adresse klären bei Bestelleingang (seit 2026-12-02, Migration 0158)
+
+Die Lieferadresse wird **gleich nach dem Eingang** geprüft, nicht erst am
+Packtisch — der Kunde soll nicht warten, bis beim Packen auffällt, dass
+die Postnummer fehlt, und am Packtisch muss kein Paket zur Seite
+(Entscheidungslog 2026-12-02). Modul `src/modules/versand/adress-eingang.ts`.
+
+- **Wann:** im minütlichen Cron (`task=jobs`), drei Aufträge je Lauf, die
+  jüngsten zuerst; im Peak ruht die Prüfung. Jeder Auftrag mit offener
+  Lieferung ohne Label wird **genau einmal** geprüft
+  (`sales_orders.adresse_geprueft_at`). Der Bestand vor der Einführung wird
+  so nach und nach mitgeprüft.
+- **Was:** zuerst ohne DHL — ist eine Packstation vollständig
+  (Stationsnummer, Postnummer, Deutschland)? —, dann bei DHL mit
+  `validate=true`: derselbe Request wie beim Label (wie „Adresse prüfen"),
+  ohne Label, ohne Kosten. Eine Beanstandung (Fehler oder Hinweis) steht als
+  `adresse_mangel` am Auftrag und als Fehler-Eintrag im Verlauf. Ist DHL
+  gestört oder der Zugang falsch, bleibt der Auftrag ungeprüft und der
+  nächste Lauf versucht es wieder — das ist kein Mangel des Kunden.
+- **Angehalten:** ein Auftrag mit Mangel fehlt in „Versandbereit" (und damit
+  im Massendruck) und steht oben im Versand in der Karte **„Adresse
+  klären"** mit Empfänger, Adresse und Beanstandung. Ein Label lehnt
+  `createLabelForPicking` ab („#45420: Adresse klären — …"). Der
+  Packstation-Mangel wird dabei frisch berechnet: auch ein Auftrag, den die
+  Eingangsprüfung noch nicht erreicht hat, geht nicht mit halber
+  Packstation-Adresse hinaus.
+- **Freigeben:** Registry-Aktion **`versand.adresse_freigeben`** (am
+  Auftrag, prozessfrei) — „Trotzdem freigeben" in der Karte, wenn der Kunde
+  die Adresse bestätigt hat oder die Beanstandung unkritisch ist. Das Label
+  entsteht dann mit der Adresse, wie sie ist (`adresse_freigabe_at/_von`,
+  Notiz im Verlauf).
+- **Keine Benachrichtigung** (Betreiber: „Telegram Nachricht nein, nur
+  Hinweis oben bei Versand").
+
+### Firma und Packstation im Label
+
+- **Firma:** Shopify führt die Firma der Lieferadresse in einem eigenen
+  Feld (`shippingAddress.company`); KRNL liest sie seit 0158 mit
+  (`sales_orders.ship_company`, für ältere Aufträge aus den gespeicherten
+  Webhooks nachgetragen) und druckt sie als zweite Namenszeile (`name2`,
+  höchstens 50 Zeichen). Vor- und Nachname stecken schon im Namen, das
+  Bundesland braucht DHL für Deutschland und die EU nicht.
+- **Packstation** (`src/modules/versand/packstation.ts`, rein): Kunden
+  schreiben sie unterschiedlich — „DHL Packstation 231" in der Straße,
+  „Packstation 577" im Firmenfeld mit der Standortadresse in der Straße,
+  die Postnummer im Zusatz, im Firmenfeld, hinter dem Namen oder als
+  „Postnummer: 123 313 298 7". Gesucht wird in allen Feldern; erkannt wird
+  nur, wo das Wort „Packstation" steht. Vollständig (dreistellige
+  Stationsnummer, 6–10-stellige Postnummer, Deutschland) geht der Empfänger
+  im DHL-Format **Locker** raus (`name`, `lockerID`, `postNumber`, PLZ,
+  Ort — ohne Straße; `empfaengerFuerDhl` in `dhl.ts`). Sonst ist es ein
+  Mangel; nach Freigabe geht die Adresse wie eingegeben als Hausadresse.
+  Das gilt für jeden Label-Weg über `dhlEingabe`, also auch für den
+  Rückversand einer Reparatur.
+- **Nicht umgesetzt:** Postfiliale (eigener DHL-Empfängertyp; in den
+  Bestellungen bisher kein Fall) und Packstationen im Ausland (DHL nimmt
+  dort keine direkte Adressierung an — das ist ein Mangel).
+- Tests: `tests/packstation.test.ts` (echte Schreibweisen),
+  `tests/prozesse/adresse-klaeren.test.ts` (Import → Prüfung → Sperre →
+  Freigabe → Label).
+
 ## Tracking-Sync
 
 - **Cron (stündlich):** alle Sendungen mit Status `created/manifested/transit` (älteste Prüfung zuerst, je Sendung höchstens alle zwei Stunden) über die **Parcel DE Tracking API** als Sammelabfrage holen — 20 Sendungen je Aufruf, bis 100 je Lauf —, Status + letztes Ereignis speichern; `delivered` beendet den Sync. XML-Bau, Antwort-Parser und Statusableitung liegen rein und getestet in `dhl-tracking-xml.ts`, der HTTP-Aufruf in `trackShipments()` (dhl.ts).

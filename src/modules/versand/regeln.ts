@@ -196,12 +196,26 @@ export async function versandbereitMitVorschlag(
     from shipping_ready order by scheduled_date limit 200`
 
   const vorschlaege = await vorschlaegeFuerPickings(rows.map((r) => r.picking_id))
+  // Adresse klären (0158): beanstandete, nicht freigegebene Aufträge sind
+  // angehalten — sie stehen oben in „Adresse klären", nicht hier.
+  const ids = rows.map((r) => r.picking_id)
+  const zuKlaeren = new Set(
+    ids.length === 0
+      ? []
+      : (
+          await sql<{ id: string }[]>`
+            select p.id from stock_pickings p
+            join sales_orders so on so.id = p.origin_id and p.origin_model = 'sales_order'
+            where p.id = any(${ids}) and so.adresse_mangel is not null and so.adresse_freigabe_at is null`
+        ).map((r) => r.id),
+  )
   const skuFilter = (filter.sku ?? '').trim().toLowerCase()
   const land = (filter.land ?? '').trim().toUpperCase()
 
   return rows
     .map((r) => ({ ...r, vorschlag: vorschlaege.get(r.picking_id) }))
     .filter((r) => {
+      if (zuKlaeren.has(r.picking_id)) return false
       const v = r.vorschlag
       if (filter.nurEinzelposition && (v?.positionen ?? 0) !== 1) return false
       if (skuFilter && !v?.skus.some((s) => s.toLowerCase().includes(skuFilter))) return false

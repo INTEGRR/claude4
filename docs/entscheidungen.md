@@ -9,6 +9,32 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-02 — Adresse klären bei Bestelleingang, Firma und Packstation im Label
+
+Packstation-Bestellungen kamen mit halber Adresse am Packtisch an (#45420:
+„DHL Packstation 231", keine Postnummer), oder KRNL erkannte sie gar nicht:
+bei #44440 stand „Packstation 577" im Firmenfeld — das KRNL nie gelesen
+hat. Damit fehlte auch bei acht offenen Firmenadressen die Firma auf dem
+Label. Betreiber: „Sinnvoll wäre eine Prüfung bei Bestelleingang, nicht bei
+Versand. Der Kunde wartet ohne Rückmeldung zu lang, und es nervt beim
+Versand, wenn das Paket zur Seite muss."
+
+- **Firma aus Shopify** (Migration 0158, `ship_company`) als zweite
+  Namenszeile; ältere Aufträge aus den gespeicherten Webhooks nachgetragen.
+- **Packstation in allen Feldern erkennen**, vollständig im DHL-Format
+  „Locker" adressieren.
+- **Prüfung bei Eingang** (Cron, ohne Label): Packstation vollständig? DHL
+  validate=true? Betreiber-Entscheidung: ein Mangel **hält an** (fehlt in
+  „Versandbereit", kein Label) und **DHL prüft mit**; Ausweg ist
+  „Trotzdem freigeben" (`versand.adresse_freigeben`).
+- **Keine Benachrichtigung**, nur die Karte „Adresse klären" oben im Versand
+  (Betreiber).
+- **Offen:** KRNL übernimmt die Lieferadresse nur beim ersten Import — eine
+  Korrektur in Shopify kommt heute nicht an. Nachziehen bei Bestelländerung
+  ist vorgeschlagen und wartet auf Freigabe.
+- Doku: [module/versand.md](module/versand.md) (Adresse klären bei
+  Bestelleingang).
+
 ## 2026-12-02 — Drittland-Versand: Zolldaten korrigiert, CN23 mit dem Label gedruckt
 
 Schweiz-Pakete ließen sich in KRNL weder prüfen noch labeln („subquery uses

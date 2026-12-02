@@ -71,7 +71,10 @@ async function badges() {
       (select count(*) from stock_pickings p
          join operation_types ot on ot.id = p.operation_type_id
         where ot.kind = 'receipt' and p.state not in ('done','cancel'))::int as offene_eingaenge,
-      (select count(*) from shipping_ready)::int as versandbereit,
+      -- Ohne Aufträge, deren Adresse zu klären ist (0158) — wie die Liste im Versand.
+      (select count(*) from shipping_ready r
+        where not exists (select 1 from sales_orders so where so.id = r.sales_order_id
+                            and so.adresse_mangel is not null and so.adresse_freigabe_at is null))::int as versandbereit,
       (select count(*) from kundenrechnungen
         where art = 'rechnung' and status = 'offen' and faellig_am < current_date and not probe)::int as rechnungen_ueberfaellig,
       (select count(*) from repair_orders
