@@ -12,10 +12,11 @@ import { hatLuecke, hsVorschlag, lueckenText, zollLuecken } from '@/modules/vers
 import { sammelMarken } from '@/modules/versand/kommissionieren'
 import { gelabeltNichtAusgebucht } from '@/modules/versand/gelabelt'
 import { angehalteneLieferungen } from '@/modules/versand/angehalten'
-import { adressKlaerfaelle } from '@/modules/versand/adress-eingang'
+import { adressAenderungenNachLabel, adressKlaerfaelle } from '@/modules/versand/adress-eingang'
 import { versandbereitMitVorschlag } from '@/modules/versand/regeln'
 import {
   adresseFreigeben,
+  adresseHinweisErledigt,
   adressePruefen,
   artikelgewichtSetzen,
   cancelLabel,
@@ -83,6 +84,7 @@ export default async function VersandPage({
   // Im Shop angehalten (0134): fehlen in „Versandbereit", stehen hier mit Grund.
   const angehalten = await angehalteneLieferungen()
   const adresseKlaeren = await adressKlaerfaelle()
+  const nachLabel = await adressAenderungenNachLabel()
   const gelabelt = await gelabeltNichtAusgebucht()
   const gelabeltIds = new Set(gelabelt.map((g) => g.picking_id))
   // Artikel ohne Gewicht in versandbereiten Lieferungen (2026-10-01): aus
@@ -271,6 +273,46 @@ export default async function VersandPage({
                         title="Gibt den Auftrag trotz Beanstandung zum Versand frei — das Label entsteht mit der Adresse, wie sie ist."
                       >
                         Trotzdem freigeben
+                      </ActionButton>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        </Card>
+      )}
+
+      {nachLabel.length > 0 && (
+        <Card title={`Adresse nach dem Label geändert (${nachLabel.length})`} tight>
+          <p className="muted small" style={{ margin: '8px 12px' }}>
+            Die Adresse wurde in Shopify geändert, nachdem das Label erstellt war — KRNL hat sie nicht übernommen.
+            Paket prüfen; bei Bedarf Label stornieren und neu erstellen.
+          </p>
+          <TableWrap>
+            <table>
+              <thead>
+                <tr>
+                  <th>Auftrag</th>
+                  <th>Änderung</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {nachLabel.map((a) => (
+                  <tr key={a.id}>
+                    <td>
+                      <Link href={`/verkauf/${a.id}`} className="mono">{a.name}</Link>
+                      <div className="muted small">{a.kunde}</div>
+                    </td>
+                    <td className="small">{a.aenderung}</td>
+                    <td>
+                      <ActionButton
+                        className="small"
+                        action={adresseHinweisErledigt.bind(null, a.id)}
+                        title="Hakt den Hinweis ab — Adresse und Label bleiben, wie sie sind."
+                      >
+                        Erledigt
                       </ActionButton>
                     </td>
                   </tr>

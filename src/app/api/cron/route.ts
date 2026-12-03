@@ -45,6 +45,9 @@ export const maxDuration = 60
  * `tracking`; alles andere läuft weiter.
  */
 export async function GET(request: Request) {
+  // Beginn dieses Aufrufs — die Adress-Eingangsprüfung (DHL, bis 8 s je
+  // Auftrag) läuft nur, solange noch Luft bis maxDuration ist.
+  const start = Date.now()
   const secret = process.env.CRON_SECRET
   // Auf Vercel ist der Endpunkt öffentlich erreichbar — ohne CRON_SECRET
   // bleibt er ZU, statt still offen zu stehen. Im Docker-Betrieb (hinter
@@ -106,12 +109,6 @@ export async function GET(request: Request) {
           imPeak || !shopifyConfigured()
             ? null
             : await import('@/modules/integrationen/brutto-nachziehen').then((m) => m.bruttoNachziehen(5)).catch(() => null)
-        // Adresse klären (0158): neue Aufträge gleich nach dem Eingang prüfen
-        // (Packstation vollständig? DHL validate=true, ohne Label) — die
-        // jüngsten zuerst, drei je Lauf. Im Peak ruht sie. Nie blockierend.
-        const adressen = imPeak
-          ? null
-          : await import('@/modules/versand/adress-eingang').then((m) => m.adressenBeiEingangPruefen(3)).catch(() => null)
         // Fällige Aufgaben der Verwaltung: eine Telegram-Nachricht am Fälligkeitstag (0140).
         const aufgaben = await faelligeAufgabenMelden(
           sql,
@@ -119,7 +116,25 @@ export async function GET(request: Request) {
             (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null),
         ).catch(() => 0)
         const benachrichtigungen = await benachrichtigungenVersenden()
-        return NextResponse.json({ task, ...jobs, auflage_nummern: auflage?.vergeben ?? 0, jobs_gemeldet: gemeldet, versand_waechter: versandWaechter, brutto_nachgezogen: bruttoNachgezogen, adressen_geprueft: adressen, aufgaben_gemeldet: aufgaben, benachrichtigungen })
+        // Ab hier nur noch Adressarbeit — als LETZTES (2026-12-03), damit ein
+        // langsamer DHL-Aufruf nie Outbox und Benachrichtigungen aufhält.
+        // Lieferadressen einmal nachholen (2026-12-03): offene Bestellungen
+        // und Entwürfe, deren Adresse in Shopify geändert wurde, bevor KRNL
+        // nachzog — aus den gespeicherten Webhooks, ohne Shop-Aufruf. Danach
+        // eine Abfrage.
+        const adressenNachgeholt = await import('@/modules/integrationen/adresse-nachziehen')
+          .then((m) => m.adressenAusWebhooksNachholen())
+          .catch(() => null)
+        // Adresse klären (0158): neue Aufträge gleich nach dem Eingang prüfen
+        // (Packstation vollständig? DHL validate=true, ohne Label) — die
+        // jüngsten zuerst, drei je Lauf. Im Peak ruht sie; nach 34 s dieses
+        // Aufrufs auch (maxDuration 60 s, DHL bis 8 s je Auftrag). Nie
+        // blockierend.
+        const adressen =
+          imPeak || Date.now() - start >= 34_000
+            ? null
+            : await import('@/modules/versand/adress-eingang').then((m) => m.adressenBeiEingangPruefen(3)).catch(() => null)
+        return NextResponse.json({ task, ...jobs, auflage_nummern: auflage?.vergeben ?? 0, jobs_gemeldet: gemeldet, versand_waechter: versandWaechter, brutto_nachgezogen: bruttoNachgezogen, adressen_geprueft: adressen, adressen_nachgeholt: adressenNachgeholt, aufgaben_gemeldet: aufgaben, benachrichtigungen })
       }
 
       case 'mail': {

@@ -148,23 +148,55 @@ async function accessToken(): Promise<string> {
   return cachedToken.value
 }
 
-async function dhlFetch(path: string, init: RequestInit = {}): Promise<Response> {
+/**
+ * Aufruf der DHL-API mit Bearer-Token. `timeoutS` (optional, 2026-12-03):
+ * nach so vielen Sekunden ohne Antwort abbrechen und eine DhlError mit
+ * Klartext werfen — sonst hängt ein Cron-Lauf oder der Packtisch, bis die
+ * Plattform die Funktion abschießt.
+ */
+async function dhlFetch(path: string, init: RequestInit = {}, timeoutS?: number): Promise<Response> {
   const c = dhlConfig()
   const token = await accessToken()
   // NUR der Bearer-Token, ohne dhl-api-key-Header: DHL lehnt die
   // Kombination aus beidem ab („Use EITHER Bearer Token or (Apikey and
   // Basic Auth)", 401 im Sandbox-Test 2026-08-27).
-  return fetch(`${c.base}${path}`, {
-    ...init,
-    headers: {
-      ...init.headers,
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-      // Meldungen (validationMessages) auf Deutsch — die stehen 1:1 vor dem
-      // Packer bzw. am Beleg (dhl-validierung.ts übersetzt nur noch Reste).
-      'Accept-Language': 'de-DE',
-    },
-  })
+  try {
+    return await fetch(`${c.base}${path}`, {
+      ...init,
+      ...(timeoutS ? { signal: AbortSignal.timeout(timeoutS * 1000) } : {}),
+      headers: {
+        ...init.headers,
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+        // Meldungen (validationMessages) auf Deutsch — die stehen 1:1 vor dem
+        // Packer bzw. am Beleg (dhl-validierung.ts übersetzt nur noch Reste).
+        'Accept-Language': 'de-DE',
+      },
+    })
+  } catch (err) {
+    throw zeitueberschreitung(err, timeoutS) ?? err
+  }
+}
+
+/** Abbruch durch das Zeitlimit von dhlFetch → DhlError mit Klartext, sonst null. */
+function zeitueberschreitung(err: unknown, timeoutS?: number): DhlError | null {
+  if (!timeoutS || !(err instanceof Error) || (err.name !== 'TimeoutError' && err.name !== 'AbortError')) return null
+  return new DhlError(`DHL antwortet nicht (Zeitüberschreitung nach ${timeoutS} s) — bitte erneut versuchen.`)
+}
+
+/**
+ * Antwort als JSON, null wenn keins kam — außer das Zeitlimit greift
+ * mitten im Lesen: dann DhlError, nicht „leere Antwort" (die bei validate
+ * sonst als „in Ordnung" gälte).
+ */
+async function jsonOderNull<T>(res: Response, timeoutS?: number): Promise<T | null> {
+  try {
+    return (await res.json()) as T
+  } catch (err) {
+    const z = zeitueberschreitung(err, timeoutS)
+    if (z) throw z
+    return null
+  }
 }
 
 // --- Sendungen -------------------------------------------------------------
@@ -344,13 +376,13 @@ export async function createShipment(input: CreateShipmentInput): Promise<Create
   const { pfad, body } = sendungsAnfrage(input, false)
 
   const start = Date.now()
-  const res = await dhlFetch(pfad, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+  const res = await dhlFetch(
+    pfad,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+    25,
+  )
 
-  const json = (await res.json().catch(() => null)) as DhlAntwort | null
+  const json = await jsonOderNull<DhlAntwort>(res, 25)
 
   // Fürs Protokoll ohne Label- und Zoll-PDF (Base64 wäre nur Ballast); dass
   // ein Zolldokument kam, bleibt sichtbar.
@@ -415,12 +447,12 @@ export async function validateShipment(input: CreateShipmentInput): Promise<Adre
   const { pfad, body } = sendungsAnfrage(input, true)
 
   const start = Date.now()
-  const res = await dhlFetch(pfad, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  const json = (await res.json().catch(() => null)) as DhlAntwort | null
+  const res = await dhlFetch(
+    pfad,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+    8,
+  )
+  const json = await jsonOderNull<DhlAntwort>(res, 8)
   const pruefung = pruefAntwortAuswerten(res.status, json)
   await protokoll({
     kind: 'address_validate', reference: input.reference, request: body, response: json,

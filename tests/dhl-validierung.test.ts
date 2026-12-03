@@ -13,6 +13,7 @@ import {
   feldAus,
   fehlendeAdressfelder,
   meldungLesbar,
+  ohneHarmloseHinweise,
   pruefAntwortAuswerten,
   pruefText,
   warnungenLesbar,
@@ -192,5 +193,29 @@ describe('DHL-Fake (DHL_FAKE=1)', () => {
 
   test('Ausland: der Fake prüft nur deutsche Adressen', () => {
     assert.deepEqual(fakePruefMeldungen({ houseNumber: '', zip: '1010', country: 'AUT' }), [])
+  })
+})
+
+describe('Eingangsprüfung: harmlose Hinweise', () => {
+  const VORAUS =
+    "Die Vorausverfügung wurde automatisch auf die Voreinstellung 'Rücksendung an den Absender bei Unzustellbarkeit' gesetzt"
+
+  test('Vorausverfügung allein: kein Mangel', () => {
+    assert.deepEqual(ohneHarmloseHinweise({ ok: false, fehler: [], hinweise: [VORAUS] }), { ok: true, fehler: [], hinweise: [] })
+    assert.equal(ohneHarmloseHinweise({ ok: false, fehler: [], hinweise: ['Vorausverfuegung gesetzt'] }).ok, true)
+  })
+
+  test('echter Hinweis daneben bleibt, ok bleibt false', () => {
+    const p = ohneHarmloseHinweise({ ok: false, fehler: [], hinweise: [VORAUS, 'Adresse nicht leitcodierbar'] })
+    assert.deepEqual(p, { ok: false, fehler: [], hinweise: ['Adresse nicht leitcodierbar'] })
+  })
+
+  test('Fehler werden nie gefiltert', () => {
+    const p = ohneHarmloseHinweise({ ok: false, fehler: ['PLZ ungültig'], hinweise: [VORAUS] })
+    assert.deepEqual(p, { ok: false, fehler: ['PLZ ungültig'], hinweise: [] })
+  })
+
+  test('in Ordnung bleibt in Ordnung', () => {
+    assert.deepEqual(ohneHarmloseHinweise({ ok: true, fehler: [], hinweise: [] }), { ok: true, fehler: [], hinweise: [] })
   })
 })

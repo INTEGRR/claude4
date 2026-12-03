@@ -51,6 +51,7 @@ export function PackzettelAnsicht({ zettel }: { zettel: Packzettel }) {
               <th>Lieferadresse</th>
               <td>
                 {kopf.ship_name}
+                {kopf.ship_company ? ` · ${kopf.ship_company}` : ''}
                 {' · '}
                 {kopf.ship_street} {kopf.ship_house_number}, {kopf.ship_zip} {kopf.ship_city}
                 {kopf.ship_country_code && kopf.ship_country_code !== 'DE' ? ` (${kopf.ship_country_code})` : ''}

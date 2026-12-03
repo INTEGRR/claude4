@@ -2,6 +2,7 @@ import { sql } from '@/db/client'
 import { scanVarianten } from '@/modules/shared/scan'
 import { vorschlaegeFuerPickings } from '@/modules/versand/regeln'
 import { falschGebaute, hinfaelligeDerBestellung } from '@/modules/fertigung/bestellaenderung'
+import { adressMangelOhneDhl } from '@/modules/versand/adress-eingang'
 
 /**
  * Löst einen Versand-Code (Packzettel: WH/OUT/…, auch Auftrags- oder
@@ -58,8 +59,10 @@ interface PacktischTreffer {
   shopify: string | null
   kunde: string | null
   ship_name: string | null
+  ship_company: string | null
   ship_street: string | null
   ship_house_number: string | null
+  ship_street2: string | null
   ship_zip: string | null
   ship_city: string | null
   ship_country_code: string | null
@@ -69,6 +72,8 @@ interface PacktischTreffer {
   halt_grund: string | null
   halt_notiz: string | null
   zahlung_offen: boolean | null
+  adresse_mangel: string | null
+  adresse_freigegeben: boolean | null
 }
 
 export type PacktischErgebnis =
@@ -83,8 +88,9 @@ export async function packtischBelegLaden(code: string): Promise<PacktischErgebn
            p.kommissioniert_am::text as kommissioniert_am, p.kommissioniert_von,
            so.number as auftrag, so.shopify_order_name as shopify,
            part.name as kunde,
-           so.ship_name, so.ship_street, so.ship_house_number,
+           so.ship_name, so.ship_company, so.ship_street, so.ship_house_number, so.ship_street2,
            so.ship_zip, so.ship_city, so.ship_country_code,
+           so.adresse_mangel, so.adresse_freigabe_at is not null as adresse_freigegeben,
            so.shopify_halt as halt, so.shopify_halt_grund as halt_grund, so.shopify_halt_notiz as halt_notiz,
            shop_zahlung_offen(so.shopify_zahlstatus) as zahlung_offen
     from stock_pickings p
@@ -118,6 +124,18 @@ export async function packtischBelegLaden(code: string): Promise<PacktischErgebn
     return { ok: false, status: 409, error: `${picking.shopify ?? picking.number} ist in Shopify angehalten (${
       [picking.halt_grund, picking.halt_notiz].filter(Boolean).join(': ') || 'ohne Angabe'
     }) — erst dort freigeben, dann packen` }
+  }
+
+  // Adresse klären (0158): angehalten, solange ein Mangel besteht und niemand
+  // freigegeben hat — wie beim Label wird der Packstation-Mangel frisch
+  // berechnet (auch vor der Eingangsprüfung). Sofort beim Scannen ablehnen,
+  // nicht erst beim Label nach dem Gegenscannen.
+  if (picking.auftrag && !picking.adresse_freigegeben) {
+    const mangel = adressMangelOhneDhl({ name: null, ...picking }) ?? picking.adresse_mangel
+    if (mangel) {
+      return { ok: false, status: 409, error: `${picking.shopify ?? picking.auftrag}: Adresse klären — ${mangel} ` +
+        'Erst korrigieren oder unter Versand › „Adresse klären" freigeben.' }
+    }
   }
 
   // Zahlung offen (0135): reserviert, aber nicht packen.
@@ -187,6 +205,8 @@ export async function packtischBelegLaden(code: string): Promise<PacktischErgebn
 
   const adresse = [
     picking.ship_name,
+    // Firma (0158) als eigene Zeile unter dem Namen.
+    picking.ship_company,
     [picking.ship_street, picking.ship_house_number].filter(Boolean).join(' '),
     [picking.ship_zip, picking.ship_city].filter(Boolean).join(' '),
     picking.ship_country_code,

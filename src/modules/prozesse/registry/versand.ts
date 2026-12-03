@@ -231,6 +231,21 @@ export const VERSAND = {
     revalidate: ['/versand', '/verkauf/:id'],
   },
 
+  'versand.adresse_hinweis_erledigt': {
+    label: 'Adressänderung nach dem Label erledigt',
+    bereich: 'versand',
+    beschreibung:
+      'Hakt den Hinweis ab, dass die Lieferadresse in Shopify geändert wurde, nachdem das Label schon ' +
+      'erstellt war (KRNL hat sie nicht übernommen) — etwa wenn das Paket geprüft oder das Label neu ' +
+      'erstellt ist. Ändert weder Adresse noch Label.',
+    bindung: 'beleg',
+    modell: 'sales_order',
+    prozessfrei: true,
+    schema: z.object({}),
+    zusammenfassung: () => 'Hinweis „Adresse nach dem Label geändert" abhaken',
+    revalidate: ['/versand', '/verkauf/:id'],
+  },
+
   'versand.gewichte_aus_shopify': {
     label: 'Gewichte aus Shopify übernehmen',
     bereich: 'versand',

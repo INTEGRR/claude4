@@ -17,7 +17,8 @@ alter table sales_orders
   add column if not exists adresse_mangel text,
   add column if not exists adresse_geprueft_at timestamptz,
   add column if not exists adresse_freigabe_at timestamptz,
-  add column if not exists adresse_freigabe_von text;
+  add column if not exists adresse_freigabe_von text,
+  add column if not exists adresse_nach_label text;
 
 comment on column sales_orders.ship_company is
   'Firma der Lieferadresse (0158) — aus Shopify shippingAddress.company; zweite Namenszeile auf dem DHL-Label.';
@@ -29,6 +30,8 @@ comment on column sales_orders.adresse_freigabe_at is
   'Adresse klären (0158): trotz Mangel bewusst zum Versand freigegeben (Aktion versand.adresse_freigeben).';
 comment on column sales_orders.adresse_freigabe_von is
   'Adresse klären (0158): wer freigegeben hat.';
+comment on column sales_orders.adresse_nach_label is
+  'Lieferadresse in Shopify geändert, nachdem das Label erstellt war (2026-12-03) — „alt → neu", NICHT übernommen. Steht im Versand, bis versand.adresse_hinweis_erledigt sie auf NULL setzt.';
 
 -- Die Karte „Adresse klären" im Versand liest nur Aufträge mit Mangel.
 create index if not exists sales_orders_adresse_mangel_idx

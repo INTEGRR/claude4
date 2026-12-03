@@ -17,6 +17,8 @@ export interface PackzettelKopf {
   shopify_order_name: string | null
   customer: string | null
   ship_name: string | null
+  /** Firma der Lieferadresse (0158) — eigene Zeile unter dem Namen. */
+  ship_company: string | null
   ship_street: string | null
   ship_house_number: string | null
   ship_zip: string | null
@@ -49,7 +51,8 @@ export async function packzettelDaten(ids: string[]): Promise<Packzettel[]> {
     select p.id, p.number, p.state, p.origin_label,
            so.number as sales_order_number, so.shopify_order_name,
            pa.name as customer,
-           so.ship_name, so.ship_street, so.ship_house_number,
+           so.ship_name, nullif(trim(so.ship_company), '') as ship_company,
+           so.ship_street, so.ship_house_number,
            so.ship_zip, so.ship_city, so.ship_country_code,
            nullif(trim(so.note), '') as kundennotiz
     from stock_pickings p

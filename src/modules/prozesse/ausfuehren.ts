@@ -351,6 +351,7 @@ export const AUSFUEHRUNG = {
   'versand.artikelgewicht_setzen': versand.artikelgewichtSetzen,
   'versand.zolldaten_setzen': versand.zolldatenSetzen,
   'versand.adresse_freigeben': versand.adresseFreigeben,
+  'versand.adresse_hinweis_erledigt': versand.adresseHinweisErledigt,
   'versand.gewichte_aus_shopify': versand.gewichteAusShopifyUebernehmen,
   'versand.packzettel_drucken': versand.packzettelDrucken,
   'versand.retourenlabel_erstellen': versand.retourenlabelErstellen,

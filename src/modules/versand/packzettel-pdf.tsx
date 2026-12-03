@@ -89,7 +89,8 @@ export async function packzettelPdf(pickingIds: string[]): Promise<Buffer> {
               <View style={s.zeile}>
                 <Text style={s.th}>Lieferadresse</Text>
                 <Text>
-                  {z.kopf.ship_name} · {z.kopf.ship_street} {z.kopf.ship_house_number}, {z.kopf.ship_zip}{' '}
+                  {z.kopf.ship_name}
+                  {z.kopf.ship_company ? ` · ${z.kopf.ship_company}` : ''} · {z.kopf.ship_street} {z.kopf.ship_house_number}, {z.kopf.ship_zip}{' '}
                   {z.kopf.ship_city}
                   {z.kopf.ship_country_code && z.kopf.ship_country_code !== 'DE' ? ` (${z.kopf.ship_country_code})` : ''}
                 </Text>

@@ -238,6 +238,29 @@ export function pruefAntwortAuswerten(status: number, json: DhlAntwort | null): 
 }
 
 /**
+ * Hinweise, die DHL zwar meldet, die aber KEIN Adressmangel sind — die
+ * Eingangsprüfung (adress-eingang.ts) hält dafür keinen Auftrag an. Bewusst
+ * klein und je Muster begründet; Fehler (validationState Error) werden nie
+ * herausgefiltert.
+ */
+const HARMLOSE_HINWEISE: RegExp[] = [
+  // Paket International: „Die Vorausverfügung wurde automatisch auf die
+  // Voreinstellung 'Rücksendung an den Absender bei Unzustellbarkeit'
+  // gesetzt" — eine Produkt-Voreinstellung, nichts an der Adresse.
+  /Vorausverf(ü|ue)gung/i,
+]
+
+/**
+ * Die Prüfung ohne harmlose Hinweise (HARMLOSE_HINWEISE), `ok` neu
+ * berechnet. Nur für die Eingangsprüfung — die Aktion „Adresse prüfen"
+ * zeigt weiterhin alles, was DHL meldet.
+ */
+export function ohneHarmloseHinweise(p: AdressPruefung): AdressPruefung {
+  const hinweise = p.hinweise.filter((h) => !HARMLOSE_HINWEISE.some((m) => m.test(h)))
+  return { ok: p.fehler.length === 0 && hinweise.length === 0, fehler: p.fehler, hinweise }
+}
+
+/**
  * Fehlermeldung, wenn DHL ein Label ablehnt — die Gründe stehen in den
  * validationMessages der Sendung; die Kopfzeile („0 of 1 shipment
  * successfully printed") sagt nichts und ist nur der Rückfall.

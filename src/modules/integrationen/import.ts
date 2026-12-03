@@ -2,6 +2,8 @@ import 'server-only'
 import type { TransactionSql } from 'postgres'
 import { sql, tx } from '@/db/client'
 import { splitStreet } from '@/modules/shared/address'
+import { adresseAusShop } from './adresse-vergleich'
+import { adresseNachziehen } from './adresse-nachziehen'
 import { externVersandNachziehen } from '@/modules/verkauf/extern-versand'
 import { stornoNachlauf } from '@/modules/verkauf/storno-nachlauf'
 import { ShopifyError, fetchOrder, fetchOrders, type ShopifyOrder } from './shopify'
@@ -387,6 +389,9 @@ export async function importShopifyOrder(
       // Fulfillment-Halt (0134) VOR allem, was ausbucht: ein aufgehobener
       // Halt muss weg sein, bevor ein Versand im Shop nachgezogen wird.
       const haltMeldung = await haltNachziehen(t, existing.id, halt)
+      // Lieferadresse (2026-12-03): Korrekturen im Shop nachziehen, solange
+      // es noch kein Label gibt — echte Änderungen, keine Schreibweisen.
+      const adressMeldung = await adresseNachziehen(t, existing.id, adresseAusShop(order.shippingAddress))
       // Nachzügler-Heilung für noch unbestätigte Shop-Aufträge: inzwischen
       // aufgelöste Klärzeilen als Positionen nachziehen (echter Preis aus
       // der Bestellung) und — wenn nichts mehr offen ist und bezahlt wurde —
@@ -406,7 +411,7 @@ export async function importShopifyOrder(
           salesOrderId: existing.id,
           created: false,
           unmatched: 0,
-          message: [haltMeldung && `${order.name} ${haltMeldung}`, geaendert, extern, retoure, zahlung].filter(Boolean).join(' · ') || `${order.name} war bereits importiert`,
+          message: [haltMeldung && `${order.name} ${haltMeldung}`, adressMeldung, geaendert, extern, retoure, zahlung].filter(Boolean).join(' · ') || `${order.name} war bereits importiert`,
         }
       }
 
@@ -479,8 +484,8 @@ export async function importShopifyOrder(
         message:
           nachgezogen > 0 || bestaetigt
             ? `${order.name}: ${plural(nachgezogen, 'Position', 'Positionen')} nachgezogen${bestaetigt ? ', Auftrag bestätigt' : ''}${luecke ? ` — ${luecke}` : ''}`
-            : haltMeldung
-              ? `${order.name} ${haltMeldung}`
+            : haltMeldung || adressMeldung
+              ? [haltMeldung && `${order.name} ${haltMeldung}`, adressMeldung].filter(Boolean).join(' · ')
               : `${order.name} war bereits importiert`,
       }
     }

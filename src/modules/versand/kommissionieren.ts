@@ -28,8 +28,9 @@ export interface VorratZeile {
 
 /**
  * Versandbereite Lieferungen (shipping_ready: reserviert, keine offene
- * Fertigung) — Priorität, dann ältestes geplantes Datum zuerst. Bereits
- * kommissionierte stehen hinten (sie warten am Packtisch).
+ * Fertigung; ohne angehaltene „Adresse klären"-Aufträge, 0158) —
+ * Priorität, dann ältestes geplantes Datum zuerst. Bereits kommissionierte
+ * stehen hinten (sie warten am Packtisch).
  */
 export async function sammelVorrat(): Promise<VorratZeile[]> {
   return sql<VorratZeile[]>`
@@ -50,6 +51,11 @@ export async function sammelVorrat(): Promise<VorratZeile[]> {
            p.packzettel_gedruckt_am::text as "packzettelGedrucktAm"
     from shipping_ready r
     join stock_pickings p on p.id = r.picking_id
+    -- Adresse klären (0158): angehaltene Aufträge (Mangel, nicht freigegeben)
+    -- werden nicht gesammelt — sie stehen oben im Versand.
+    where not exists (select 1 from sales_orders so
+                      where so.id = p.origin_id and p.origin_model = 'sales_order'
+                        and so.adresse_mangel is not null and so.adresse_freigabe_at is null)
     order by (p.kommissioniert_am is not null), p.priority desc,
              r.scheduled_date nulls last, r.picking_number
     limit 200`

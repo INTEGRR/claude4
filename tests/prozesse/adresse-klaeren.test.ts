@@ -17,6 +17,9 @@ import { processPendingWebhooks } from '../../src/modules/integrationen/import.t
 import { adressKlaerfaelle, adressenBeiEingangPruefen } from '../../src/modules/versand/adress-eingang.ts'
 import { versandbereitMitVorschlag } from '../../src/modules/versand/regeln.ts'
 import { empfaengerFuerDhl } from '../../src/modules/versand/dhl.ts'
+import { packtischBelegLaden } from '../../src/modules/versand/packtisch-beleg.ts'
+import { sammelVorrat } from '../../src/modules/versand/kommissionieren.ts'
+import { packzettelDaten } from '../../src/modules/versand/packzettel-daten.ts'
 
 const DATENBANK = 'erp_adresse_klaeren_check'
 const ADMIN = { name: 'adressklaer-test', role: 'admin' as const }
@@ -74,6 +77,9 @@ const letzteAnfrage = async (art: 'address_validate' | 'label_create') =>
   (await h.sql<{ request: { consignee: { name: string; company?: string; packstation?: unknown; street: string } } }[]>`
     select request from api_transactions where kind = ${`fake:${art}`} order by created_at desc limit 1`)[0].request
 const versandbereit = async () => (await versandbereitMitVorschlag()).map((r) => r.picking_id)
+const imSammelvorrat = async () => (await sammelVorrat()).map((z) => z.pickingId)
+const lieferNr = async (picking: string) =>
+  (await h.sql<{ number: string }[]>`select number from stock_pickings where id = ${picking}`)[0].number
 
 before(async () => {
   h = await harnessStart(DATENBANK)
@@ -103,6 +109,14 @@ describe('Adresse klären bei Bestelleingang', () => {
     await adressenBeiEingangPruefen(50)
     assert.deepEqual(await stand(x.auftrag), { mangel: null, geprueft: true, firma: 'Behrens Feinwerktechnik GmbH' })
     assert.ok((await versandbereit()).includes(x.picking))
+    assert.ok((await imSammelvorrat()).includes(x.picking))
+
+    // Firma als eigene Zeile unter dem Namen — am Packtisch und auf dem Packzettel.
+    const pack = await packtischBelegLaden(await lieferNr(x.picking))
+    assert.ok(pack.ok, pack.ok ? '' : pack.error)
+    assert.deepEqual(pack.doc.adresse.slice(0, 2), ['Gunnar R', 'Behrens Feinwerktechnik GmbH'])
+    const [zettel] = await packzettelDaten([x.picking])
+    assert.equal(zettel.kopf.ship_company, 'Behrens Feinwerktechnik GmbH')
 
     await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: x.picking }, ADMIN)
     const c = (await letzteAnfrage('label_create')).consignee
@@ -146,6 +160,12 @@ describe('Adresse klären bei Bestelleingang', () => {
       aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: x.picking }, ADMIN),
       /#9103: Adresse klären — Packstation 231 ohne Postnummer/,
     )
+    // … und das Scanfeld lehnt sofort ab, nicht erst beim Label.
+    const nummer = await lieferNr(x.picking)
+    const vorPruefung = await packtischBelegLaden(nummer)
+    assert.equal(vorPruefung.ok, false)
+    assert.match(vorPruefung.ok ? '' : vorPruefung.error,
+      /^#9103: Adresse klären — Packstation 231 ohne Postnummer.* Erst korrigieren oder unter Versand › „Adresse klären" freigeben\.$/)
 
     await adressenBeiEingangPruefen(50)
     const s = await stand(x.auftrag)
@@ -156,6 +176,9 @@ describe('Adresse klären bei Bestelleingang', () => {
     assert.equal(log.kind, 'error')
 
     assert.ok(!(await versandbereit()).includes(x.picking), 'fehlt in „Versandbereit"')
+    assert.ok(!(await imSammelvorrat()).includes(x.picking), 'fehlt beim Kommissionieren')
+    const nachPruefung = await packtischBelegLaden(nummer)
+    assert.equal(nachPruefung.ok ? 200 : nachPruefung.status, 409)
     const karte = await adressKlaerfaelle()
     const fall = karte.find((k) => k.id === x.auftrag)
     assert.ok(fall, 'steht in „Adresse klären"')
@@ -168,6 +191,9 @@ describe('Adresse klären bei Bestelleingang', () => {
     assert.match(f.text ?? '', /#9103: zum Versand freigegeben/)
     assert.ok(!(await adressKlaerfaelle()).some((k) => k.id === x.auftrag))
     assert.ok((await versandbereit()).includes(x.picking))
+    assert.ok((await imSammelvorrat()).includes(x.picking), 'nach Freigabe wieder kommissionierbar')
+    const freigegeben = await packtischBelegLaden(nummer)
+    assert.ok(freigegeben.ok, freigegeben.ok ? '' : freigegeben.error)
     await assert.rejects(
       aktionAusfuehrenGeprueft('versand.adresse_freigeben', { recordId: x.auftrag }, ADMIN),
       /bereits freigegeben/,
@@ -182,6 +208,10 @@ describe('Adresse klären bei Bestelleingang', () => {
     const x = await eingang(9104, { name: 'Pia Z', address1: 'Hauptstraße 3', zip: '1011', city: 'Berlin' })
     await adressenBeiEingangPruefen(50)
     assert.match((await stand(x.auftrag)).mangel ?? '', /DHL beanstandet die Adresse: .*PLZ/)
+    // Der gespeicherte DHL-Mangel hält auch Scanfeld und Kommissionieren an.
+    const pack = await packtischBelegLaden(await lieferNr(x.picking))
+    assert.match(pack.ok ? '' : pack.error, /^#9104: Adresse klären — DHL beanstandet/)
+    assert.ok(!(await imSammelvorrat()).includes(x.picking))
     await assert.rejects(
       aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: x.picking }, ADMIN),
       /#9104: Adresse klären — DHL beanstandet/,

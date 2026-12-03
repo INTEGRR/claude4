@@ -411,6 +411,23 @@ export async function adresseFreigeben(_p: Record<string, never>, ctx: AktionsKo
   }
 }
 
+/**
+ * Adressänderung nach dem Label erledigt (2026-12-03): der Hinweis aus dem
+ * Adressnachzug verschwindet aus dem Versand — mit Name im Verlauf. Adresse
+ * und Label bleiben, wie sie sind.
+ */
+export async function adresseHinweisErledigt(_p: Record<string, never>, ctx: AktionsKontext): Promise<AktionsErgebnis> {
+  const [so] = await sql<{ id: string; name: string; aenderung: string }[]>`
+    update sales_orders so set adresse_nach_label = null
+    from (select id, adresse_nach_label from sales_orders where id = ${ctx.recordId!} for update) alt
+    where so.id = alt.id and alt.adresse_nach_label is not null
+    returning so.id, coalesce(so.shopify_order_name, so.number) as name, alt.adresse_nach_label as aenderung`
+  if (!so) throw new Error('Auftrag nicht gefunden oder Hinweis bereits erledigt.')
+  await sql`select log_event('sales_order', ${so.id}, 'note',
+    ${`Hinweis „Adresse nach dem Label geändert" erledigt: ${so.aenderung}`.slice(0, 1000)}, ${ctx.actor})`
+  return { text: `${so.name}: Hinweis zur Adressänderung erledigt.`, recordId: so.id }
+}
+
 /** Gewichte aus Shopify übernehmen (2026-10-01) — nur wo keines gepflegt ist. */
 export async function gewichteAusShopifyUebernehmen(p: { ueberschreiben: boolean }): Promise<AktionsErgebnis> {
   const r = await gewichteAusShopify(p.ueberschreiben)

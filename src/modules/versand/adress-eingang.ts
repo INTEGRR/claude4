@@ -1,7 +1,7 @@
 import 'server-only'
 import { sql } from '@/db/client'
 import { DhlError, dhlConfigured } from './dhl'
-import { pruefText } from './dhl-validierung'
+import { ohneHarmloseHinweise, pruefText } from './dhl-validierung'
 import { packstationErkennen, packstationMangel } from './packstation'
 
 /**
@@ -97,7 +97,10 @@ export async function adressenBeiEingangPruefen(
     if (!mangel && dhlConfigured()) {
       try {
         const r = await adresseFuerPickingPruefen(k.picking_id)
-        if (!r.pruefung.ok) mangel = pruefText(r.pruefung, r.adresse)
+        // Harmlose DHL-Hinweise (Vorausverfügung bei Paket International …)
+        // sind kein Adressmangel und halten nicht an.
+        const pruefung = ohneHarmloseHinweise(r.pruefung)
+        if (!pruefung.ok) mangel = pruefText(pruefung, r.adresse)
       } catch (err) {
         // DHL gestört, Zugang oder Absender falsch: kein Mangel des Kunden —
         // nicht abhaken, der nächste Lauf prüft wieder.
@@ -129,6 +132,30 @@ export interface AdressKlaerfall {
   adresse: string
   mangel: string
   seit: Date
+}
+
+export interface AdresseNachLabelFall {
+  id: string
+  name: string
+  kunde: string
+  aenderung: string
+}
+
+/**
+ * Die Karte „Adresse nach dem Label geändert" im Versand (2026-12-03): die
+ * Adresse wurde in Shopify geändert, als das Label schon bestand — KRNL hat
+ * sie nicht übernommen. Steht, bis jemand „Erledigt" drückt
+ * (versand.adresse_hinweis_erledigt).
+ */
+export async function adressAenderungenNachLabel(): Promise<AdresseNachLabelFall[]> {
+  return sql<AdresseNachLabelFall[]>`
+    select so.id, coalesce(so.shopify_order_name, so.number) as name,
+           coalesce(so.ship_name, pa.name, '') as kunde,
+           so.adresse_nach_label as aenderung
+    from sales_orders so
+    left join partners pa on pa.id = so.partner_id
+    where so.adresse_nach_label is not null
+    order by so.order_date`
 }
 
 /** Die Karte „Adresse klären" oben im Versand: offene Aufträge mit Mangel, nicht freigegeben. */

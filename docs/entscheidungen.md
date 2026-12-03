@@ -9,6 +9,49 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-03 — Lieferadresse aus Shopify nachziehen, Adresse klären gehärtet
+
+Befund: KRNL übernahm die Lieferadresse nur beim ersten Import — sie war
+„eingefroren beim Import". Eine Korrektur in Shopify kam nie an; drei
+offene Bestellungen wären an die alte Adresse gegangen (offener Punkt aus
+dem Eintrag vom 2026-12-02).
+
+Betreiber-Entscheidung: „Adresse bei jeder Bestelländerung aus Shopify
+nachziehen, solange für die Lieferung noch kein Label existiert … Eine
+reine Schreibweisen-Abweichung zählt nicht als Änderung" — „mit Webhook",
+und den Bestand einmal nachholen.
+
+- **Nachzug** (`adresse-nachziehen.ts`, Vergleich rein in
+  `adresse-vergleich.ts`): bei jeder Bestelländerung, nur ohne Label, nur
+  echte Änderungen; Verlauf alt → neu; Mangel, Prüfung und Freigabe werden
+  zurückgesetzt (Neuprüfung). Einmaliges Nachholen aus den gespeicherten
+  Webhooks, ohne Shop-Aufruf.
+
+Härtungen:
+
+1. Harmlose DHL-Hinweise (Vorausverfügung bei Paket International) halten
+   in der Eingangsprüfung nicht an; „Adresse prüfen" bleibt unverändert.
+2. Angehaltene Aufträge fehlen auch beim Kommissionieren; das Scanfeld
+   lehnt sie sofort ab (mit frisch berechnetem Packstation-Mangel).
+3. Zeitlimits für DHL (Prüfung 8 s, Label 25 s); Eingangsprüfung und
+   Nachholen laufen im Cron als Letztes, die Prüfung nur bis 34 s nach
+   Beginn des Aufrufs.
+4. Eine Shop-Adresse mit Lücken (Name, Straße, PLZ, Ort) überschreibt nie —
+   nur ein Vermerk.
+5. Änderung nach dem Label: nicht übernommen, einmal im Verlauf und in
+   `sales_orders.adresse_nach_label` (0158 erweitert); Karte „Adresse nach
+   dem Label geändert" im Versand mit „Erledigt"
+   (`versand.adresse_hinweis_erledigt`). Keine Benachrichtigung.
+6. Firma auch auf Packzettel und Packtisch-Anzeige.
+7. Kein Fehlalarm bei alten, versendeten Bestellungen: eine nie importierte
+   Firma als einziger Unterschied ist dort keine Änderung.
+8. Das Nachholen nimmt unbestätigte Shop-Aufträge (Entwürfe) mit.
+9. Übernehmbar ist alles Unbestätigte (`state = 'sale'` statt
+   `state <> 'draft'`).
+
+- Doku: [module/versand.md](module/versand.md) (Adresse klären bei
+  Bestelleingang, Lieferadresse aus Shopify nachziehen).
+
 ## 2026-12-02 — Adresse klären bei Bestelleingang, Firma und Packstation im Label
 
 Packstation-Bestellungen kamen mit halber Adresse am Packtisch an (#45420:

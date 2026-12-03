@@ -588,7 +588,10 @@ die Postnummer fehlt, und am Packtisch muss kein Paket zur Seite
 (Entscheidungslog 2026-12-02). Modul `src/modules/versand/adress-eingang.ts`.
 
 - **Wann:** im minütlichen Cron (`task=jobs`), drei Aufträge je Lauf, die
-  jüngsten zuerst; im Peak ruht die Prüfung. Jeder Auftrag mit offener
+  jüngsten zuerst; im Peak ruht die Prüfung. Seit 2026-12-03 läuft sie als
+  **Letztes** im Lauf (nach Outbox und Benachrichtigungen) und nur, wenn
+  seit Beginn des Aufrufs weniger als 34 s vergangen sind — ein langsamer
+  DHL-Aufruf hält nichts anderes auf. Jeder Auftrag mit offener
   Lieferung ohne Label wird **genau einmal** geprüft
   (`sales_orders.adresse_geprueft_at`). Der Bestand vor der Einführung wird
   so nach und nach mitgeprüft.
@@ -599,13 +602,31 @@ die Postnummer fehlt, und am Packtisch muss kein Paket zur Seite
   `adresse_mangel` am Auftrag und als Fehler-Eintrag im Verlauf. Ist DHL
   gestört oder der Zugang falsch, bleibt der Auftrag ungeprüft und der
   nächste Lauf versucht es wieder — das ist kein Mangel des Kunden.
+- **Harmlose DHL-Hinweise halten nicht an** (2026-12-03): DHL meldet bei
+  Paket International „Die Vorausverfügung wurde automatisch auf die
+  Voreinstellung ‚Rücksendung an den Absender bei Unzustellbarkeit'
+  gesetzt" — eine Produkt-Voreinstellung, kein Adressmangel.
+  `ohneHarmloseHinweise` (`dhl-validierung.ts`, kleine kommentierte
+  Musterliste) filtert solche Hinweise vor der Mangel-Entscheidung heraus;
+  Fehler werden nie gefiltert. Die Aktion „Adresse prüfen" zeigt weiterhin
+  alles.
+- **Zeitlimits** (2026-12-03): `dhlFetch` bricht `validateShipment` nach
+  8 s und `createShipment` nach 25 s ab („DHL antwortet nicht
+  (Zeitüberschreitung nach N s) — bitte erneut versuchen.", eine
+  `DhlError`). Für die Eingangsprüfung heißt das wie jede DHL-Störung: Lauf
+  abbrechen, Auftrag nicht abhaken.
 - **Angehalten:** ein Auftrag mit Mangel fehlt in „Versandbereit" (und damit
   im Massendruck) und steht oben im Versand in der Karte **„Adresse
   klären"** mit Empfänger, Adresse und Beanstandung. Ein Label lehnt
   `createLabelForPicking` ab („#45420: Adresse klären — …"). Der
   Packstation-Mangel wird dabei frisch berechnet: auch ein Auftrag, den die
   Eingangsprüfung noch nicht erreicht hat, geht nicht mit halber
-  Packstation-Adresse hinaus.
+  Packstation-Adresse hinaus. Seit 2026-12-03 auch **beim Kommissionieren**
+  (`sammelVorrat` lässt angehaltene Aufträge aus) und **im Scanfeld**:
+  `packtischBelegLaden` lehnt sofort ab („#45420: Adresse klären — … Erst
+  korrigieren oder unter Versand › „Adresse klären" freigeben."), auch hier
+  mit frisch berechnetem Packstation-Mangel. „Angehalten" heißt überall:
+  `adresse_mangel is not null and adresse_freigabe_at is null`.
 - **Freigeben:** Registry-Aktion **`versand.adresse_freigeben`** (am
   Auftrag, prozessfrei) — „Trotzdem freigeben" in der Karte, wenn der Kunde
   die Adresse bestätigt hat oder die Beanstandung unkritisch ist. Das Label
@@ -621,7 +642,10 @@ die Postnummer fehlt, und am Packtisch muss kein Paket zur Seite
   (`sales_orders.ship_company`, für ältere Aufträge aus den gespeicherten
   Webhooks nachgetragen) und druckt sie als zweite Namenszeile (`name2`,
   höchstens 50 Zeichen). Vor- und Nachname stecken schon im Namen, das
-  Bundesland braucht DHL für Deutschland und die EU nicht.
+  Bundesland braucht DHL für Deutschland und die EU nicht. Seit 2026-12-03
+  steht die Firma auch auf dem **Packzettel** (`packzettel-daten.ts`, HTML
+  und PDF) und in der **Packtisch-Anzeige** (`packtisch-beleg.ts`) direkt
+  hinter bzw. unter dem Namen.
 - **Packstation** (`src/modules/versand/packstation.ts`, rein): Kunden
   schreiben sie unterschiedlich — „DHL Packstation 231" in der Straße,
   „Packstation 577" im Firmenfeld mit der Standortadresse in der Straße,
@@ -639,7 +663,53 @@ die Postnummer fehlt, und am Packtisch muss kein Paket zur Seite
   dort keine direkte Adressierung an — das ist ein Mangel).
 - Tests: `tests/packstation.test.ts` (echte Schreibweisen),
   `tests/prozesse/adresse-klaeren.test.ts` (Import → Prüfung → Sperre →
-  Freigabe → Label).
+  Kommissionieren/Scanfeld → Freigabe → Label).
+
+### Lieferadresse aus Shopify nachziehen (seit 2026-12-03)
+
+Bis dahin galt die Lieferadresse als „eingefroren beim Import" — eine
+Korrektur in Shopify kam nie an (Entscheidungslog 2026-12-03). Jetzt zieht
+jede Bestelländerung (Webhook `orders/updated`, auch der Abgleich) sie nach:
+`adresseNachziehen` in `src/modules/integrationen/adresse-nachziehen.ts`,
+eingehängt in `importShopifyOrder` (bestehender Auftrag); der Vergleich
+liegt rein in `adresse-vergleich.ts`.
+
+- **Nur ohne Label:** übernommen wird, solange für die Lieferung noch kein
+  Label existiert — bei einem unbestätigten Auftrag (Entwurf, Angebot)
+  immer. Hat eine offene Lieferung schon ein Label (oder ist ein bestätigter
+  Auftrag schon versendet), bleibt die Adresse, wie sie ist.
+- **Nur echte Änderungen:** verglichen werden Name, Firma, Straße mit
+  Hausnummer (zusammen), Zusatz, PLZ, Ort und Land — ohne Leerraum, Kommas
+  und Punkte, klein, ß = ss. „Ringstraße, 26" = „Ringstraße 26", „6 A" =
+  „6A", „5 Stirnerstr." = „Stirnerstr. 5". Die Telefonnummer allein ist
+  keine Adressänderung.
+- **Nie mit Lücken:** fehlt in der Shop-Adresse Name, Straße, PLZ oder Ort,
+  wird nichts übernommen — nur ein einmaliger Vermerk im Verlauf.
+- **Verlauf alt → neu:** jede übernommene Änderung steht als Notiz am
+  Auftrag („Lieferadresse in Shopify geändert — übernommen: alt → neu").
+- **Neuprüfung:** `adresse_mangel`, `adresse_geprueft_at` und die Freigabe
+  werden zurückgesetzt — die Eingangsprüfung nimmt den Auftrag wieder dran;
+  eine Freigabe galt der alten Adresse.
+- **Nach dem Label:** nicht übernommen, einmal als Fehler im Verlauf und —
+  beim ersten Auftreten — in `sales_orders.adresse_nach_label` („alt →
+  neu"). Der Versand zeigt solche Aufträge unter „Adresse klären" in der
+  Karte **„Adresse nach dem Label geändert"**, bis jemand „Erledigt" drückt
+  (Registry-Aktion **`versand.adresse_hinweis_erledigt`**, am Auftrag,
+  prozessfrei; Notiz im Verlauf). Ein erneuter Webhook mit derselben
+  Änderung holt den Hinweis nicht zurück. Keine Benachrichtigung.
+- **Kein Fehlalarm bei alten Bestellungen:** hat KRNL nie eine Firma
+  importiert (vor 0158) und ist die Firma der einzige Unterschied, gilt das
+  bei einer versendeten bzw. gelabelten Bestellung nicht als Änderung. Bei
+  einer offenen Lieferung ohne Label wird die neue Firma übernommen.
+- **Einmal nachholen:** `adressenAusWebhooksNachholen` (Cron `jobs`, als
+  Letztes) liest für offene Aufträge und unbestätigte Shop-Aufträge die
+  Adresse aus dem jüngsten gespeicherten Webhook (`shipping_address`) — ohne
+  Shop-Aufruf — und merkt sich in `settings` (`adresse_nachholen_0158`), dass
+  es durch ist.
+- Tests: `tests/adresse-vergleich.test.ts` (Schreibweisen aus echten
+  Bestellungen), `tests/prozesse/adresse-nachziehen.test.ts` (Import mit
+  Shopify-Fake: übernommen, Schreibweise, nach dem Label, Lücke, alte
+  Bestellung, Nachholen).
 
 ## Tracking-Sync
 
