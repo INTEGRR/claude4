@@ -227,7 +227,13 @@ export function pruefAntwortAuswerten(status: number, json: DhlAntwort | null): 
   }
 
   // Abgelehnt ohne verwertbare Einzelmeldung (z. B. Schemafehler der API-Schicht).
-  if (status >= 400 && fehler.length === 0) {
+  // Bei validate=true antwortet DHL auch dann mit 400 („0 von 1 Sendung
+  // validiert"), wenn es NUR Hinweise gibt („weicher Validierungsfehler",
+  // z. B. die Vorausverfügung bei Paket International) — das Label ginge
+  // durch. Die Kopfzeile ist deshalb nur dann ein Fehler, wenn DHL gar
+  // keine Einzelmeldung liefert (2026-12-03: alle Österreich-Aufträge
+  // standen so zu Unrecht in „Adresse klären").
+  if (status >= 400 && fehler.length === 0 && hinweise.length === 0) {
     const kopf = json?.status?.detail ?? json?.detail ?? json?.status?.title ?? json?.title
     fehler.push(kopf ? meldungLesbar({ validationMessage: kopf }) : 'DHL lehnt die Sendung ohne Begründung ab')
   }
@@ -248,6 +254,10 @@ const HARMLOSE_HINWEISE: RegExp[] = [
   // Voreinstellung 'Rücksendung an den Absender bei Unzustellbarkeit'
   // gesetzt" — eine Produkt-Voreinstellung, nichts an der Adresse.
   /Vorausverf(ü|ue)gung/i,
+  // Drittland: „Das Sendungsgewicht entspricht dem Gesamtnettogewicht der
+  // Warenpositionen …" — ein Hinweis zum Gewicht (Verpackung fehlt in der
+  // Summe), nichts an der Adresse; das Label geht durch.
+  /Sendungsgewicht entspricht dem Gesamtnettogewicht/i,
 ]
 
 /**

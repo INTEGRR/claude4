@@ -126,13 +126,13 @@ für alle Carrier; Entscheidungslog 2026-10-15), Tabelle
   -18019909) und sammelt erst. Die Zeile steht dann auf **„Angemeldet ·
   17TRACK sammelt noch"** und nennt die nächste Abfrage: der Job
   `track17_nachfassen` fragt nach 5, 15 und 45 Minuten nach; danach nimmt
-  der stündliche Abruf frische Sendungen (noch ohne Stand) **jede Stunde**
-  mit, nicht erst nach sechs. „Noch nicht im Tracking" heißt dagegen: der
+  der stündliche Abruf jede aktive Sendung **jede Stunde** mit (seit
+  2026-12-03 alle, nicht nur frische ohne Stand). „Noch nicht im Tracking" heißt dagegen: der
   Carrier selbst kennt die Nummer noch nicht (oft erst nach der Abholung).
 - **Stand:** Statuswechsel schiebt 17TRACK per Webhook
   (`/api/webhooks/17track`, Signatur SHA-256 „Rohtext/Key"), stündlich
-  fragt der Cron `tracking` nach (je Sendung höchstens alle sechs Stunden,
-  Stapel 40). Status: Angemeldet, Noch nicht im Tracking, Angekündigt,
+  fragt der Cron `tracking` nach (seit 2026-12-03 jede aktive Sendung
+  stündlich, Stapel 40; vorher je Sendung höchstens alle sechs Stunden). Status: Angemeldet, Noch nicht im Tracking, Angekündigt,
   Unterwegs (Unterstatus „in der Zollabfertigung" u. a.), Abholbereit, In
   Zustellung, Zustellung fehlgeschlagen, Zugestellt, Problem, Abgelaufen.
   Zugestellt/abgelaufen beendet die Verfolgung. Jede Änderung ist ein

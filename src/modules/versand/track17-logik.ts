@@ -259,10 +259,14 @@ export function registrierungWiederholen(code: number | null | undefined): boole
   return code === -18019907 || code === -18019908
 }
 
-/** Abfragerhythmus des Cron: aktive Sendungen, je höchstens alle sechs Stunden (Webhook liefert dazwischen). */
-export const ABRUF_ABSTAND_STUNDEN = 6
-/** Frische Sendungen (noch ohne Stand) fragt der stündliche Cron jedes Mal — nicht erst nach sechs Stunden. */
-export const ABRUF_ABSTAND_FRISCH_MINUTEN = 50
+/**
+ * Abfragerhythmus des Cron (Entscheidungslog 2026-12-03): jede aktive,
+ * angemeldete Sendung stündlich — das Abfragen (gettrackinfo) kostet kein
+ * Kontingent, nur das Anmelden. Unter 60 Minuten, damit der stündliche Cron
+ * sie trotz Laufzeit-Schwankung wirklich jede Stunde trifft. Vorher je
+ * Sendung höchstens alle sechs Stunden (nur frische ohne Stand stündlich).
+ */
+export const ABRUF_ABSTAND_MINUTEN = 50
 /**
  * Nachfassen nach der Anmeldung: 17TRACK liefert direkt nach `register`
  * meist „No tracking information at this time" (-18019909) und sammelt

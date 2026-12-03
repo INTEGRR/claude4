@@ -18,7 +18,7 @@ export default async function RegistrierungenPage() {
   const zeilen = await sql<Registrierung[]>`
     select id, firma, ansprechpartner, email, telefon, nutzer, heutiges_system,
            ablauf, status, notiz, bearbeitet_durch,
-           to_char(created_at, 'DD.MM.YYYY HH24:MI') as eingang
+           to_char(created_at at time zone 'Europe/Berlin', 'DD.MM.YYYY HH24:MI') as eingang
     from registrierungen
     order by (status = 'offen') desc, created_at desc
     limit 200`

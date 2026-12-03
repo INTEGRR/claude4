@@ -114,6 +114,33 @@ export function fulfillmentZuordnen(geliefert: Geliefert[], offene: ShopAuftrag[
   }
 }
 
+/**
+ * Erste Meldung, der Shop hat offene Fulfillment-Aufträge — und trotzdem
+ * wurde nichts gemeldet und nichts als „nicht zuzuordnen" beanstandet. Ist
+ * das in Ordnung (Entscheidungslog 2026-12-03)?
+ *
+ * Nur dann, wenn die Lieferung ausschließlich reine KRNL-Artikel enthält:
+ * ohne Shop-Verknüpfung und zu keiner Position der Bestellung passend (eine
+ * Beigabe, die der Shop gar nicht kennt). Sonst ist es die Fehlerklasse vom
+ * 2026-12-01 — das Paket ist raus, der Shop erfährt nichts:
+ * - die Lieferung enthält keinen gebuchten Artikel (nichts zuzuordnen,
+ *   obwohl im Shop Positionen offen sind);
+ * - ein gelieferter Artikel ist im Shop bekannt (verknüpft oder zu einer
+ *   Position passend), seine Position aber ohne offene Menge.
+ *
+ * Gibt den Befund für die Meldung zurück, oder `null`, wenn „nichts
+ * gemeldet" richtig ist. `alle` sind sämtliche Fulfillment-Aufträge der
+ * Bestellung, auch die schon erfüllten.
+ */
+export function nichtsGemeldetBefund(geliefert: Geliefert[], alle: ShopAuftrag[]): string | null {
+  const imLieferumfang = geliefert.filter((g) => g.menge > 0)
+  if (imLieferumfang.length === 0) return 'die Lieferung enthält keinen gebuchten Artikel'
+  const positionen = alle.flatMap((a) => a.positionen)
+  const imShop = imLieferumfang.filter((g) => g.shopVarianten.length > 0 || positionen.some((p) => passtIrgendwie(g, p)))
+  if (imShop.length === 0) return null
+  return `im Shop ohne offene Menge: ${imShop.map((g) => `${Math.floor(g.menge)} × ${g.sku ?? g.name}`).join(', ')}`
+}
+
 /** Eine im Shop bereits gemeldete Menge (Position eines bestehenden Fulfillments dieser Sendung). */
 export interface Gemeldet {
   sku: string | null

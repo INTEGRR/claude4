@@ -4,7 +4,7 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { hatLuecke, hsNormalisieren, hsVorschlag, lueckenText, zollLuecken } from '../src/modules/versand/zoll-vorschlag.ts'
+import { hatLuecke, hsFuerDhl, hsNormalisieren, hsVorschlag, lueckenText, zollLuecken } from '../src/modules/versand/zoll-vorschlag.ts'
 import { bekannteLaender, brauchtZoll, istBekanntesLand, toAlpha3 } from '../src/modules/versand/dhl-codes.ts'
 
 test('Vorschläge nach dem Sortiment: Tastatur, Teile, Schalter — Teile gehen vor der Tastatur', () => {
@@ -48,4 +48,13 @@ test('Ländercodes: bekannt heißt übersetzbar — ein unbekannter fiele in toA
   assert.equal(brauchtZoll('CH'), true)
   assert.equal(brauchtZoll('AT'), false)
   assert.equal(brauchtZoll('DE'), false)
+})
+
+test('hsFuerDhl: nur Ziffern, 6/8/10 Stellen — sonst lieber keine Nummer', () => {
+  assert.equal(hsFuerDhl('8471.60'), '847160', 'so stand es am Produkt — DHL lehnte den Punkt ab (2026-12-03)')
+  assert.equal(hsFuerDhl(' 8473 30 80 '), '84733080')
+  assert.equal(hsFuerDhl('8471-60-00-00'), '8471600000')
+  assert.equal(hsFuerDhl('8471601'), null, '7 Stellen nimmt DHL nicht')
+  assert.equal(hsFuerDhl(''), null)
+  assert.equal(hsFuerDhl(null), null)
 })

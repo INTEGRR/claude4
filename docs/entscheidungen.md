@@ -9,6 +9,74 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-03 — Eingangsprüfung nach dem ersten Lauf berichtigt (Österreich, Zolltarifnummer)
+
+Der erste Lauf der Eingangsprüfung auf Prod hielt fünf Österreich-Aufträge
+zu Unrecht an: DHL antwortet bei validate=true auch auf reine Hinweise mit
+400 („0 von 1 Sendung validiert"), KRNL las die Kopfzeile als Fehler. Der
+DHL-Nachbau der Tests verhielt sich hier anders als das echte DHL. Zugleich
+ein echter Fund: vier Schweiz-Aufträge scheiterten an der Zolltarifnummer
+„8471.60" — DHL nimmt nur Ziffern, das Label wäre am Packtisch genauso
+gescheitert. Betreiber: „Es müssen morgen alle Pakete korrekt in alle
+Länder gehen."
+
+- **Kopfzeile ist nur ohne Einzelmeldung ein Fehler** (`pruefAntwortAuswerten`).
+- **Zolltarifnummer nur als Ziffern, 6/8/10 Stellen** (`hsFuerDhl`); passt sie
+  auch bereinigt nicht, geht die Sendung ohne Nummer raus (bei DHL optional)
+  und der Hinweis steht an der Sendung — lieber ein Label als keins.
+- **Gewichtshinweis** („Sendungsgewicht entspricht dem Gesamtnettogewicht")
+  hält nicht an.
+- **Migration 0159** setzt die betroffenen Aufträge auf ungeprüft zurück.
+- Tests mit den echten DHL-Antworten dieses Tages (`tests/dhl-validierung.test.ts`).
+- Doku: [module/versand.md](module/versand.md).
+
+## 2026-12-03 — Versand laut statt still, Uhrzeiten in deutscher Zeit, Zulauf stündlich
+
+Vier Härtungen nach der Fehlerklasse vom 2026-12-01 (Sendungen gingen
+hinaus, der Shop erfuhr nichts) und zwei Befunden aus dem Betrieb.
+
+- **Versandmeldung: „nichts gemeldet" ist kein Erfolg**
+  (`integrationen/jobs.ts`, `nichtsGemeldetBefund` in
+  `fulfillment-zuordnung.ts`). Hat der Shop offene Fulfillment-Aufträge,
+  die erste Meldung meldet aber nichts, endete der Job bisher „erledigt"
+  mit „Keine passenden Positionen zum Fulfillment gefunden". Jetzt reiht er
+  eine Benachrichtigung ein (`versand-nichts-gemeldet:<Sendung>`) und
+  scheitert — Wiederholung, im Monitor. Ausnahme: die Lieferung enthält
+  nur reine KRNL-Artikel (ohne Shop-Verknüpfung, zu keiner Position der
+  Bestellung passend) — dann ist „Nichts zu melden" richtig. Entschieden
+  nach den vorhandenen Daten: Fehler, wenn die Lieferung keinen gebuchten
+  Artikel enthält oder ein gelieferter Artikel im Shop bekannt ist
+  (verknüpft oder zu einer Position passend), seine Position aber keine
+  offene Menge mehr hat — dann meldete sich der Versand-Wächter ohnehin.
+  „Im Shop ist schon alles erfüllt" bleibt ein Erfolg.
+- **Versand-Wächter: nichts fällt still heraus**
+  (`versand-waechter.ts`, Text in `versand-waechter-logik.ts`). Antwortete
+  der Shop in den drei Tagen des Fensters nie auswertbar, fiel die Sendung
+  ungeprüft heraus. Jetzt wird sie danach einmal gemeldet
+  (`versand-ungeprueft:<Sendung>`: „konnte 3 Tage lang nicht im Shop
+  gegengeprüft werden — bitte in Shopify nachsehen") und abgehakt —
+  höchstens 14 Tage alt und nur für Sendungen ab 2026-12-01 (Einführung
+  des Wächters), damit Altbestand nicht plötzlich gemeldet wird. Nur im
+  Modus „schreiben".
+- **Uhrzeiten in Europe/Berlin** (`shared/format.ts` und die
+  Anzeigestellen ohne Zeitzone). Befund: die Server laufen in UTC, die
+  Formatierer hatten keine Zeitzone — KRNL zeigte jede Uhrzeit eine Stunde
+  (im Sommer zwei) zu früh, Belegdaten aus Zeitstempeln nachts den Vortag.
+  Reine Datumswerte (Spaltentyp `date`) bleiben derselbe Kalendertag.
+  Nur Anzeige; Berechnung und Speicherung unverändert.
+- **Zulauf stündlich je Sendung** (`ABRUF_ABSTAND_MINUTEN = 50` in
+  `track17-logik.ts`). Befund: jede aktive Sendung wurde nur alle sechs
+  Stunden bei 17TRACK abgefragt, obwohl der Cron stündlich läuft und die
+  Anzeige „stündlicher Abruf" sagt; der 17TRACK-Webhook kommt wegen der
+  Vercel-Firewall noch nicht an (die Regel dafür ist Sache des
+  Betreibers). Abfragen kosten kein Kontingent, nur das Anmelden — also
+  jede aktive, angemeldete Sendung jede Stunde (Abstand unter 60 Minuten,
+  Stapel weiter 40).
+
+Doku: [Integrationen](module/integrationen.md) (Shopify-Rückmeldung,
+Versand-Wächter, 17TRACK), [Versand](module/versand.md),
+[Einkauf](module/einkauf.md), [Entwicklung](entwicklung.md).
+
 ## 2026-12-03 — Lieferadresse aus Shopify nachziehen, Adresse klären gehärtet
 
 Befund: KRNL übernahm die Lieferadresse nur beim ersten Import — sie war

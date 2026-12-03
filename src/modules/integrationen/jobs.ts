@@ -11,7 +11,7 @@ import {
   fetchFulfillments,
   updateTrackingInfo,
 } from './shopify'
-import { type Gemeldet, fulfillmentZuordnen, gemeldetesAbziehen } from './fulfillment-zuordnung'
+import { type Gemeldet, fulfillmentZuordnen, gemeldetesAbziehen, nichtsGemeldetBefund } from './fulfillment-zuordnung'
 import { htmlSicher, sendMail } from './mail'
 import { type JobKind, KI_SPUR_JOBS, PEAK_PAUSE_JOBS, VORRANG_JOBS } from '@/modules/prozesse/jobs-katalog'
 import { plural } from '@/modules/shared/format'
@@ -200,7 +200,19 @@ const handlers = {
       if (nachmeldung) {
         return (trackingNachgereicht ? 'Trackingdaten in Shopify aktualisiert' : 'Im Shop schon vollständig gemeldet — nichts nachzureichen') + zusatz
       }
-      return `Keine passenden Positionen zum Fulfillment gefunden${zusatz}`
+      // Erste Meldung, im Shop ist etwas offen, gemeldet wurde nichts: das ist
+      // nur bei reinen KRNL-Artikeln in Ordnung. Sonst die Fehlerklasse vom
+      // 2026-12-01 (das Paket ist raus, der Shop erfährt nichts) — laut
+      // melden und scheitern statt „erledigt" (Entscheidungslog 2026-12-03).
+      const befund = nichtsGemeldetBefund(geliefert, fulfillmentOrders.map(alsAuftrag))
+      if (befund) {
+        const { einreihen } = await import('./benachrichtigungen')
+        await einreihen(sql, 'job', `versand-nichts-gemeldet:${shipmentId}`,
+          `📦 Sendung ${shipment.shipment_number} (${shipment.bestellung ?? 'Bestellung'}): nichts im Shop gemeldet, obwohl dort Positionen offen sind — ${befund}. ` +
+          'Der Kunde bekommt keine Versandmail. Bitte die Bestellung in Shopify prüfen und dort erfüllen oder die Verknüpfung unter Produkte › Zuordnung berichtigen; KRNL versucht es erneut.')
+        throw new Error(`Nichts im Shop gemeldet, obwohl dort Positionen offen sind — ${befund}. Bestellung in Shopify prüfen`)
+      }
+      return `Nichts zu melden${zusatz}`
     }
     return nachmeldung
       ? `Rest in Shopify nachgemeldet (${ids.length}), Kunde wurde benachrichtigt${zusatz}`

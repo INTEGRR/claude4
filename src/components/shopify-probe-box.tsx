@@ -11,7 +11,7 @@ interface Eintrag {
 }
 
 const zeit = (iso: string) =>
-  new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Berlin' })
 
 /**
  * Debug-Box des Shopify-Probelaufs (0102): unten rechts auf jeder Seite, nur

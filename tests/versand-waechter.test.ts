@@ -6,7 +6,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { dauerText, pruefErgebnis, waechterText } from '../src/modules/integrationen/versand-waechter-logik.ts'
+import {
+  UNGEPRUEFT_MELDEN_BIS_TAGE,
+  WAECHTER_FENSTER_TAGE,
+  WAECHTER_SEIT,
+  dauerText,
+  pruefErgebnis,
+  ungeprueftText,
+  waechterText,
+} from '../src/modules/integrationen/versand-waechter-logik.ts'
 
 const SENDUNG = { sendung: '00340435096919009288', bestellung: '#45150', lieferung: 'WH/OUT/00644', minuten: 17, gemeldet: false, letzter_stand: 'Keine passenden Positionen zum Fulfillment gefunden' }
 
@@ -31,6 +39,17 @@ test('die Benachrichtigung sagt, was los ist, was es für den Kunden heißt und 
 
   assert.match(waechterText(SENDUNG, 'FEHLT'), /Bestellung im Shop nicht gefunden/)
   assert.match(waechterText(SENDUNG, 'NEUER_STATUS'), /„NEUER_STATUS"/)
+})
+
+test('ungeprüft aus dem Fenster gefallen (2026-12-03): einmal melden, was zu tun ist', () => {
+  const text = ungeprueftText(SENDUNG)
+  assert.match(text, /^⚠️ Sendung 00340435096919009288 \(Bestellung #45150, Lieferung WH\/OUT\/00644\) konnte 3 Tage lang nicht im Shop gegengeprüft werden — bitte in Shopify nachsehen/)
+  assert.match(text, /Stand der Meldung: Keine passenden Positionen zum Fulfillment gefunden\.$/)
+  assert.doesNotMatch(ungeprueftText({ ...SENDUNG, letzter_stand: null }), /Stand der Meldung/)
+  // Fenster, Höchstalter und Untergrenze: nur Sendungen seit Einführung des Wächters, kein Altbestand.
+  assert.equal(WAECHTER_FENSTER_TAGE, 3)
+  assert.ok(UNGEPRUEFT_MELDEN_BIS_TAGE > WAECHTER_FENSTER_TAGE)
+  assert.equal(WAECHTER_SEIT, '2026-12-01')
 })
 
 test('Dauer in Worten', () => {

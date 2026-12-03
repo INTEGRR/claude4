@@ -78,9 +78,10 @@ function zahl(wert: number, stellen: { min: number; max: number }, sprache: PdfS
 function datumText(wert: string | null, sprache: PdfSprache): string {
   if (!wert) return '—'
   const d = new Date(wert)
+  // Beide Sprachen nach dem Berliner Kalendertag (2026-12-03) — toISOString() rechnete nach UTC.
   return sprache === 'de'
     ? d.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })
-    : d.toISOString().slice(0, 10)
+    : new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(d)
 }
 
 export async function bestellungPdf(poId: string): Promise<{ bytes: Buffer; dateiname: string; sprache: PdfSprache }> {

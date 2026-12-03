@@ -66,7 +66,7 @@ export default async function SendungenPage({ searchParams }: { searchParams: Pr
       limit ${seite.limit} offset ${seite.offset}`,
     // Bestätigte Bestellungen mit offenem Wareneingang, der noch an keiner Sendung hängt.
     sql<{ id: string; label: string }[]>`
-      select po.id, po.number || ' · ' || pa.name || coalesce(' · ETA ' || to_char(coalesce(po.eta_confirmed, po.expected_arrival::date), 'DD.MM.'), '') as label
+      select po.id, po.number || ' · ' || pa.name || coalesce(' · ETA ' || to_char(coalesce(po.eta_confirmed, (po.expected_arrival at time zone 'Europe/Berlin')::date), 'DD.MM.'), '') as label
       from purchase_orders po
       join partners pa on pa.id = po.vendor_id
       where po.state = 'purchase'

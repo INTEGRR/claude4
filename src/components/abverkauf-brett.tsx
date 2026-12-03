@@ -182,7 +182,7 @@ export function AbverkaufBrett({
   const puls = useAenderungen(werte)
   // Rückblick: der Schnitt je Woche; „seit" steht, wenn das Fenster weiter zurückreicht als die Bestellungen in KRNL.
   const lang = stand.rueckblick != null
-  const seit = stand.rueckblick?.seit ? new Date(stand.rueckblick.seit).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : null
+  const seit = stand.rueckblick?.seit ? new Date(stand.rueckblick.seit).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) : null
   const tageText = stand.rueckblick ? `${Math.round(stand.rueckblick.tage).toLocaleString('de-DE')} ${Math.round(stand.rueckblick.tage) === 1 ? 'Tag' : 'Tage'}` : ''
   const veraltet = fehler !== null || alter > (lang ? 90 : 20)
 

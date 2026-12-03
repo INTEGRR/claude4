@@ -110,10 +110,14 @@ describe('Zulauf-Sendungsverfolgung (17TRACK)', () => {
     assert.equal(Number(n), 1)
   })
 
-  test('stündlicher Abruf: erst nach sechs Stunden wieder, dann „abruf"', async () => {
+  test('stündlicher Abruf (2026-12-03): jede Sendung jede Stunde — nach 50 Minuten wieder, dann „abruf"', async () => {
     const sql = h.sql
     assert.deepEqual(await verfolgungAbrufen(), { checked: 0, updated: 0, nachgemeldet: 0 })
-    await sql`update sendungsverfolgung set zuletzt_abgefragt_am = now() - interval '7 hours' where record_id = ${poId}`
+    // Im selben Lauf-Fenster nicht doppelt …
+    await sql`update sendungsverfolgung set zuletzt_abgefragt_am = now() - interval '40 minutes' where record_id = ${poId}`
+    assert.deepEqual(await verfolgungAbrufen(), { checked: 0, updated: 0, nachgemeldet: 0 })
+    // … aber beim nächsten stündlichen Lauf wieder — vorher erst nach sechs Stunden (trotz Stand „unterwegs").
+    await sql`update sendungsverfolgung set zuletzt_abgefragt_am = now() - interval '58 minutes' where record_id = ${poId}`
     const r = await verfolgungAbrufen()
     assert.equal(r.checked, 1)
     assert.equal(r.updated, 0, 'unverändert — kein neuer Protokolleintrag')

@@ -11,13 +11,31 @@ const moneyFormat = new Intl.NumberFormat('de-DE', {
   currency: 'EUR',
 })
 
+/**
+ * Anzeige in deutscher Zeit (Entscheidungslog 2026-12-03): die Server laufen
+ * in UTC — ohne feste Zeitzone zeigte KRNL jede Uhrzeit eine Stunde (im
+ * Sommer zwei) zu früh. Reine Datumswerte (Spaltentyp `date`) kommen als
+ * Mitternacht UTC und bleiben damit in Berlin derselbe Kalendertag.
+ */
+export const ANZEIGE_ZEITZONE = 'Europe/Berlin'
+
 const dateFormat = new Intl.DateTimeFormat('de-DE', {
+  timeZone: ANZEIGE_ZEITZONE,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+})
+
+/** Für reine Datums-Strings (JJJJ-MM-TT): der Kalendertag selbst, ohne Umrechnung. */
+const kalendertagFormat = new Intl.DateTimeFormat('de-DE', {
+  timeZone: 'UTC',
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
 })
 
 const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
+  timeZone: ANZEIGE_ZEITZONE,
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -91,6 +109,29 @@ export function heuteBerlin(jetzt: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(jetzt)
 }
 
+const belegKalendertag = new Intl.DateTimeFormat('de-DE', { timeZone: 'UTC' })
+const belegTagBerlin = new Intl.DateTimeFormat('de-DE', { timeZone: ANZEIGE_ZEITZONE })
+/**
+ * Datum auf Belegen (PDF, „3.12.2026"; Entscheidungslog 2026-12-03): ein
+ * reiner Kalendertag (Spaltentyp `date`, JJJJ-MM-TT) bleibt, wie er ist; ein
+ * Zeitstempel (auch timestamptz::text) zählt nach seinem Berliner
+ * Kalendertag — vorher nach UTC, also nachts bis 1 Uhr (im Sommer 2 Uhr)
+ * der Vortag.
+ */
+export function belegDatum(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const zeitpunkt = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? null : new Date(iso)
+  return zeitpunkt && !Number.isNaN(zeitpunkt.getTime())
+    ? belegTagBerlin.format(zeitpunkt)
+    : belegKalendertag.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`))
+}
+
+/** Die Stunde (0–23) in Berlin — für Anzeigen wie den Gruß; die Server laufen in UTC. */
+export function stundeBerlin(jetzt: Date = new Date()): number {
+  const teile = new Intl.DateTimeFormat('de-DE', { timeZone: ANZEIGE_ZEITZONE, hour: 'numeric', hourCycle: 'h23' }).formatToParts(jetzt)
+  return Number(teile.find((t) => t.type === 'hour')?.value ?? 0)
+}
+
 /**
  * Überfällig-Signal (F4, Entscheidungslog 2026-10-17): Tage seit dem
  * Termin — null, wenn erledigt, ohne Termin oder noch nicht fällig.
@@ -132,6 +173,7 @@ export function hours(minutes: number | string | null | undefined): string {
 
 export function date(value: string | Date | null | undefined): string {
   if (!value) return '—'
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return kalendertagFormat.format(new Date(`${value}T00:00:00Z`))
   return dateFormat.format(new Date(value))
 }
 

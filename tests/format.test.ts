@@ -1,6 +1,6 @@
 import test, { describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { isoDatum, money, pct, qty } from '../src/modules/shared/format.ts'
+import { belegDatum, date, dateTime, isoDatum, money, pct, qty, stundeBerlin } from '../src/modules/shared/format.ts'
 
 /**
  * Zahlformate sind das Erste, was ein Kaufmann in einem ERP prüft. Vor diesem
@@ -38,5 +38,42 @@ describe('Formatierung: Datum für Eingabefelder', () => {
     assert.equal(isoDatum('2026-08-21'), '2026-08-21')
     assert.equal(isoDatum(null), '')
     assert.equal(isoDatum(undefined), '')
+  })
+})
+
+/**
+ * Uhrzeiten in deutscher Zeit (Entscheidungslog 2026-12-03): die Server
+ * laufen in UTC, ohne feste Zeitzone zeigte KRNL jede Uhrzeit eine Stunde
+ * (im Sommer zwei) zu früh. Reine Datumswerte dürfen dabei nicht verrutschen.
+ */
+describe('Formatierung: Uhrzeiten in Europe/Berlin', () => {
+  test('ein reines Datum bleibt derselbe Kalendertag — als String und als Mitternacht UTC aus dem Treiber', () => {
+    assert.equal(date('2026-12-03'), '03.12.2026')
+    assert.equal(date(new Date('2026-12-03')), '03.12.2026')
+    assert.equal(date('2026-07-01'), '01.07.2026')
+    assert.equal(date(new Date('2026-12-31')), '31.12.2026')
+    assert.equal(date(null), '—')
+  })
+
+  test('ein Zeitstempel erscheint in deutscher Zeit — Winter +1, Sommer +2', () => {
+    assert.equal(dateTime('2026-12-03T23:30:00Z'), '04.12.2026, 00:30')
+    assert.equal(date('2026-12-03T23:30:00Z'), '04.12.2026')
+    assert.equal(dateTime(new Date('2026-07-01T10:00:00Z')), '01.07.2026, 12:00')
+    assert.equal(dateTime('2026-12-03T09:15:00Z'), '03.12.2026, 10:15')
+    assert.equal(dateTime(undefined), '—')
+  })
+
+  test('die Stunde für den Gruß zählt in Berlin', () => {
+    assert.equal(stundeBerlin(new Date('2026-12-03T23:30:00Z')), 0)
+    assert.equal(stundeBerlin(new Date('2026-07-01T10:00:00Z')), 12)
+    assert.equal(stundeBerlin(new Date('2026-12-03T05:00:00Z')), 6)
+  })
+
+  test('Belege (PDF): Kalendertag bleibt, Zeitstempel nach dem Berliner Tag', () => {
+    assert.equal(belegDatum('2026-12-03'), '3.12.2026')
+    // timestamptz::text aus der Datenbank (Sitzung in UTC).
+    assert.equal(belegDatum('2026-12-03 23:30:00.123+00'), '4.12.2026')
+    assert.equal(belegDatum('2026-12-03T10:00:00Z'), '3.12.2026')
+    assert.equal(belegDatum(null), '—')
   })
 })

@@ -2,7 +2,9 @@ import test, { describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import {
+  ABRUF_ABSTAND_MINUTEN,
   BEREITS_ANGEMELDET,
+  STAPEL_MAX,
   carrierCode,
   registrierungWiederholen,
   registrierungsFehlerText,
@@ -144,5 +146,11 @@ describe('17TRACK: Anmeldung und Signatur', () => {
     const roh = '{"event":"TRACKING_UPDATED"}'
     assert.equal(webhookSignatur(roh, '123456ABCDEF', sha), sha(`${roh}/123456ABCDEF`))
     assert.notEqual(webhookSignatur(roh, 'anderer', sha), webhookSignatur(roh, '123456ABCDEF', sha))
+  })
+
+  test('Abrufrhythmus (2026-12-03): jede Sendung stündlich — Abstand unter 60 Minuten, damit der stündliche Cron sie jedes Mal trifft', () => {
+    assert.ok(ABRUF_ABSTAND_MINUTEN < 60, `${ABRUF_ABSTAND_MINUTEN} Minuten`)
+    assert.ok(ABRUF_ABSTAND_MINUTEN >= 30, 'nicht zweimal im selben Lauf-Fenster')
+    assert.equal(STAPEL_MAX, 40)
   })
 })

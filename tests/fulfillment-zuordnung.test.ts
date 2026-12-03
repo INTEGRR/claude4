@@ -11,6 +11,7 @@ import {
   type ShopAuftrag,
   fulfillmentZuordnen,
   gemeldetesAbziehen,
+  nichtsGemeldetBefund,
 } from '../src/modules/integrationen/fulfillment-zuordnung.ts'
 
 const artikel = (teil: Partial<Geliefert> & { name: string }): Geliefert => ({
@@ -111,6 +112,22 @@ test('im Shop schon erfüllt ist kein Fehler: der Artikel ist bekannt, nur nicht
   const z = fulfillmentZuordnen([artikel({ name: 'A', sku: 'A' }), artikel({ name: 'B', sku: 'B' })], [offen], [erfuellt, offen])
   assert.deepEqual(z.auftraege[0], { id: 'fo-1', voll: true, positionen: [{ id: 'li-b', quantity: 1 }] })
   assert.deepEqual(z.ohneZuordnung, [])
+})
+
+test('nichts gemeldet, im Shop offen (2026-12-03): nur reine KRNL-Artikel sind in Ordnung — alles andere ist ein Befund', () => {
+  const erfuellt: ShopAuftrag = { id: 'fo-alt', positionen: [{ id: 'li-alt', offen: 0, sku: 'A', variante: null, titel: null }] }
+  const offen = auftrag([{ id: 'li-b', offen: 1, sku: 'B', variante: null, titel: null }])
+  // Reine Beigabe: ohne Verknüpfung, zu keiner Shop-Position passend.
+  assert.equal(nichtsGemeldetBefund([artikel({ name: 'Sticker', sku: 'STICKER' })], [erfuellt, offen]), null)
+  // Im Shop bekannt (über die Artikelnummer), aber ohne offene Menge.
+  assert.equal(nichtsGemeldetBefund([artikel({ name: 'A', sku: 'A', menge: 2 })], [erfuellt, offen]), 'im Shop ohne offene Menge: 2 × A')
+  // Verknüpft genügt — auch ohne passende Position (das fängt sonst schon „nicht zuzuordnen").
+  assert.equal(nichtsGemeldetBefund([KEYCAPS, artikel({ name: 'Sticker', sku: 'STICKER' })], [offen]), 'im Shop ohne offene Menge: 1 × KC-MM-N75-001')
+  // Ohne Artikelnummer steht der Name.
+  assert.equal(nichtsGemeldetBefund([artikel({ name: 'Namenlos', shopVarianten: ['v-1'] })], [offen]), 'im Shop ohne offene Menge: 1 × Namenlos')
+  // Leere Lieferung: nichts zuzuordnen, obwohl im Shop offen.
+  assert.equal(nichtsGemeldetBefund([], [offen]), 'die Lieferung enthält keinen gebuchten Artikel')
+  assert.equal(nichtsGemeldetBefund([artikel({ name: 'A', sku: 'A', menge: 0 })], [offen]), 'die Lieferung enthält keinen gebuchten Artikel')
 })
 
 test('Fulfillment-Auftrag ohne Positionsliste gilt als voll (so antwortet der Test-Shop)', () => {

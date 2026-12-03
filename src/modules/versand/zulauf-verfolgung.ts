@@ -2,8 +2,7 @@ import type { Sql, TransactionSql } from 'postgres'
 import { sql } from '@/db/client'
 import type { AktionsErgebnis } from '@/modules/prozesse/registry/typen'
 import {
-  ABRUF_ABSTAND_FRISCH_MINUTEN,
-  ABRUF_ABSTAND_STUNDEN,
+  ABRUF_ABSTAND_MINUTEN,
   BEREITS_ANGEMELDET,
   NACHFASSEN_MINUTEN,
   type Ereignis,
@@ -35,8 +34,9 @@ type Db = Sql | TransactionSql
  *  - Der Job meldet die Nummer bei 17TRACK an und holt gleich den ersten
  *    Stand; abgelehnte Nummern stehen als „nicht verfolgbar" mit Grund.
  *  - Statuswechsel kommen per Webhook (`webhookVerarbeiten`); stündlich
- *    fragt der Cron nach (`verfolgungAbrufen`, je Sendung höchstens alle
- *    sechs Stunden) — das Sicherheitsnetz, falls ein Push ausbleibt.
+ *    fragt der Cron jede aktive Sendung ab (`verfolgungAbrufen`, seit
+ *    2026-12-03 stündlich je Sendung) — das Sicherheitsnetz, falls ein
+ *    Push ausbleibt.
  *  - „Jetzt abfragen" an Bestellung und Eingangssendung ist eine
  *    Registry-Aktion (`verfolgungJetztAbfragen`).
  *
@@ -295,7 +295,7 @@ async function anmelden(v: Verfolgung): Promise<Anmeldung> {
   const staende = await staendeAbfragen([{ nummer: v.nummer, carrier: frisch.carrier_code }])
   const eintrag = staende.get(v.nummer)
   // Direkt nach der Anmeldung hat 17TRACK meist noch nichts (-18019909) —
-  // dann wird nachgefasst, statt sechs Stunden auf den Cron zu warten.
+  // dann wird nachgefasst, statt auf den stündlichen Cron zu warten.
   const stand = eintrag ? await standUebernehmen(sql, frisch, eintrag, 'registrierung') : null
   const nachfassen = eintrag ? null : await nachfassenEinreihen(sql, v.id, 0)
   const zusatz = stand ? ` — ${stand.text}` : ` — ${sammeltNochText(nachfassen)}`
@@ -356,8 +356,8 @@ export async function verfolgungRegistrieren(verfolgungId: string): Promise<stri
 
 /**
  * Cron (stündlich, Aufgabe „tracking"): aktive, angemeldete Sendungen, die
- * länger als sechs Stunden nicht abgefragt wurden — älteste zuerst, ein
- * Stapel je Lauf. Dazu: liegengebliebene Anmeldungen (Job gescheitert)
+ * in diesem Lauf noch nicht dran waren (letzte Abfrage vor über 50 Minuten)
+ * — jede also stündlich, älteste zuerst, ein Stapel je Lauf. Dazu: liegengebliebene Anmeldungen (Job gescheitert)
  * nach einer Stunde erneut einreihen.
  */
 export async function verfolgungAbrufen(
@@ -379,10 +379,7 @@ export async function verfolgungAbrufen(
     select ${spalten(sql)} from sendungsverfolgung
     where aktiv and registriert_am is not null
       and (zuletzt_abgefragt_am is null
-           or zuletzt_abgefragt_am < now() - make_interval(hours => ${ABRUF_ABSTAND_STUNDEN})
-           -- noch ohne Stand: jede Stunde, nicht erst nach sechs
-           or (status in ('registriert', 'nicht_gefunden')
-               and zuletzt_abgefragt_am < now() - make_interval(mins => ${ABRUF_ABSTAND_FRISCH_MINUTEN})))
+           or zuletzt_abgefragt_am < now() - make_interval(mins => ${ABRUF_ABSTAND_MINUTEN}))
     order by zuletzt_abgefragt_am nulls first
     limit ${Math.min(limit, STAPEL_MAX)}`
   if (rows.length === 0) return { checked: 0, updated: 0, nachgemeldet: nachzumelden.length }

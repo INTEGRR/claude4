@@ -378,7 +378,7 @@ export default async function ProjektPage({ params }: { params: Promise<{ id: st
         select d.id, d.name from dokumente d join dokument_verweise v on v.dokument_id = d.id
         where v.modell = 'einkaufsprojekt' and v.record_id = ${id} order by d.name`,
       sql<{ id: string; label: string }[]>`
-        select n.id, coalesce(pa.name, n.von, '?') || ' · ' || to_char(n.datum, 'DD.MM. HH24:MI') || ' · ' || left(coalesce(n.betreff, ''), 60) as label
+        select n.id, coalesce(pa.name, n.von, '?') || ' · ' || to_char(n.datum at time zone 'Europe/Berlin', 'DD.MM. HH24:MI') || ' · ' || left(coalesce(n.betreff, ''), 60) as label
         from mail_nachrichten n join mail_threads t on t.id = n.thread_id left join partners pa on pa.id = t.partner_id
         where t.einkaufsprojekt_id = ${id} and n.richtung = 'eingang'
         order by n.datum desc limit 30`,

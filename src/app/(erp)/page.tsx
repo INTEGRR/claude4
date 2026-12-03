@@ -4,7 +4,7 @@ import { requireUser } from '@/modules/auth'
 import { AREA_LABELS, type Area, canAccess, siehtVorgaenge } from '@/modules/auth/permissions'
 import { befehlsKatalog } from '@/modules/befehle'
 import { Befehlsfeld } from '@/components/befehlsfeld'
-import { money } from '@/modules/shared/format'
+import { money, stundeBerlin } from '@/modules/shared/format'
 import { offeneVorgaenge } from '@/modules/prozesse/offene-vorgaenge'
 import { aufgabenListe } from '@/modules/aufgaben/liste'
 
@@ -19,7 +19,8 @@ export const dynamic = 'force-dynamic'
  */
 
 function gruss(): string {
-  const stunde = new Date().getHours()
+  // In deutscher Zeit (2026-12-03) — der Server läuft in UTC.
+  const stunde = stundeBerlin()
   if (stunde < 11) return 'Guten Morgen'
   if (stunde < 18) return 'Guten Tag'
   return 'Guten Abend'

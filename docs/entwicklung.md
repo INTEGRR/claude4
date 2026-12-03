@@ -160,6 +160,12 @@ nicht geschlossen. Genau das war der CI-Hänger (Entscheidungslog 2026-08-22).
   heißen die Gegenstücke `money_text(betrag)` und `zahl_text(wert, stellen)`
   (0127): nie `format('%s €', …)`, nie `to_char` mit G/D (hängt an
   `lc_numeric`). Der Wächter `tests/zahlen-format.test.ts` prüft beides.
+- **Uhrzeiten** → Anzeige immer in `Europe/Berlin` (seit 2026-12-03; die
+  Server laufen in UTC): `date`/`dateTime`/`belegDatum`/`stundeBerlin` aus
+  `format.ts`; eigene `toLocale…String`/`Intl.DateTimeFormat` nur mit
+  `timeZone: 'Europe/Berlin'`, in SQL `to_char(ts at time zone
+  'Europe/Berlin', …)`. Reine Datumswerte (Spaltentyp `date`) bleiben
+  derselbe Kalendertag (`tests/format.test.ts`).
 - **Listen** → Seitenaufteilung statt hartem `limit`: `seitenParameter()`
   und `gesamtAus()` aus `modules/shared/seiten.ts`, in der Abfrage
   `count(*) over () as gesamt` und `limit ${seite.limit} offset

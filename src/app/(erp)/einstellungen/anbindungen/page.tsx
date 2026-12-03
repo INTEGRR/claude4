@@ -392,8 +392,8 @@ export default async function SchnittstellenPage() {
           Sendungen des Einkaufs — Tracking-Nummer der Bestellung, HBL/AWB der Eingangssendung — meldet KRNL
           bei 17TRACK an, einem Dienst für alle Carrier. Statuswechsel kommen per Webhook, stündlich fragt
           KRNL nach; „zuletzt abgefragt" steht an jeder Sendung. Das Kontingent zählt angemeldete
-          Sendungen, nicht Abfragen — jede Sendung kostet einmalig eine Anmeldung, Abrufe laufen
-          sparsam (je Sendung höchstens alle sechs Stunden, gebündelt); ein erschöpftes Kontingent
+          Sendungen, nicht Abfragen — jede Sendung kostet einmalig eine Anmeldung, Abrufe kosten
+          nichts (jede aktive Sendung stündlich, gebündelt); ein erschöpftes Kontingent
           meldet der Dienste-Wächter.
         </p>
         <p className="small" style={{ margin: '0 0 10px' }}>

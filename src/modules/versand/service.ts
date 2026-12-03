@@ -25,6 +25,7 @@ import { type AdressPruefung, adresseEinzeilig, fehlendeAdressfelder } from './d
 import { type FirmaAdresse, versandAbsender } from './absender'
 import { billingNumberForProduct } from './regeln-logik'
 import { packstationErkennen, packstationVollstaendig } from './packstation'
+import { hsFuerDhl } from './zoll-vorschlag'
 import { vorschlaegeFuerPickings } from './regeln'
 import { money } from '@/modules/shared/format'
 
@@ -130,6 +131,8 @@ async function zolldatenFuerPicking(
   const rechnungsnummer = auftrag?.shop_nummer || invoiceNo
 
   const ohneHsCode = positionen.filter((p) => !p.hs_code).map((p) => p.name)
+  // Gepflegt, aber so nicht sendbar (DHL: nur Ziffern, 6/8/10 Stellen) — geht ohne Nummer raus, mit Hinweis.
+  const hsUngueltig = positionen.filter((p) => p.hs_code && !hsFuerDhl(p.hs_code)).map((p) => `${p.name} („${p.hs_code}")`)
   return {
     customs: {
       invoiceNo: rechnungsnummer.slice(0, 35),
@@ -139,7 +142,7 @@ async function zolldatenFuerPicking(
         itemDescription: p.name.slice(0, 50),
         // Ein unbekannter Ländercode fiele in toAlpha3 still auf DEU zurück — dann lieber weglassen (optional bei DHL).
         countryOfOrigin: p.country_of_origin && istBekanntesLand(p.country_of_origin) ? toAlpha3(p.country_of_origin) : undefined,
-        hsCode: p.hs_code ?? undefined,
+        hsCode: hsFuerDhl(p.hs_code) ?? undefined,
         packagedQuantity: Math.max(Math.round(Number(p.qty)), 1),
         itemValue: { currency: 'EUR', value: Math.round(Number(p.value) * 100) / 100 },
         itemWeight: { uom: 'g', value: Math.max(Number(p.weight_g), 1) },
@@ -148,6 +151,9 @@ async function zolldatenFuerPicking(
     hinweise: [
       ...(ohneHsCode.length
         ? [`Zoll: HS-Code fehlt bei ${ohneHsCode.join(', ')} — am Produkt pflegen, sonst drohen Verzögerungen.`]
+        : []),
+      ...(hsUngueltig.length
+        ? [`Zoll: HS-Code ungültig bei ${hsUngueltig.join(', ')} — DHL nimmt nur 6, 8 oder 10 Ziffern; ohne Nummer gesendet, bitte am Produkt berichtigen.`]
         : []),
       ...positionen
         .filter((p) => !p.country_of_origin || !istBekanntesLand(p.country_of_origin))

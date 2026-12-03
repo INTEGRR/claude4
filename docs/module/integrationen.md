@@ -103,6 +103,21 @@ Die Rückmeldung, die bei Sendcloud die Integration übernommen hätte, machen w
   reiht eine Benachrichtigung ein. Er versucht es von selbst erneut; unter
   Integrationen lässt er sich neu einreihen. Eine reine KRNL-Beigabe ohne
   Shop-Verknüpfung ist kein Fehler und steht nur im Ergebnis.
+- **Nichts gemeldet ist kein Erfolg** (seit 2026-12-03): hat der Shop
+  offene Fulfillment-Aufträge, die erste Meldung meldet aber nichts (und
+  nichts ist „nicht zuzuordnen"), **scheitert der Job** („Nichts im Shop
+  gemeldet, obwohl dort Positionen offen sind — …") und reiht eine
+  Benachrichtigung ein (`versand-nichts-gemeldet:<Sendung>`) — es sei denn,
+  die Lieferung enthält **nur reine KRNL-Artikel** (ohne Verknüpfung, zu
+  keiner Shop-Position passend): dann ist „Nichts zu melden — ohne
+  Shop-Verknüpfung, nicht gemeldet: …" richtig. Ein Fehler ist es, wenn die
+  Lieferung keinen gebuchten Artikel enthält oder ein gelieferter Artikel
+  im Shop bekannt ist, seine Position aber keine offene Menge mehr hat
+  (`nichtsGemeldetBefund` in `fulfillment-zuordnung.ts`). Vorher endete das
+  „erledigt" mit „Keine passenden Positionen zum Fulfillment gefunden" —
+  die Fehlerklasse vom 2026-12-01. Ist im Shop **gar nichts** mehr offen
+  („Shopify hat keine offenen Fulfillments - übersprungen"), bleibt es ein
+  Erfolg; das prüft der Versand-Wächter.
 - **Wiederholte Meldung reicht nur den Rest nach:** hat die Sendung schon
   ein Fulfillment, liest KRNL die Fulfillments der Bestellung, zieht ab,
   was der Shop zu dieser Sendung kennt (gleiche Fulfillment-ID oder
@@ -127,6 +142,15 @@ Die Rückmeldung, die bei Sendcloud die Integration übernommen hätte, machen w
   bleibt sie offen. Der Wächter verlässt sich bewusst nicht auf das
   Ergebnis des Meldejobs. Im Probelauf und bei „lesen" ruht er (es wird
   nichts gemeldet), im Peak-Modus ebenfalls — er holt bis zu drei Tage nach.
+
+  **Nichts fällt still heraus** (seit 2026-12-03): eine Sendung, die das
+  Drei-Tage-Fenster ungeprüft verlässt (der Shop antwortete nie
+  auswertbar), meldet der Wächter danach einmal per Benachrichtigung
+  (`versand-ungeprueft:<Sendung>`: „konnte 3 Tage lang nicht im Shop
+  gegengeprüft werden — bitte in Shopify nachsehen") und hakt sie ab.
+  Dieselbe Auswahl wie die Prüfung, nur jenseits des Fensters, höchstens
+  14 Tage alt und erst für Sendungen ab 2026-12-01 (Einführung des
+  Wächters) — Altbestand wird nicht nachgemeldet. Nur im Modus „schreiben".
 - Fehlerbilder (Out-of-Stock `nonFulfillableQuantity`, fehlende Location, Rate-Limits) ⇒ Retry mit Backoff, nach 10 Versuchen Fehler-Aktivität am Auftrag.
 - Der frühere `ready-to-ship`-Tag entfällt als Trigger (war nur für Sendcloud nötig); optional konfigurierbarer Info-Tag, Default aus.
 
@@ -232,13 +256,16 @@ Carrier — Fachlogik und Oberfläche im [Einkauf](einkauf.md#sendungsverfolgung
   Domain** des ERP (Vercel → Domains, danach `ERP_PUBLIC_URL` umstellen).
   Die Schnittstellen-Seite zeigt „Letzter Webhook-Eingang"; solange dort
   „noch keiner" steht, kommen alle Stände über den stündlichen Abruf
-  (je Sendung höchstens alle sechs Stunden) — die Verfolgung funktioniert,
-  nur langsamer.
+  (seit 2026-12-03 jede aktive Sendung jede Stunde; vorher je Sendung
+  höchstens alle sechs Stunden) — die Verfolgung funktioniert, nur
+  langsamer. Stand 2026-12-03: der Webhook kommt wegen der
+  Vercel-Firewall noch nicht an; die Regel dafür ist Sache des Betreibers.
 - **API-Aufrufe** (v2.2, Header `17token`): `register` (bis 40 Nummern,
   kostet je Nummer einmalig Kontingent — das Kontingent zählt angemeldete
   Sendungen, nicht Abfragen; den Stand zeigt die Schnittstellen-Seite),
-  `gettrackinfo` (Stapel bis 40, stündlich für aktive Sendungen, die länger
-  als sechs Stunden nicht abgefragt wurden), `getquota` (Dienste-Wächter,
+  `gettrackinfo` (Stapel bis 40, stündlich für jede aktive, angemeldete
+  Sendung — Abstand 50 Minuten, damit der stündliche Lauf sie jedes Mal
+  trifft; kostet kein Kontingent), `getquota` (Dienste-Wächter,
   höchstens stündlich: erschöpftes Kontingent = Störung). Rate-Limit 3
   Aufrufe je Sekunde.
 - **Kontingent (0113):** zählt angemeldete Sendungen, nicht Abfragen —
@@ -251,9 +278,10 @@ Carrier — Fachlogik und Oberfläche im [Einkauf](einkauf.md#sendungsverfolgung
   Anmeldung, vom Wächter, von der Schnittstellen-Seite höchstens stündlich).
 - **Aufrufbudget (bewusst sparsam):** je Sendung eine Anmeldung plus bis
   zu drei Nachfass-Abrufe (5/15/45 Minuten, solange 17TRACK noch sammelt);
-  der stündliche Abruf stellt höchstens einen Aufruf je 40 aktive
-  Sendungen, jede Sendung höchstens alle sechs Stunden — frische ohne Stand
-  jede Stunde (zehn offene Sendungen ≈ vier Aufrufe am Tag); Webhooks
+  der stündliche Abruf stellt einen Aufruf je 40 aktive Sendungen und
+  fragt seit 2026-12-03 jede Sendung jede Stunde (zehn offene Sendungen ≈
+  24 Aufrufe am Tag; Abfragen kosten kein Kontingent, nur das Anmelden;
+  mehr als 40 aktive Sendungen verteilen sich, älteste zuerst); Webhooks
   kosten nichts; der Wächter fragt das Kontingent nur, wenn in der letzten
   Stunde kein anderer erfolgreicher Aufruf lief; „Jetzt abfragen" ist ein
   Aufruf je Klick.

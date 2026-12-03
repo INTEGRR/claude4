@@ -219,3 +219,71 @@ describe('Eingangsprüfung: harmlose Hinweise', () => {
     assert.deepEqual(ohneHarmloseHinweise({ ok: true, fehler: [], hinweise: [] }), { ok: true, fehler: [], hinweise: [] })
   })
 })
+
+describe('Echte DHL-Antworten vom 2026-12-03 (validate=true)', () => {
+  const VORAUS_MELDUNG = {
+    property: 'services.endorsement',
+    validationState: 'Warning',
+    validationMessage:
+      "Die Vorausverfügung wurde automatisch auf die Voreinstellung 'Rücksendung an den Absender bei Unzustellbarkeit' gesetzt.",
+  }
+
+  test('Österreich: 400 mit NUR einem Hinweis ist kein Fehler — nach dem Filter in Ordnung', () => {
+    const p = pruefAntwortAuswerten(400, {
+      status: { title: 'Bad Request', detail: '0 von 1 Sendung validiert. Details finden Sie unten.', statusCode: 400 },
+      items: [
+        {
+          sstatus: { title: 'In der Sendung trat mindestens ein weicher Validierungsfehler auf.', statusCode: 400 },
+          validationMessages: [VORAUS_MELDUNG],
+        },
+      ],
+    })!
+    assert.deepEqual(p.fehler, [], 'die Kopfzeile „0 von 1 Sendung validiert" ist kein Fehler')
+    assert.equal(p.hinweise.length, 1)
+    assert.equal(ohneHarmloseHinweise(p).ok, true)
+  })
+
+  test('Schweiz: Gewichtshinweis und Vorausverfügung halten nicht an', () => {
+    const p = pruefAntwortAuswerten(400, {
+      status: { title: 'Bad Request', detail: '0 von 1 Sendung validiert. Details finden Sie unten.', statusCode: 400 },
+      items: [
+        {
+          sstatus: { title: 'In der Sendung trat mindestens ein weicher Validierungsfehler auf.', statusCode: 400 },
+          validationMessages: [
+            {
+              property: 'details.weight',
+              validationState: 'Warning',
+              validationMessage:
+                'Das Sendungsgewicht entspricht dem Gesamtnettogewicht der Warenpositionen. Bitte tragen Sie hier das Gesamtgewicht der Sendung einschließlich Verpackungs- und Füllmaterialien ein.',
+            },
+            VORAUS_MELDUNG,
+          ],
+        },
+      ],
+    })!
+    assert.deepEqual(p.fehler, [])
+    assert.equal(ohneHarmloseHinweise(p).ok, true)
+  })
+
+  test('ein echter Fehler bleibt ein Fehler (ungültige Zolltarifnummer)', () => {
+    const p = pruefAntwortAuswerten(400, {
+      status: { title: 'Bad Request', detail: '0 von 1 Sendung validiert. Details finden Sie unten.', statusCode: 400 },
+      items: [
+        {
+          sstatus: { title: 'In der Sendung trat mindestens ein harter Fehler auf.', statusCode: 400 },
+          validationMessages: [
+            { property: 'customs.items[0]', validationState: 'Error', validationMessage: 'Die angegebene Zolltarifnummer ist nicht gültig.' },
+            VORAUS_MELDUNG,
+          ],
+        },
+      ],
+    })!
+    assert.equal(p.fehler.length, 1)
+    assert.equal(ohneHarmloseHinweise(p).ok, false)
+  })
+
+  test('400 ganz ohne Einzelmeldung bleibt ein Fehler', () => {
+    const p = pruefAntwortAuswerten(400, { status: { title: 'Bad Request', detail: 'Schemafehler', statusCode: 400 }, items: [] })!
+    assert.equal(p.fehler.length, 1)
+  })
+})

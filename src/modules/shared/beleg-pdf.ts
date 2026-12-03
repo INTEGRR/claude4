@@ -1,6 +1,7 @@
 import { createElement as h, type ReactElement } from 'react'
 import { StyleSheet, Text, View } from '@react-pdf/renderer'
 import { sql } from '@/db/client'
+import { belegDatum } from '@/modules/shared/format'
 
 /**
  * Gemeinsamer Rahmen aller Belege im Haus-Layout (Kundenrechnung 0115,
@@ -89,8 +90,8 @@ export const geld = (wert: number, waehrung = 'EUR') =>
   `${Number(wert).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${waehrung}`
 export const menge = (wert: number) =>
   Number(wert).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-export const datum = (iso: string | null | undefined) =>
-  iso ? new Date(iso.slice(0, 10)).toLocaleDateString('de-DE', { timeZone: 'UTC' }) : '—'
+/** Datum auf dem Beleg: Kalendertag bleibt, Zeitstempel nach dem Berliner Tag (format.ts, 2026-12-03). */
+export const datum = belegDatum
 export const r2 = (x: number) => Math.round((x + Number.EPSILON) * 100) / 100
 
 export function anschriftZeilen(a: Anschrift): string[] {

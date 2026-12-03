@@ -44,6 +44,17 @@ export function hsNormalisieren(eingabe: string | null | undefined): string | nu
   return /^[0-9]{6,11}$/.test(ziffern) ? ziffern : null
 }
 
+/**
+ * Die Zolltarifnummer, wie DHL sie annimmt (2026-12-03): nur Ziffern, 6, 8
+ * oder 10 Stellen. „8471.60" (so am Produkt gepflegt) lehnte DHL ab —
+ * Prüfung wie Label. Passt die Nummer auch bereinigt nicht, null: dann
+ * lieber ohne Nummer senden (bei DHL optional) als das Label verlieren.
+ */
+export function hsFuerDhl(eingabe: string | null | undefined): string | null {
+  const ziffern = (eingabe ?? '').replace(/\D/g, '')
+  return /^(\d{6}|\d{8}|\d{10})$/.test(ziffern) ? ziffern : null
+}
+
 export interface ZollLuecke {
   /** Zolltarifnummer fehlt. */
   hs: boolean

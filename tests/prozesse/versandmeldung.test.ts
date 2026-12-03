@@ -185,6 +185,53 @@ describe('Versandmeldung an Shopify', () => {
     assert.match(j.last_result ?? '', /Fulfillment in Shopify angelegt \(1\).* — ohne Shop-Verknüpfung, nicht gemeldet: 1 × VM-STICKER$/)
   })
 
+  test('nur eine KRNL-Beigabe im Paket, im Shop ist anderes offen: nichts zu melden ist richtig — kein Fehler', async () => {
+    const l = await lieferung([v.beigabe])
+    fakePositionenHinterlegen(l.orderGid, [
+      { id: 'li-tester', remainingQuantity: 1, lineItem: { id: 'l1', sku: 'VM-TESTER', title: 'Switch Tester', variant: { id: shopVariante(59608) } } },
+    ])
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: l.picking }, ADMIN)
+    await jobsLaufen()
+    const j = await job(l.picking)
+    assert.equal(j.status, 'done')
+    assert.equal(j.last_result, 'Nichts zu melden — ohne Shop-Verknüpfung, nicht gemeldet: 1 × VM-STICKER')
+    assert.equal(fakeFulfillments(l.orderGid).length, 0)
+    const [{ n }] = await h.sql<{ n: number }[]>`
+      select count(*)::int as n from benachrichtigungen
+      where schluessel = ${`versand-nichts-gemeldet:${(await h.sql<{ id: string }[]>`select id from shipments where picking_id = ${l.picking}`)[0].id}`}`
+    assert.equal(n, 0, 'keine Meldung')
+  })
+
+  test('2026-12-03: im Shop offen, verknüpfter Artikel geliefert, aber nichts gemeldet — der Job scheitert laut statt „erledigt"', async () => {
+    // Die Position des gelieferten Testers ist im Shop schon ohne offene Menge,
+    // offen ist nur eine andere — gemeldet wird also nichts. Früher: „erledigt"
+    // mit „Keine passenden Positionen zum Fulfillment gefunden", niemand sah es.
+    const l = await lieferung([v.tester])
+    fakePositionenHinterlegen(l.orderGid, [
+      { id: 'li-tester', remainingQuantity: 0, lineItem: { id: 'l1', sku: 'VM-TESTER', title: 'Switch Tester', variant: { id: shopVariante(59608) } } },
+      { id: 'li-keycaps', remainingQuantity: 1, lineItem: { id: 'l2', sku: null, title: 'Meinungsmache Keycaps', variant: { id: shopVariante(59432) } } },
+    ])
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: l.picking }, ADMIN)
+    await jobsLaufen()
+
+    const j = await job(l.picking)
+    assert.equal(j.status, 'pending', 'nicht erledigt — der Job versucht es erneut und steht im Monitor')
+    assert.match(j.last_error ?? '', /^Nichts im Shop gemeldet, obwohl dort Positionen offen sind — im Shop ohne offene Menge: 1 × VM-TESTER/)
+    assert.equal(fakeFulfillments(l.orderGid).length, 0)
+    const [s] = await h.sql<{ id: string; fid: string | null }[]>`select id, shopify_fulfillment_id as fid from shipments where picking_id = ${l.picking}`
+    assert.equal(s.fid, null)
+    const meldung = async () =>
+      h.sql<{ text: string }[]>`select text from benachrichtigungen where schluessel = ${`versand-nichts-gemeldet:${s.id}`}`
+    const [m] = await meldung()
+    assert.match(m.text, /^📦 Sendung \S+ \(#88\d+\): nichts im Shop gemeldet, obwohl dort Positionen offen sind — im Shop ohne offene Menge: 1 × VM-TESTER\./)
+    assert.match(m.text, /Der Kunde bekommt keine Versandmail\./)
+
+    // Die Wiederholung meldet sich nicht noch einmal.
+    await jobsLaufen()
+    assert.equal((await job(l.picking)).status, 'pending')
+    assert.equal((await meldung()).length, 1)
+  })
+
   test('von Hand aufgelöster Klärfall: die Zuordnung der Bestellung verbindet', async () => {
     const l = await lieferung([v.beigabe])
     // Eigene Shop-Position ohne Variante und Artikelnummer, als Klärfall auf den Artikel gelegt.
@@ -304,5 +351,51 @@ describe('Versand-Wächter: versendet in KRNL, im Shop gegengeprüft', () => {
     // Storniertes Label zählt nicht.
     await h.sql`update shipments set state = 'cancelled' where picking_id = ${frisch.picking}`
     assert.deepEqual(await pruefen(), { geprueft: 0, gemeldet: 0, fehler: 0 })
+  })
+
+  test('2026-12-03: drei Tage lang nie gegengeprüft — einmal gemeldet und abgehakt, nichts fällt still heraus', async () => {
+    const pruefenSeit = async (seit: string) =>
+      (await import('../../src/modules/integrationen/versand-waechter.ts')).versandMeldungenPruefen(5, { seit })
+    const ungeprueft = async (shipmentId: string) =>
+      h.sql<{ text: string }[]>`select text from benachrichtigungen where schluessel = ${`versand-ungeprueft:${shipmentId}`}`
+    const TAG = 24 * 60
+
+    // Der Shop antwortete nie (Zugriff verweigert) — inzwischen fünf Tage alt.
+    const alt = await versendet('UNFULFILLED', 5 * TAG)
+    fakeHaltSetzen(alt.orderGid, null)
+    // Zu alt für die Nachmeldung (Altbestand) und noch im Fenster: beide bleiben unberührt.
+    const uralt = await versendet('UNFULFILLED', 20 * TAG)
+    const imFenster = await versendet('UNFULFILLED', 2 * TAG)
+    fakeHaltSetzen(imFenster.orderGid, null)
+
+    // Vor der Untergrenze angelegt (hier: heute als Untergrenze) — nicht gemeldet.
+    assert.deepEqual(await pruefenSeit(new Date().toISOString().slice(0, 10)), { geprueft: 0, gemeldet: 0, fehler: 1 })
+    assert.equal((await sendung(alt.picking)).geprueft, false)
+
+    assert.deepEqual(await pruefenSeit('2026-01-01'), { geprueft: 0, gemeldet: 1, fehler: 1 })
+    const s = await sendung(alt.picking)
+    assert.equal(s.geprueft, true, 'abgehakt — genau einmal gemeldet')
+    const [m] = await ungeprueft(s.id)
+    assert.match(m.text, /^⚠️ Sendung \S+ \(Bestellung #88\d+, Lieferung \S+\) konnte 3 Tage lang nicht im Shop gegengeprüft werden — bitte in Shopify nachsehen/)
+    assert.equal((await meldungen(s.id)).length, 0, 'keine „nicht gemeldet"-Meldung — der Wächter weiß es ja nicht')
+
+    // Genau einmal.
+    assert.deepEqual(await pruefenSeit('2026-01-01'), { geprueft: 0, gemeldet: 0, fehler: 1 })
+    assert.equal((await ungeprueft(s.id)).length, 1)
+    for (const l of [uralt, imFenster]) {
+      const x = await sendung(l.picking)
+      assert.equal(x.geprueft, false)
+      assert.equal((await ungeprueft(x.id)).length, 0)
+    }
+
+    // Probelauf: auch die Nachmeldung ruht.
+    await h.sql`update stock_pickings set date_done = now() - interval '5 days' where id = ${imFenster.picking}`
+    await h.sql`update shipments set created_at = now() - interval '5 days' where picking_id = ${imFenster.picking}`
+    await aktionAusfuehrenGeprueft('einstellungen.shopify_modus_setzen', { parameter: { modus: 'probe' } }, ADMIN)
+    assert.deepEqual(await pruefenSeit('2026-01-01'), { geprueft: 0, gemeldet: 0, fehler: 0 })
+    await aktionAusfuehrenGeprueft('einstellungen.shopify_modus_setzen', { parameter: { modus: 'schreiben' } }, ADMIN)
+    fakeHaltSetzen(alt.orderGid, undefined)
+    fakeHaltSetzen(imFenster.orderGid, undefined)
+    await h.sql`update shipments set shop_meldung_geprueft_at = now() where picking_id in (${uralt.picking}, ${imFenster.picking})`
   })
 })
