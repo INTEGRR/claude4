@@ -9,6 +9,42 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Fertigungsaufträge mit Filterleiste, per Schalter (Standard aus)
+
+Schritt 3 des Plans, Teil 2: `/fertigung` bekommt die Filterleiste,
+eingeschaltet über `settings.filterleiste.fertigung` (Registry-Aktion
+`einstellungen.filterleiste_setzen`, jetzt je Liste und nur für die
+übergebenen Schlüssel; Karte „Filterleiste (Listen)" unter Einstellungen →
+Versand). Aus verhält sich die Seite exakt wie bisher.
+
+- **Felder** (Quellen am Code geprüft, der Katalog-Entwurf hatte Fehler):
+  Produkt, Status, Termin, Material, Auftrag (Standard); Überfällig,
+  Startbar, Kunde/Empfänger, Lieferland, Dringend, Verantwortlich, SKU,
+  Im Shop angehalten, Menge, Bestelldatum, Verkaufsauftrag, Lieferung.
+  Status nur gelesen, Texte aus `LABELS.mo`. Keine Betragsfelder
+  (Herstellkosten nur mit Recht „kosten" — deshalb gar nicht).
+  Weggelassen: Komponente/Fehlende Komponente, Auflage, Hinfällig (eigene
+  Regel in TypeScript — erst mit SQL-Fragment des Moduls).
+- **In der Datenbank vor `limit/offset`**; Blättern behält Filter, eine
+  Filteränderung beginnt auf Seite 1. Alt gegen neu: mit `status`,
+  `produkt`, `material`, `auftrag` (144 Kombinationen, drei Seiten)
+  dieselben Aufträge in derselben Reihenfolge
+  (`tests/prozesse/filterleiste-sql.test.ts`).
+- **Bewusst**: „Startbar" = genau der alte Filter `material=bereit`
+  (angehaltene zählen mit, anhaken lassen sie sich nicht — wie bisher);
+  „Überfällig" rechnet die Tagesgrenze sommerzeitsicher (früher
+  `date_trunc('day', now() at time zone …)` gegen `timestamptz`, abhängig
+  von der Zeitzone der Sitzung); `auftrag=` ohne gültige ID ist jetzt ein
+  Textfilter statt still ignoriert.
+- **Keine unsichtbaren Haken**: `FertigungBulk` bekommt die Adresse als
+  `schluessel` (Filter, Sortierung, Seite); ändert sie sich, sind Auswahl
+  und Druckstufe leer, die Sitzungsablage gilt nur für dieselbe Adresse.
+  Die Sammelaktionen bekommen weiter nur ausdrücklich angehakte IDs.
+- Die Karte „Versendet — Fertigung noch durchführen?" wird nie gefiltert.
+- Doku: [module/fertigung.md](module/fertigung.md),
+  [module/filterleiste.md](module/filterleiste.md),
+  [module/einstellungen.md](module/einstellungen.md), [prozesse.md](prozesse.md).
+
 ## 2026-12-06 — Filterleiste: SQL-Baustein und Datumsfeld
 
 Schritt 3 des Plans, Teil 1. Listen, die in der Datenbank blättern

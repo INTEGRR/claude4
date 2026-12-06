@@ -268,14 +268,33 @@ export const EINSTELLUNGEN = {
     nurAdmin: true,
     prozessfrei: true,
     beschreibung:
-      'Schaltet die neue Filterleiste für Listen ein oder aus (settings.filterleiste). Heute: die Karte ' +
-      '„Versandbereit" auf /versand — Ansichten, Schnellsuche, Filter je Feld, alles in der Adresse. Aus ' +
-      '(Standard): das bisherige Formular mit vier Feldern. Alte Links wirken in beiden Stellungen.',
+      'Schaltet die neue Filterleiste je Liste ein oder aus (settings.filterleiste): „Versandbereit" auf ' +
+      '/versand und die Fertigungsaufträge auf /fertigung — ' +
+      'Ansichten, Schnellsuche, Filter je Feld, alles in der Adresse. Aus (Standard): die Seite wie bisher. ' +
+      'Nur die übergebenen Listen werden geändert. Alte Links wirken in beiden Stellungen.',
     bindung: 'frei',
-    schema: z.object({ versand: z.boolean().describe('Filterleiste auf /versand (Versandbereit)') }),
-    zusammenfassung: (p) => `Filterleiste Versand ${p.versand ? 'ein' : 'aus'}`,
-    formdata: (fd) => ({ versand: fd.get('versand') === 'on' }),
-    revalidate: ['/einstellungen/versand', '/versand'],
+    schema: z
+      .object({
+        versand: z.boolean().optional().describe('Filterleiste auf /versand (Versandbereit)'),
+        fertigung: z.boolean().optional().describe('Filterleiste auf /fertigung (Fertigungsaufträge)'),
+      })
+      .refine((p) => p.versand !== undefined || p.fertigung !== undefined, {
+        message: 'Mindestens eine Liste angeben.',
+      }),
+    zusammenfassung: (p) =>
+      `Filterleiste ${(['versand', 'fertigung'] as const)
+        .filter((k) => p[k] !== undefined)
+        .map((k) => `${k} ${p[k] ? 'ein' : 'aus'}`)
+        .join(', ')}`,
+    // Das Formular nennt in `listen` die Listen, deren Haken es zeigt —
+    // ein fehlender Haken heißt dann „aus". Ohne `listen`: nur Versand (alte Form).
+    formdata: (fd) => {
+      const listen = fd.getAll('listen').map(String)
+      const je = (k: 'versand' | 'fertigung') =>
+        listen.length === 0 ? (k === 'versand' ? fd.get(k) === 'on' : undefined) : listen.includes(k) ? fd.get(k) === 'on' : undefined
+      return { versand: je('versand'), fertigung: je('fertigung') }
+    },
+    revalidate: ['/einstellungen/versand', '/versand', '/fertigung'],
   },
 
   'einstellungen.belegverhalten_setzen': {

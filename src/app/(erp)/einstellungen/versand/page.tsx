@@ -39,7 +39,24 @@ export default async function VersandPage() {
   const dhl = await einstellung<{ print_format: string }>('dhl')
   const druck = await einstellung<{ modus: string; token: string; agenten: Record<string, string> }>('druckbruecke')
   const kommi = await einstellung<{ manuell_bestaetigen: boolean }>('kommissionieren')
-  const leiste = await einstellung<{ versand: boolean }>('filterleiste')
+  const leiste = await einstellung<{ versand: boolean; fertigung: boolean }>('filterleiste')
+  const leisteListen = [
+    {
+      k: 'versand' as const,
+      an: Boolean(leiste.versand),
+      titel: 'Versandbereit auf /versand',
+      text: 'Ansichten (Einzelpositionen, Kleinpaket, Welt …), Schnellsuche über alle Spalten, Filter je Feld als Chips, Produkt als Baum, Sortieren per Spaltenkopf.',
+      tip: 'Zeigt auf /versand die neue Filterleiste statt des Formulars mit vier Feldern.',
+    },
+    {
+      k: 'fertigung' as const,
+      an: Boolean(leiste.fertigung),
+      titel: 'Fertigungsaufträge auf /fertigung',
+      text: 'Status, Produkt, Termin, Material, Auftrag, Überfällig, Startbar … — gefiltert in der Datenbank, Blättern behält den Filter.',
+      tip: 'Zeigt auf /fertigung die Filterleiste statt der Status-Schilder und des Produktfilters.',
+    },
+  ]
+  const leisteZahl = leisteListen.filter((l) => l.an).length
   const druckModus = druck.modus === 'bruecke' ? 'bruecke' : 'pdf'
   const agenten = Object.entries(druck.agenten ?? {}).sort((a, b) => (a[1] < b[1] ? 1 : -1))
   const jetzt = Date.now()
@@ -102,23 +119,25 @@ export default async function VersandPage() {
       </Card>
 
       <Card
-        title="Filterleiste (Versandbereit)"
-        actions={<Zustand ton={leiste.versand ? 'ok' : 'off'}>{leiste.versand ? 'eingeschaltet' : 'aus'}</Zustand>}
+        title="Filterleiste (Listen)"
+        actions={<Zustand ton={leisteZahl > 0 ? 'ok' : 'off'}>{leisteZahl > 0 ? `${leisteZahl} von 2 eingeschaltet` : 'aus'}</Zustand>}
       >
         <ActionForm action={filterleisteSpeichern}>
-          <label title="Zeigt auf /versand die neue Filterleiste statt des Formulars mit vier Feldern." style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 12 }}>
-            <input type="checkbox" name="versand" defaultChecked={Boolean(leiste.versand)} />
-            <span>
-              <strong>Neue Filterleiste auf /versand</strong> — Ansichten (Einzelpositionen, Kleinpaket, Welt …),
-              Schnellsuche über alle Spalten, Filter je Feld als Chips, Produkt als Baum, Sortieren per
-              Spaltenkopf; alles steht in der Adresse und lässt sich teilen.
-            </span>
-          </label>
-          <button title="Speichert, ob /versand die neue Filterleiste zeigt — gilt sofort." className="primary" type="submit">Speichern</button>
+          {leisteListen.map((l) => (
+            <label key={l.k} title={l.tip} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 12 }}>
+              <input type="hidden" name="listen" value={l.k} />
+              <input type="checkbox" name={l.k} defaultChecked={l.an} />
+              <span>
+                <strong>{l.titel}</strong> — {l.text}
+              </span>
+            </label>
+          ))}
+          <button title="Speichert, welche Listen die neue Filterleiste zeigen — gilt sofort." className="primary" type="submit">Speichern</button>
         </ActionForm>
         <p className="small muted" style={{ margin: '10px 0 0' }}>
-          Aus: das bisherige Formular (nur Einzelposition, SKU, Land, Produkt). Alte Links wie{' '}
-          <code className="mono">/versand?einzel=on&amp;sku=KC-</code> wirken in beiden Stellungen gleich.
+          Aus: die Seite wie bisher. Alles steht in der Adresse und lässt sich teilen; alte Links wie{' '}
+          <code className="mono">/versand?einzel=on&amp;sku=KC-</code> oder{' '}
+          <code className="mono">/fertigung?status=ueberfaellig</code> wirken in beiden Stellungen gleich.
         </p>
       </Card>
 

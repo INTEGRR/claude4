@@ -1,19 +1,23 @@
 # Filterleiste — ein Baustein für Listen
 
 Stand 2026-12-06 (Entscheidungslog „Filterleiste: ein Baustein für alle
-Listen", „Filterleiste: SQL-Baustein und Datumsfeld"). Angeschlossene Listen, je per Einstellung
+Listen", „… SQL-Baustein und Datumsfeld", „Fertigungsaufträge …").
+Angeschlossene Listen, je per Einstellung
 eingeschaltet (Standard aus, siehe [Umschalter](#umschalter)):
 
 | Liste | Seite | ausgewertet |
 |---|---|---|
 | **Versandbereit** (`versand-bereit`) | `/versand` | im Speicher (der Regelvorschlag entsteht in TypeScript) |
+| **Fertigungsaufträge** (`fertigung-auftraege`) | `/fertigung` | in der Datenbank ([SQL-Baustein](#sql-baustein)), vor `limit/offset` (die Liste blättert) |
 
 ## Bedienung
 
 Von oben nach unten:
 
 1. **Ansichten** als Schilder — fertige Filter der Liste (Versandbereit:
-   Alle, Einzelpositionen, Kleinpaket, Welt (zollpflichtig), Am Packtisch).
+   Alle, Einzelpositionen, Kleinpaket, Welt (zollpflichtig), Am Packtisch;
+   Fertigung: Alle, Bestätigt, In Bearbeitung, Startbar, Material
+   fehlt, Überfällig, Erledigt).
    Die aktive ist dunkel gefüllt. Eine Ansicht ersetzt Filter und Suche;
    die Sortierung bleibt. Gespeicherte eigene Ansichten kommen in Phase 2.
 2. **Schnellsuche** — durchsucht alle Textspalten der Zeile; jedes Wort
@@ -40,7 +44,7 @@ Editor je Feldtyp — überall gleich:
 | Gewicht (`gewicht`) | wie Zahl, Eingabe in g oder kg, deutsches Komma („1,5" kg). In der Adresse immer Gramm. |
 | Datum (`datum`) | Schnellwahl als Knöpfe — heute · gestern · diese Woche (Montag bis Sonntag) · letzte 7 Tage (heute und die sechs davor) · dieser Monat · letzter Monat; wirkt sofort, nochmal klicken hebt auf. Oder „von … bis …" (ein Tag reicht, beide Tage zählen mit), „Übernehmen". Tage immer nach deutscher Zeit (Europe/Berlin). |
 | Text (`text`) | Nur hier eine Bedingung: enthält · beginnt mit · endet mit · ist genau · enthält nicht · ist leer · ist nicht leer. Felder mit mehreren Werten (SKU je Position, Kunde/Empfänger/Firma): positive Bedingungen genügen mit einem Treffer, „enthält nicht" verlangt, dass keiner passt. „ist leer" bei der SKU = mindestens eine Position ohne SKU. |
-| Produkt (`produkt`) | Baum Eltern-Artikel → Varianten. Haken am Artikel = alle Varianten, auch archivierte und künftige (über die Artikel-ID); aufklappen für einzelne Varianten. Sind alle aktiven Varianten einzeln gewählt, wird daraus der Artikel. Zusatzhaken „nur Lieferungen, die ausschließlich Gewähltes enthalten" — nur, wo eine Zeile mehrere Positionen hat (`nurText` der Definition; Versandbereit ja — eine Liste mit genau einem Produkt je Zeile lässt ihn weg). Suchfeld über Name, Merkmal und SKU. Merkmal-Filter über alle Artikel: Phase 2. |
+| Produkt (`produkt`) | Baum Eltern-Artikel → Varianten. Haken am Artikel = alle Varianten, auch archivierte und künftige (über die Artikel-ID); aufklappen für einzelne Varianten. Sind alle aktiven Varianten einzeln gewählt, wird daraus der Artikel. Zusatzhaken „nur Lieferungen, die ausschließlich Gewähltes enthalten" — nur, wo eine Zeile mehrere Positionen hat (Versandbereit; nicht bei den Fertigungsaufträgen, dort ist es genau ein Erzeugnis je Zeile). Suchfeld über Name, Merkmal und SKU. Merkmal-Filter über alle Artikel: Phase 2. |
 
 Jede Änderung ist eine Navigation auf die neue Adresse — die Zurück-Taste
 nimmt sie zurück, der Link lässt sich teilen. Kein Scan-Sonderverhalten,
@@ -70,8 +74,11 @@ Der ganze Zustand steht in der Adresse (`src/modules/listen/adresse.ts`):
 - **Kanonische Form**: `q`, dann die Felder in Definitionsreihenfolge, dann
   `sort`, dann fremde Parameter; Haken-Werte sortiert. Gleicher Zustand =
   gleiche Adresse (Rundlauf-Test).
-- **Fremde Parameter** (Versand: `seite`, `pro` der Karte „Sendungen")
-  werden nie gelesen und reisen unverändert mit.
+- **Fremde Parameter** (Versand: `seite`, `pro` der Karte „Sendungen";
+  Fertigung: `seite`, `pro` der eigenen Seitenleiste) werden nie als
+  Filter gelesen. Auf `/versand` reisen sie unverändert mit; auf
+  `/fertigung` beginnt eine Filteränderung wieder auf Seite 1 (`seite`
+  fällt weg, `pro` bleibt), Blättern behält alle Filter.
 - **Unbekanntes oder Ungültiges** führt nie zu einem Fehler: es fällt weg
   und steht als Hinweis über der Liste („Filter „land=XYZ1" ignoriert —
   Lieferland kennt „XYZ1" nicht."). Leere Werte (`sku=` aus alten
@@ -91,6 +98,27 @@ Sie behalten ihre Bedeutung in beiden Stellungen des Umschalters:
 | `land=CH` | Lieferland = CH (auch `ch`, `CHE`) |
 | `produkt=V53WPAK` | Versandmethode = V53WPAK (Alias: ohne `t:`/`v:` und ein DHL-Code) |
 
+### Alte Adressen von /fertigung
+
+Gelesen über Aliase der Definition (`src/modules/fertigung/auftraege-definition.ts`),
+in beiden Stellungen des Umschalters gleich:
+
+| alt | neu gelesen als |
+|---|---|
+| `status=confirmed` (jeder Belegstatus) | Status = Bestätigt (gleicher Schlüssel) |
+| `status=ueberfaellig` | Überfällig = ja (es ist kein Belegstatus) |
+| `material=bereit` | Startbar = ja (bestätigt, Material vollständig — genau der alte Filter) |
+| `produkt=<Varianten-ID>` | Produkt = diese Variante (`v:`) |
+| `auftrag=<Verkaufsauftrag-ID>` | Verkaufsauftrag = dieser Beleg (Chip „S00811 · #1234"); Querverweise aus Verkauf und Kommissionieren |
+| `seite`, `pro` | Seitenleiste wie bisher |
+
+Der Prozesstest `tests/prozesse/filterleiste-sql.test.ts` gleicht 144
+Kombinationen von `status`, `produkt`, `material` und `auftrag` (und drei
+Seiten) gegen die alte Abfrage ab — dieselben Aufträge in derselben
+Reihenfolge. Was früher ein Fehler 500 war (`status=erfunden`) oder still
+ignoriert wurde (`produkt=keine-uuid`), ist jetzt ein Hinweis; `auftrag=`
+ohne ID ist ein Textfilter „Auftrag enthält …".
+
 ### Alte Adressen von /versand: Abgleich
 
 Der Prozesstest `tests/prozesse/filterleiste-versand.test.ts` gleicht für
@@ -107,8 +135,8 @@ Kommissionieren; die alte Funktion zählte Gruppen gleicher SKU).
    (`schluessel`, `label`, `typ`, `standard`, `hinweis`, Getter je Typ:
    `wert`/`werte`/`positionen`; Haken mit festen `optionen` oder `pruefe`),
    `sortierungen`, `ansichten` (kanonische Abfrage), `suchtext`,
-   `fremdeParameter`, ggf. `aliase`. In der Datenbank als `SqlListe`
-   (`src/modules/listen/sql.ts`): dieselbe
+   `fremdeParameter`, ggf. `aliase`. In der Datenbank nach dem Muster
+   `src/modules/fertigung/auftraege-definition.ts` (`SqlListe`): dieselbe
    Beschreibung, aber je Feld ein SQL-Ausdruck statt Getter, dazu `von`,
    `basis`, `idSpalte`, `standardOrdnung`, `suchtext` als SQL
    ([SQL-Baustein](#sql-baustein)). Höchstens Standardfelder plus zwölf.
@@ -125,8 +153,9 @@ Kommissionieren; die alte Funktion zählte Gruppen gleicher SKU).
    (Handy: Karten, Beschriftung aus dem Spaltenkopf).
 4. Hängt an der Liste eine Client-Auswahl (Haken je Zeile), leert sie sich,
    sobald sich die kanonische Abfrage ändert (Versand: `AuswahlBereich
-   schluessel=…`; bei einer blätternden Liste gehört die Seite mit in den
-   Schlüssel) — sonst blieben bei
+   schluessel=…`; Fertigung: `FertigungBulk schluessel=…` mit Filter,
+   Sortierung und Seite — auch die Druckstufe „Zettel gedruckt" und die
+   Sitzungsablage gelten nur für genau diese Adresse) — sonst blieben bei
    einem Filterwechsel Haken an Zeilen stehen, die nicht mehr angezeigt
    werden. Kein React-`key` um die Leiste: der würde den offenen Editor bei
    jeder Änderung schließen.
@@ -163,8 +192,9 @@ Zustand parametrisierte Fragmente; `sql-laden.ts` führt die Zähler aus.
   `src/modules/listen` (Wächter). Ein Test mit Attrappen-Tag
   (`tests/filterleiste-sql.test.ts`) prüft für jede Feld×Bedienung einer
   Testliste und jeder SQL-Liste des Katalogs, dass kein Nutzerwert im
-  SQL-Text steht. Der Prozesstest gegen eine echte Datenbank kommt mit der
-  ersten SQL-Liste.
+  SQL-Text steht; der Prozesstest
+  `tests/prozesse/filterleiste-sql.test.ts` lässt jede Kombination gegen
+  eine echte Datenbank laufen.
 - **Kontext**: Werte wie „ich" ersetzt `imKontext` durch den Namen des
   Benutzers — als Parameter.
 - **Lieferland in SQL** (`src/modules/versand/lieferland-sql.ts`):
@@ -174,9 +204,19 @@ Zustand parametrisierte Fragmente; `sql-laden.ts` führt die Zähler aus.
 
 ## Umschalter
 
-`settings.filterleiste.versand` (Standard aus), geschrieben über die
-Registry-Aktion `einstellungen.filterleiste_setzen` (Torwächter, Admin),
-bedienbar unter Einstellungen → Versand → „Filterleiste (Versandbereit)".
+`settings.filterleiste.versand`, `.fertigung` (je
+Standard aus), geschrieben über die Registry-Aktion
+`einstellungen.filterleiste_setzen` (Torwächter, Admin; nur die
+übergebenen Listen ändern sich), bedienbar unter Einstellungen → Versand →
+„Filterleiste (Listen)". Aus verhält sich jede Seite wie vorher.
+
+**Fertigung** ein: Leiste statt Status-Schildern, Produkt-Auswahl und
+„nur startbare"; Spaltenköpfe sortieren, Karten am Handy; gefiltert in
+SQL vor `limit/offset`, Seitenleiste und „N von M" stimmen überein. Die
+Karte „Versendet — Fertigung noch durchführen?" wird nie mitgefiltert. Die
+Sammelaktionen (Zettel, Etiketten, Start) arbeiten weiter mit den
+ausdrücklich angehakten IDs; nach jeder Änderung der Adresse sind Haken und
+Druckstufe leer.
 
 **Versandbereit** aus: `/versand` zeigt das bisherige GET-Formular mit vier Feldern und
 rechnet mit `versandbereitListe` wie vorher. Ein: Filterleiste, neue
@@ -198,3 +238,4 @@ Lieferungen.
 - `src/modules/versand/versandbereit-definition.ts`,
   `versandbereit-eintraege.ts` (Zeilen und Produktbaum aus der Datenbank),
   `dhl-produkte.ts` (die eine DHL-Produktliste), `lieferland-sql.ts`.
+- `src/modules/fertigung/auftraege-definition.ts`, `auftragsliste.ts`.

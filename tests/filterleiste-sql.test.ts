@@ -3,7 +3,7 @@
  * mit einem Attrappen-Tag geprüft, dass kein Nutzerwert im SQL-Text landet
  * (nur als Parameter), dass Unsinn vorher wegfällt, Sortierung nur aus
  * festen Fragmenten kommt und unter src/modules/listen kein `.unsafe`
- * steht. Gegen eine echte Datenbank:
+ * steht. Dazu die alten Adressen von /fertigung. Gegen eine echte Datenbank:
  * tests/prozesse/filterleiste-sql.test.ts.
  */
 import test, { describe } from 'node:test'
@@ -27,6 +27,7 @@ import {
 import { schemaVon } from '../src/modules/listen/typen.ts'
 import { DATUM_SCHNELL, type FeldFilter, type FilterZustand, TEXT_OPS } from '../src/modules/listen/zustand.ts'
 import { LISTEN } from '../src/modules/listen/katalog.ts'
+import { FERTIGUNG_AUFTRAEGE } from '../src/modules/fertigung/auftraege-definition.ts'
 
 /** Attrappe des postgres.js-Tags: verschachtelte Fragmente werden flach, Werte bleiben Parameter. */
 class Frag {
@@ -335,6 +336,41 @@ describe('SQL-Baustein: Unsinn wirft nie', () => {
         const a = schreibeAdresse(schemaVon(def), g.zustand)
         assert.equal(schreibeAdresse(schemaVon(def), leseAdresse(def, a).zustand), a)
       }
+    }
+  })
+})
+
+describe('Fertigung: alte Adressen behalten ihre Bedeutung', () => {
+  const D = FERTIGUNG_AUFTRAEGE
+  const FAELLE: [string, Record<string, FeldFilter>][] = [
+    ['status=confirmed', { status: { typ: 'auswahl', werte: ['confirmed'] } }],
+    ['status=ueberfaellig', { ueberfaellig: { typ: 'janein', wert: true } }],
+    ['material=bereit', { startbar: { typ: 'janein', wert: true } }],
+    [`produkt=${UUID_A}`, { produkt: { typ: 'produkt', artikel: [], varianten: [UUID_A], nur: false } }],
+    [`auftrag=${UUID_B}`, { verkauf: { typ: 'auswahl', werte: [UUID_B] } }],
+    ['produkt=&status=done', { status: { typ: 'auswahl', werte: ['done'] } }],
+    [`status=progress&produkt=${UUID_A}&material=bereit&auftrag=${UUID_B}&seite=2&pro=100`, {
+      status: { typ: 'auswahl', werte: ['progress'] },
+      produkt: { typ: 'produkt', artikel: [], varianten: [UUID_A], nur: false },
+      startbar: { typ: 'janein', wert: true },
+      verkauf: { typ: 'auswahl', werte: [UUID_B] },
+    }],
+    ['seite=3', {}],
+  ]
+  for (const [adresse, erwartet] of FAELLE) {
+    test(`„${adresse}"`, () => {
+      const g = leseAdresse(D, adresse)
+      assert.deepEqual(g.ignoriert, [])
+      assert.deepEqual(g.zustand.filter, erwartet)
+    })
+  }
+
+  test('früher ein Fehler 500, heute ein Hinweis', () => {
+    for (const a of ['status=erfunden', 'auftrag=S0081', 'produkt=keine-uuid', 'produkt.nur=t:' + UUID_A]) {
+      const g = leseAdresse(D, a)
+      // auftrag=S0081 ist jetzt ein Textfilter (Auftragsnummer enthält) — kein Hinweis.
+      if (a.startsWith('auftrag=')) assert.deepEqual(g.zustand.filter.auftrag, { typ: 'text', op: 'enthaelt', text: 'S0081' })
+      else assert.equal(g.ignoriert.length, 1, a)
     }
   })
 })

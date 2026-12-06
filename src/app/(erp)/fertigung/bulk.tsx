@@ -42,16 +42,32 @@ type Stufe = 'auswahl' | 'gedruckt' | 'startet'
 /** Sitzungsablage-Schlüssel für Auswahl + Druckstufe (überlebt den Sammeldruck-Umweg). */
 const ABLAGE = 'fertigung-bulk'
 
-export function FertigungBulk({ rows, siehtProdukte = true }: {
+export function FertigungBulk({ rows, siehtProdukte = true, schluessel, koepfe }: {
   rows: BulkZeile[]
   /** Werker-Sicht (2026-11-29): ohne Zugriff auf Produkte bleibt der Name Text. */
   siehtProdukte?: boolean
+  /**
+   * Filterleiste (2026-12-06): die Adresse der angezeigten Liste (Filter,
+   * Sortierung, Seite). Ändert sie sich, leeren sich Auswahl und Druckstufe —
+   * sonst blieben Haken an Aufträgen stehen, die nicht mehr angezeigt werden.
+   * Die Sitzungsablage gilt nur für dieselbe Adresse. Ohne: wie bisher.
+   */
+  schluessel?: string
+  /** Spaltenköpfe mit Sortier-Link (Filterleiste), je Spalte; sonst Text. */
+  koepfe?: Partial<Record<'nummer' | 'produkt' | 'menge' | 'status' | 'material' | 'auftrag' | 'termin', React.ReactNode>>
 }) {
   const router = useRouter()
   const [gewaehlt, setGewaehlt] = useState<Set<string>>(new Set())
   const [stufe, setStufe] = useState<Stufe>('auswahl')
   const [meldung, setMeldung] = useState<{ text: string; fehler: boolean; link?: string } | null>(null)
   const geladen = useRef(false)
+  const [letzterSchluessel, setLetzterSchluessel] = useState(schluessel)
+  if (letzterSchluessel !== schluessel) {
+    setLetzterSchluessel(schluessel)
+    setGewaehlt(new Set())
+    setStufe('auswahl')
+    setMeldung(null)
+  }
 
   const startbar = (r: BulkZeile) => r.state === 'confirmed' && r.missing === 0 && !r.halt
   const startbare = rows.filter(startbar)
@@ -65,8 +81,10 @@ export function FertigungBulk({ rows, siehtProdukte = true }: {
     try {
       const roh = sessionStorage.getItem(ABLAGE)
       if (roh) {
-        const daten = JSON.parse(roh) as { auswahl?: string[]; stufe?: string }
-        if (Array.isArray(daten.auswahl) && daten.auswahl.length > 0) {
+        const daten = JSON.parse(roh) as { auswahl?: string[]; stufe?: string; schluessel?: string }
+        // Mit Filterleiste nur für dieselbe Liste (Filter, Sortierung, Seite).
+        if (schluessel !== undefined && daten.schluessel !== schluessel) sessionStorage.removeItem(ABLAGE)
+        else if (Array.isArray(daten.auswahl) && daten.auswahl.length > 0) {
           setGewaehlt(new Set(daten.auswahl.filter((id) => typeof id === 'string')))
           if (daten.stufe === 'gedruckt') setStufe('gedruckt')
         }
@@ -75,6 +93,7 @@ export function FertigungBulk({ rows, siehtProdukte = true }: {
       // Ohne Ablage (Privatmodus o. Ä.) startet die Auswahl einfach leer.
     }
     geladen.current = true
+    // Nur beim ersten Laden — ein späterer Wechsel der Adresse leert oben.
   }, [])
   useEffect(() => {
     if (!geladen.current) return
@@ -83,13 +102,13 @@ export function FertigungBulk({ rows, siehtProdukte = true }: {
       else {
         sessionStorage.setItem(
           ABLAGE,
-          JSON.stringify({ auswahl: [...gewaehlt], stufe: stufe === 'gedruckt' ? 'gedruckt' : 'auswahl' }),
+          JSON.stringify({ auswahl: [...gewaehlt], stufe: stufe === 'gedruckt' ? 'gedruckt' : 'auswahl', schluessel }),
         )
       }
     } catch {
       // Speichern ist Komfort — ohne Ablage funktioniert der Ablauf im Tab.
     }
-  }, [gewaehlt, stufe])
+  }, [gewaehlt, stufe, schluessel])
 
   const umschalten = (id: string) => {
     // Jede Änderung der Auswahl entwertet eine schon bestätigte Druckstufe.
@@ -131,7 +150,7 @@ export function FertigungBulk({ rows, siehtProdukte = true }: {
         // die Sitzungsablage wieder. Direkt schreiben, damit der Stand vor
         // der Navigation sicher liegt.
         try {
-          sessionStorage.setItem(ABLAGE, JSON.stringify({ auswahl, stufe: 'gedruckt' }))
+          sessionStorage.setItem(ABLAGE, JSON.stringify({ auswahl, stufe: 'gedruckt', schluessel }))
         } catch {
           // Ohne Ablage geht nur der Umweg über erneutes Auswählen.
         }
@@ -239,20 +258,20 @@ export function FertigungBulk({ rows, siehtProdukte = true }: {
         <thead>
           <tr>
             {startbare.length > 0 && <th style={{ width: 34 }} aria-label="Auswahl" />}
-            <th>Nummer</th>
-            <th>Produkt</th>
-            <th className="num">Menge</th>
-            <th>Status</th>
-            <th>Material</th>
-            <th>Auftrag</th>
-            <th>Termin</th>
+            <th>{koepfe?.nummer ?? 'Nummer'}</th>
+            <th>{koepfe?.produkt ?? 'Produkt'}</th>
+            <th className="num">{koepfe?.menge ?? 'Menge'}</th>
+            <th>{koepfe?.status ?? 'Status'}</th>
+            <th>{koepfe?.material ?? 'Material'}</th>
+            <th>{koepfe?.auftrag ?? 'Auftrag'}</th>
+            <th>{koepfe?.termin ?? 'Termin'}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
               {startbare.length > 0 && (
-                <td>
+                <td data-label="">
                   <input title="Wählt den Auftrag für Zetteldruck und Produktionsstart aus."
                     type="checkbox"
                     aria-label={`${r.number} auswählen`}

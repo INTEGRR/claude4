@@ -14,6 +14,14 @@ import { istFertigungsNachfrage, nachfrageNummern } from '@/modules/verkauf/exte
 import { date } from '@/modules/shared/format'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
+import { einstellung } from '@/modules/einstellungen/lesen'
+import { Filterleiste, SortKopf, SortWahl } from '@/components/filterleiste'
+import { fremdeAus, leseAdresse, schreibeAdresse } from '@/modules/listen/adresse'
+import { schemaVon } from '@/modules/listen/typen'
+import { istGefiltert } from '@/modules/listen/zustand'
+import { sqlZaehlung } from '@/modules/listen/sql-laden'
+import { FERTIGUNG_AUFTRAEGE } from '@/modules/fertigung/auftraege-definition'
+import { fertigungAuftraege, fertigungTreffer } from '@/modules/fertigung/auftragsliste'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,12 +30,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export default async function FertigungPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; produkt?: string; material?: string; auftrag?: string; seite?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const user = await requireArea('fertigung')
   const params = await searchParams
-  const { status, produkt: produktRoh, material, auftrag: auftragRoh } = params
   const seite = seitenParameter(params)
+  // Filterleiste (Entscheidungslog 2026-12-06): per Einstellung, Standard aus.
+  // Aus = die Seite wie bisher (Status-Schilder, Produkt, „nur startbare").
+  const leisteAn = (await einstellung<{ fertigung?: boolean }>('filterleiste')).fertigung === true
+  const { status, produkt: produktRoh, material, auftrag: auftragRoh } = params as {
+    status?: string
+    produkt?: string
+    material?: string
+    auftrag?: string
+  }
   // Das GET-Formular schickt produkt= auch leer mit — ''::uuid wäre ein 500.
   const produkt = produktRoh || undefined
   const nurStartbare = material === 'bereit'
@@ -37,12 +53,14 @@ export default async function FertigungPage({
   // Filter „Fertigung zum Auftrag" (Querverweis vom Verkauf, „N offen"):
   // nur gültige UUIDs, sonst wäre Unsinn in der Adresszeile ein 500.
   const auftrag = auftragRoh && UUID.test(auftragRoh) ? auftragRoh : undefined
-  const [auftragKopf] = auftrag
+  const [auftragKopf] = !leisteAn && auftrag
     ? await sql<{ id: string; number: string; shopify_order_name: string | null }[]>`
         select id, number, shopify_order_name from sales_orders where id = ${auftrag}`
     : []
 
-  const rows = await sql<
+  const rows = leisteAn
+    ? []
+    : await sql<
     {
       id: string
       number: string
@@ -105,6 +123,9 @@ export default async function FertigungPage({
   const gefiltert = nurStartbare
     ? rows.filter((r) => r.state === 'confirmed' && r.missing === 0)
     : rows
+
+  const leiste = leisteAn ? await filterleisteLaden(params, seite) : null
+  const siehtProdukte = canAccess(user.rollen, 'produkte', user.befugnisse)
 
   const products = await sql<{ id: string; label: string }[]>`
     select distinct pv.id, coalesce(pv.display_name, pt.name) as label
@@ -276,7 +297,7 @@ export default async function FertigungPage({
         </Card>
       )}
 
-      {auftrag && (
+      {!leiste && auftrag && (
         <div className="notice info">
           <span className="led" style={{ background: 'var(--info)' }} /> Gefiltert auf Auftrag{' '}
           {auftragKopf ? (
@@ -292,6 +313,47 @@ export default async function FertigungPage({
         </div>
       )}
 
+      {leiste ? (
+        <Card tight>
+          <Filterleiste
+            definition={FERTIGUNG_AUFTRAEGE}
+            pfad="/fertigung"
+            zaehlung={leiste.zaehlung}
+            treffer={leiste.treffer}
+            zustand={leiste.zustand}
+            fremde={leiste.fremde}
+            ignoriert={leiste.ignoriert}
+            produktBaum={leiste.zaehlung.baum}
+            einheit={['Auftrag', 'Aufträge']}
+          />
+          {leiste.rows.length === 0 ? (
+            <Empty>
+              {istGefiltert(leiste.zustand) ? 'Kein Fertigungsauftrag passt zu diesen Filtern.' : 'Keine Fertigungsaufträge.'}
+            </Empty>
+          ) : (
+            <>
+              <SortWahl definition={FERTIGUNG_AUFTRAEGE} pfad="/fertigung" zustand={leiste.zustand} fremde={leiste.fremde} />
+              <TableWrap karten>
+                <FertigungBulk
+                  rows={leiste.rows}
+                  siehtProdukte={siehtProdukte}
+                  schluessel={leiste.schluessel}
+                  koepfe={Object.fromEntries(
+                    (['nummer', 'produkt', 'menge', 'status', 'material', 'auftrag', 'termin'] as const).map((k) => [
+                      k,
+                      <SortKopf key={k} definition={FERTIGUNG_AUFTRAEGE} pfad="/fertigung" zustand={leiste.zustand} fremde={leiste.fremde} schluessel={k}>
+                        {FERTIGUNG_AUFTRAEGE.sortierungen.find((x) => x.schluessel === k)?.label ?? k}
+                      </SortKopf>,
+                    ]),
+                  )}
+                />
+              </TableWrap>
+            </>
+          )}
+          {/* Blättern behält Filter und Sortierung (alle Parameter der Adresse). */}
+          <Seiten pfad="/fertigung" params={params} seite={seite} gesamt={leiste.treffer} />
+        </Card>
+      ) : (
       <Card tight>
         {/* Filter: der aktive Zustand wird von der LED getragen, nicht von einer
             orangen Fläche — der Akzent bleibt der Primärtaste vorbehalten.
@@ -334,11 +396,37 @@ export default async function FertigungPage({
           </Empty>
         ) : (
           <TableWrap>
-            <FertigungBulk rows={gefiltert} siehtProdukte={canAccess(user.rollen, 'produkte', user.befugnisse)} />
+            <FertigungBulk rows={gefiltert} siehtProdukte={siehtProdukte} />
           </TableWrap>
         )}
         <Seiten pfad="/fertigung" params={params} seite={seite} gesamt={gesamt} />
       </Card>
+      )}
     </>
   )
+}
+
+/**
+ * Filterleiste „Fertigungsaufträge" (Entscheidungslog 2026-12-06): Adresse
+ * lesen, Zähler und Zeilen in der Datenbank — gefiltert VOR limit/offset.
+ * Die Karte „Versendet — Fertigung noch durchführen?" bleibt ungefiltert.
+ */
+async function filterleisteLaden(params: Record<string, string | string[] | undefined>, seite: ReturnType<typeof seitenParameter>) {
+  const gelesen = leseAdresse(FERTIGUNG_AUFTRAEGE, params)
+  const zaehlung = await sqlZaehlung(FERTIGUNG_AUFTRAEGE, gelesen.zustand)
+  const zustand = zaehlung.zustand
+  const rows = await fertigungAuftraege(zustand, seite)
+  const schema = schemaVon(FERTIGUNG_AUFTRAEGE)
+  const alleFremden = fremdeAus(schema, params)
+  return {
+    zustand,
+    zaehlung,
+    rows,
+    treffer: rows.length === 0 && seite.offset > 0 ? await fertigungTreffer(zustand) : gesamtAus(rows),
+    ignoriert: [...gelesen.ignoriert, ...zaehlung.ignoriert],
+    // Eine Filteränderung beginnt wieder auf Seite 1; die Seitengröße bleibt.
+    fremde: alleFremden.filter(([k]) => k !== 'seite'),
+    // Auswahl und Druckstufe gelten nur für genau diese Liste (auch Seite).
+    schluessel: schreibeAdresse(schema, zustand, alleFremden),
+  }
 }

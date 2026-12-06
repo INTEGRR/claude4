@@ -437,11 +437,17 @@ const SCHNAPPSCHUSS: Record<string, string[]> = {
     'produkt', 'methode', 'gewicht', 'sku', 'land', 'zone', 'einzel', 'positionen', 'stueck',
     'kunde', 'lieferung', 'auftrag', 'label', 'kommissionierung', 'kartonage', 'dringend',
   ],
+  // Schritt 3 (2026-12-06): Listen mit dem SQL-Baustein.
+  'fertigung-auftraege': [
+    'produkt', 'status', 'termin', 'material', 'auftrag', 'ueberfaellig', 'startbar', 'kunde', 'land',
+    'dringend', 'verantwortlich', 'sku', 'angehalten', 'menge', 'bestelldatum', 'verkauf', 'lieferung',
+  ],
 }
 
 /** Standardfelder je Liste, wie beschlossen. */
 const STANDARD: Record<string, string[]> = {
   'versand-bereit': ['produkt', 'methode', 'gewicht', 'sku', 'land'],
+  'fertigung-auftraege': ['produkt', 'status', 'termin', 'material', 'auftrag'],
 }
 
 describe('Filterleiste: Wächter', () => {

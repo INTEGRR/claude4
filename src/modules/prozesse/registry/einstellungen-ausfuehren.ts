@@ -203,16 +203,18 @@ export async function kommissionierenSetzen(
   }
 }
 
-/** Filterleiste (Entscheidungslog 2026-12-06): bewusst vom Betreiber eingeschaltet, Standard aus. */
+/** Filterleiste (Entscheidungslog 2026-12-06): je Liste bewusst vom Betreiber eingeschaltet, Standard aus. */
 export async function filterleisteSetzen(
-  p: { versand: boolean },
+  p: { versand?: boolean; fertigung?: boolean },
   _ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
-  await einstellungMergen('filterleiste', { versand: p.versand })
+  const namen = { versand: '/versand', fertigung: '/fertigung' } as const
+  const neu: Record<string, boolean> = {}
+  for (const k of Object.keys(namen) as (keyof typeof namen)[]) if (typeof p[k] === 'boolean') neu[k] = p[k] as boolean
+  await einstellungMergen('filterleiste', neu)
+  const teile = Object.entries(neu).map(([k, an]) => `${namen[k as keyof typeof namen]} ${an ? 'ein' : 'aus'}`)
   return {
-    text: p.versand
-      ? 'Filterleiste auf /versand eingeschaltet — Ansichten, Suche und Filter je Feld.'
-      : 'Filterleiste auf /versand ausgeschaltet — wieder das bisherige Formular.',
+    text: `Filterleiste: ${teile.join(', ')}${Object.values(neu).some(Boolean) ? ' — Ansichten, Suche und Filter je Feld.' : ' — wieder die bisherige Seite.'}`,
   }
 }
 

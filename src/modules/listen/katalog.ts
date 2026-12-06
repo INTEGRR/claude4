@@ -3,11 +3,13 @@
  * die <Filterleiste> zeigt, nimmt ihre Definition von hier — der Wächter
  * tests/filterleiste.test.ts prüft Schlüssel, Eindeutigkeit und den
  * Schnappschuss der Adress-Schlüssel. Im Speicher ausgewertet: Versandbereit;
- * Listen, die in der Datenbank filtern, nehmen den SQL-Baustein (./sql.ts).
+ * in der Datenbank (SQL-Baustein, ./sql.ts): Fertigungsaufträge.
  */
 import type { ListenBeschreibung } from './typen.ts'
 import { VERSANDBEREIT } from '../versand/versandbereit-definition.ts'
+import { FERTIGUNG_AUFTRAEGE } from '../fertigung/auftraege-definition.ts'
 
 export const LISTEN: Record<string, ListenBeschreibung> = {
   VERSANDBEREIT,
+  FERTIGUNG_AUFTRAEGE,
 }

@@ -294,6 +294,13 @@ start → ereignis „Bestellung eingegangen" (shop:bestellung_eingegangen, conf
   Einziger Schreibweg ist der Umschalter `einstellungen.filterleiste_setzen`
   (prozessfrei, Torwächter, Admin; Standard aus). Massendruck und
   Packzettel bekommen weiter die angezeigten IDs.
+  Seit Schritt 3 auch `/fertigung`, mit eigenem Schalter
+  (`settings.filterleiste.fertigung`) und in der Datenbank gefiltert
+  (SQL-Baustein `src/modules/listen/sql.ts`). Auch dort nur lesend: die
+  Sammelaktionen der Fertigung (`fertigung.zettel_drucken`, `.etikett_drucken`,
+  `.massenstart`) bekommen weiter die ausdrücklich angehakten IDs. Der
+  Status der Fertigungsaufträge wird nur gelesen (Belegstatus bleibt die
+  einzige Zustandswahrheit).
 - **Versand in der Registry** (`versand.*`): label_erstellen (im Prozess),
   massendruck/label_stornieren/tracking_aktualisieren/retourenlabel als
   prozessfreie Werkzeuge; versand/actions.ts sind Dreizeiler um
