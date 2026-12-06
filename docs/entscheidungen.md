@@ -9,6 +9,34 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Transfers mit Filterleiste; „nur offene" bleibt ein Umschalter
+
+Schritt 4 des Plans, Teil 2: `/lager` (Transfers) bekommt die
+Filterleiste, eingeschaltet über `settings.filterleiste.lager` (Standard
+aus; aus = die Seite exakt wie bisher).
+
+- **Felder** (Quellen am Code geprüft): Art, Status, Termin, Partner,
+  Produkt mit „nur Gewähltes" (Standard); Überfällig, Quellbeleg,
+  Verkaufsauftrag, Auftrag, Lieferland (nur Warenausgänge), Dringend,
+  Positionen, SKU, Verantwortlich, Erledigt am. Keine Betragsfelder.
+- **„Nur offene" bleibt die Vorgabe** und `offen=0` ein Umschalter der
+  Seite (fremder Parameter → `kontext.umschalter` → `basis` der Definition
+  wählt zwischen festen Fragmenten). Als Ja/Nein-Feld hätte „fehlt" nicht
+  mehr „nur offene" heißen können, ohne alte Links umzudeuten. Der Knopf
+  „Auch erledigte zeigen" behält die Filter.
+- **`auftrag=<ID>`** (Lieferstatus-Schild im Verkauf) bleibt Alias auf das
+  Feld Verkaufsauftrag mit lesbarem Chip — dieselbe Lösung wie in der
+  Fertigung; ohne gültige ID ist `auftrag=` ein Textfilter.
+- **Positionen** wie die Spalte (alle Bewegungen, auch stornierte) — die
+  Regel „verschiedene Varianten, ohne stornierte" hätte der Spalte
+  widersprochen. Produkt und SKU prüfen nur nicht stornierte Bewegungen.
+- **Überfällig** sommerzeitsicher nach deutscher Zeit. Alt gegen neu: 60
+  Kombinationen von `art`, `offen`, `auftrag`, `ueberfaellig` und fünf
+  Seiten, dieselben Transfers in derselben Reihenfolge.
+- Doku: [module/lager.md](module/lager.md),
+  [module/filterleiste.md](module/filterleiste.md),
+  [module/einstellungen.md](module/einstellungen.md), [prozesse.md](prozesse.md).
+
 ## 2026-12-06 — Verkaufsaufträge mit Filterleiste; Betragsfelder nur mit „kosten", Zeitlimit 5 s
 
 Schritt 4 des Plans, Teil 1: `/verkauf` bekommt die Filterleiste,

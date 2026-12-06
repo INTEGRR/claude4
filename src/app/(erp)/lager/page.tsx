@@ -7,6 +7,14 @@ import { date } from '@/modules/shared/format'
 import { UUID, herkunftHref } from './herkunft'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
+import { einstellung } from '@/modules/einstellungen/lesen'
+import { Filterleiste, SortKopf, SortWahl } from '@/components/filterleiste'
+import { hrefFuer } from '@/modules/listen/adresse'
+import { schemaVon } from '@/modules/listen/typen'
+import { istGefiltert } from '@/modules/listen/zustand'
+import { leisteLaden } from '@/modules/listen/seite-laden'
+import { LAGER_TRANSFERS } from '@/modules/lager/transfers-definition'
+import { lagerTransfers } from '@/modules/lager/transferliste'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,17 +28,22 @@ const KINDS = [
 export default async function LagerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ art?: string; offen?: string; auftrag?: string; ueberfaellig?: string; seite?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const user = await requireArea('lager')
   // Werker-Sicht (2026-11-29): Bestand und Inventur nur fürs Büro.
   const siehtBestand = canAccess(user.rollen, 'bestand', user.befugnisse)
   const params = await searchParams
-  const { art, offen, auftrag: auftragRoh } = params
+  const { art, offen, auftrag: auftragRoh } = params as { art?: string; offen?: string; auftrag?: string; ueberfaellig?: string }
   const seite = seitenParameter(params)
+  // Filterleiste (Entscheidungslog 2026-12-06): per Einstellung, Standard aus.
+  // Aus = die Seite wie bisher (Art-Schilder, Überfällig, nur offene).
+  if ((await einstellung<{ lager?: boolean }>('filterleiste')).lager === true) {
+    return <TransfersMitLeiste params={params} seite={seite} siehtBestand={siehtBestand} />
+  }
   const onlyOpen = offen !== '0'
   // „Überfällig" (F4): offen und Termin vor heute (Berlin).
-  const nurUeberfaellig = params.ueberfaellig === '1'
+  const nurUeberfaellig = (params as { ueberfaellig?: string }).ueberfaellig === '1'
   // Filter „Transfers zum Auftrag" (Querverweis aus dem Verkauf, z. B. vom
   // Lieferstatus-Schild): nur gültige UUIDs — Unsinn in der Adresszeile
   // wäre sonst ein 500 statt einer leeren Liste.
@@ -204,6 +217,134 @@ export default async function LagerPage({
           </TableWrap>
         )}
         <Seiten pfad="/lager" params={params} seite={seite} gesamt={gesamt} />
+      </Card>
+    </>
+  )
+}
+
+/**
+ * /lager mit der Filterleiste (Schritt 4, Entscheidungslog 2026-12-06):
+ * gefiltert in der Datenbank vor limit/offset, in einer Nur-Lese-Transaktion
+ * mit Zeitlimit 5 s. „Nur offene" bleibt die Vorgabe — `offen=0` ist ein
+ * Umschalter der Seite (fremder Parameter), den jede Filteränderung mitnimmt.
+ */
+async function TransfersMitLeiste({
+  params,
+  seite,
+  siehtBestand,
+}: {
+  params: Record<string, string | string[] | undefined>
+  seite: ReturnType<typeof seitenParameter>
+  siehtBestand: boolean
+}) {
+  const def = LAGER_TRANSFERS
+  const alleZustaende = params.offen === '0'
+  const kontext = { umschalter: { offen: alleZustaende ? '0' : '' } }
+  const leiste = await leisteLaden(def, params, seite, (db, zustand) => lagerTransfers(db, zustand, seite, kontext), kontext)
+  const umschalten = hrefFuer(
+    '/lager',
+    schemaVon(def),
+    leiste.zustand,
+    [...leiste.fremde.filter(([k]) => k !== 'offen'), ...(alleZustaende ? [] : ([['offen', '0']] as [string, string][]))],
+  )
+  const kopf = (k: string, text: string) => (
+    <SortKopf definition={def} pfad="/lager" zustand={leiste.zustand} fremde={leiste.fremde} schluessel={k}>
+      {text}
+    </SortKopf>
+  )
+  return (
+    <>
+      <PageHeader
+        title="Transfers"
+        subtitle="Wareneingänge, Warenausgänge und interne Umlagerungen"
+        actions={
+          siehtBestand ? (
+            <>
+              <Link title="Öffnet die Bestandsübersicht." className="btn" href="/lager/bestand">Bestand</Link>
+              <Link title="Öffnet die Inventur zum Erfassen und Buchen von Zählungen." className="btn" href="/lager/inventur">Inventur</Link>
+            </>
+          ) : undefined
+        }
+      />
+      <Card tight>
+        <Filterleiste
+          definition={LAGER_TRANSFERS}
+          pfad="/lager"
+          zaehlung={leiste.zaehlung}
+          treffer={leiste.treffer}
+          zustand={leiste.zustand}
+          fremde={leiste.fremde}
+          ignoriert={leiste.ignoriert}
+          produktBaum={leiste.zaehlung.baum}
+          einheit={['Transfer', 'Transfers']}
+        />
+        <div className="actions small" style={{ padding: '0 12px 8px' }}>
+          <span className="mono-label">
+            <span className={alleZustaende ? 'led off' : 'led on'} /> {alleZustaende ? 'alle Zustände' : 'nur offene'}
+          </span>
+          <Link title="Schaltet zwischen nur offenen und allen Transfers um — die Filter bleiben." href={umschalten} className="btn small" scroll={false}>
+            {alleZustaende ? 'Nur offene zeigen' : 'Auch erledigte zeigen'}
+          </Link>
+        </div>
+        {leiste.rows.length === 0 ? (
+          <Empty>
+            {leiste.zeitlimit
+              ? 'Die Liste wurde nach 5 Sekunden abgebrochen — bitte enger filtern.'
+              : !alleZustaende
+                ? 'Keine offenen Transfers zu diesen Filtern — „Auch erledigte zeigen" blendet die erledigten ein.'
+                : istGefiltert(leiste.zustand)
+                  ? 'Kein Transfer passt zu diesen Filtern.'
+                  : 'Keine Transfers.'}
+          </Empty>
+        ) : (
+          <>
+            <SortWahl definition={def} pfad="/lager" zustand={leiste.zustand} fremde={leiste.fremde} />
+            <TableWrap karten>
+              <table>
+                <thead>
+                  <tr>
+                    <th>{kopf('nummer', 'Nummer')}</th>
+                    <th>{kopf('art', 'Art')}</th>
+                    <th>{kopf('partner', 'Partner')}</th>
+                    <th>{kopf('quelle', 'Quellbeleg')}</th>
+                    <th className="num">{kopf('positionen', 'Positionen')}</th>
+                    <th>{kopf('status', 'Status')}</th>
+                    <th>{kopf('termin', 'Termin')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leiste.rows.map((r) => {
+                    const quelle = herkunftHref(r.origin_model, r.origin_id)
+                    return (
+                      <tr key={r.id}>
+                        <td className="mono"><Link href={`/lager/${r.id}`}>{r.number}</Link></td>
+                        <td>{r.type_name}</td>
+                        <td>
+                          {r.partner && r.partner_id ? (
+                            <Link href={`/kontakte/${r.partner_id}`}>{r.partner}</Link>
+                          ) : (
+                            (r.partner ?? <span className="muted">—</span>)
+                          )}
+                        </td>
+                        <td className="mono small">
+                          {r.origin_label && quelle ? <Link href={quelle}>{r.origin_label}</Link> : (r.origin_label ?? '—')}
+                        </td>
+                        <td className="num">{r.lines}</td>
+                        <td><Badge state={r.state} kind="picking" href={`/lager/${r.id}`} /></td>
+                        <td className="nowrap mono small">
+                          {date(r.scheduled_date)}{' '}
+                          <Ueberfaellig termin={r.scheduled_date} erledigt={r.state === 'done' || r.state === 'cancel'} />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </TableWrap>
+          </>
+        )}
+        {/* Blättern behält Filter, Sortierung und den Umschalter (alle Parameter der Adresse). */}
+        <Seiten pfad="/lager" params={params} seite={seite} gesamt={leiste.treffer} />
       </Card>
     </>
   )

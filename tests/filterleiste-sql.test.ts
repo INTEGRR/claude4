@@ -29,6 +29,7 @@ import { DATUM_SCHNELL, type FeldFilter, type FilterZustand, TEXT_OPS } from '..
 import { LISTEN } from '../src/modules/listen/katalog.ts'
 import { FERTIGUNG_AUFTRAEGE } from '../src/modules/fertigung/auftraege-definition.ts'
 import { VERKAUF_AUFTRAEGE } from '../src/modules/verkauf/auftraege-definition.ts'
+import { LAGER_TRANSFERS } from '../src/modules/lager/transfers-definition.ts'
 
 /** Attrappe des postgres.js-Tags: verschachtelte Fragmente werden flach, Werte bleiben Parameter. */
 class Frag {
@@ -427,5 +428,39 @@ describe('Verkauf: alte Adressen behalten ihre Bedeutung', () => {
   test('Schnellsuche: % und _ wörtlich, wortweise', () => {
     const b = bedingungen(tag, D, { q: '50% s_1', filter: {}, sort: null })
     assert.ok(b.werte.includes('%50\\%%') && b.werte.includes('%s\\_1%'), JSON.stringify(b.werte))
+  })
+})
+
+describe('Transfers: alte Adressen behalten ihre Bedeutung', () => {
+  const D = LAGER_TRANSFERS
+  const FAELLE: [string, Record<string, FeldFilter>][] = [
+    ['art=receipt', { art: { typ: 'auswahl', werte: ['receipt'] } }],
+    ['ueberfaellig=1', { ueberfaellig: { typ: 'janein', wert: true } }],
+    [`auftrag=${UUID_B}`, { verkauf: { typ: 'auswahl', werte: [UUID_B] } }],
+    [`auftrag=${UUID_B}&offen=0`, { verkauf: { typ: 'auswahl', werte: [UUID_B] } }],
+    ['art=delivery&offen=0&ueberfaellig=1&seite=2', { art: { typ: 'auswahl', werte: ['delivery'] }, ueberfaellig: { typ: 'janein', wert: true } }],
+    ['offen=0', {}],
+  ]
+  for (const [adresse, erwartet] of FAELLE) {
+    test(`„${adresse}"`, () => {
+      const g = leseAdresse(D, adresse)
+      assert.deepEqual(g.ignoriert, [])
+      assert.deepEqual(g.zustand.filter, erwartet)
+    })
+  }
+
+  test('„nur offene" ist die Grundmenge: ohne offen=0 offen, mit offen=0 alles — nur feste Fragmente', () => {
+    const offen = bedingungen(tag, D, OHNE_FILTER_SQL)
+    assert.match(offen.text, /p\.state not in \('done', 'cancel'\)/)
+    const alle = bedingungen(tag, D, OHNE_FILTER_SQL, { kontext: { umschalter: { offen: '0' } } })
+    assert.doesNotMatch(alle.text, /p\.state not in/)
+    const unsinn = bedingungen(tag, D, OHNE_FILTER_SQL, { kontext: { umschalter: { offen: GIFT } } })
+    assert.equal(unsinn.text, offen.text, 'Unsinn = Vorgabe, nie im SQL')
+    assert.ok(!flach(unsinn.werte).includes('x9Q'))
+  })
+
+  test('früher ein Fehler 500 (Enum-Cast), heute ein Hinweis; auftrag ohne ID ist ein Textfilter', () => {
+    assert.equal(leseAdresse(D, 'art=erfunden').ignoriert.length, 1)
+    assert.deepEqual(leseAdresse(D, 'auftrag=S0081').zustand.filter.auftrag, { typ: 'text', op: 'enthaelt', text: 'S0081' })
   })
 })

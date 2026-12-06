@@ -27,6 +27,7 @@ import {
 import { fuerRechte } from '../../src/modules/listen/rechte.ts'
 import { DATUM_SCHNELL, type FeldFilter, type FilterZustand, OHNE_FILTER, TEXT_OPS } from '../../src/modules/listen/zustand.ts'
 import { VERKAUF_AUFTRAEGE } from '../../src/modules/verkauf/auftraege-definition.ts'
+import { LAGER_TRANSFERS } from '../../src/modules/lager/transfers-definition.ts'
 
 const DATENBANK = 'erp_filterleiste_listen_check'
 const ADMIN = { name: 'filter-listen', role: 'admin' as const }
@@ -247,6 +248,109 @@ describe('Verkaufsaufträge', () => {
     const hinten = await leisteLaden(VERKAUF_AUFTRAEGE, { status: 'sale' }, { limit: 50, offset: 100 }, (db, zu) =>
       zeilen(db, zu, { limit: 50, offset: 100 }))
     assert.equal(hinten.treffer, 2, 'hinter dem Ende stimmt der Zähler')
+  })
+})
+
+describe('Transfers', () => {
+  test('Daten: Ausgänge der Aufträge, ein Eingang, ein interner; erledigt, storniert, überfällig, dringend', async () => {
+    v.l1 = (await h.sql<{ id: string }[]>`select id from stock_pickings where origin_model = 'sales_order' and origin_id = ${v.soEinzel}`)[0].id
+    v.l2 = (await h.sql<{ id: string }[]>`select id from stock_pickings where origin_model = 'sales_order' and origin_id = ${v.soBlau}`)[0].id
+    const so3 = await verkauf([{ variante: v.varianteA, qty: 1 }], { kunde: 'Dora Done', bestaetigen: true })
+    v.so3 = so3
+    v.l3 = (await h.sql<{ id: string }[]>`select id from stock_pickings where origin_model = 'sales_order' and origin_id = ${so3}`)[0].id
+    const typ = async (kind: string) => (await h.sql<{ id: string }[]>`select id from operation_types where kind = ${kind} order by name limit 1`)[0].id
+    const [lief] = await h.sql<{ id: string }[]>`insert into partners (name, is_vendor) values ('Lieferant Listen', true) returning id`
+    const [ein] = await h.sql<{ id: string }[]>`
+      insert into stock_pickings (number, operation_type_id, state, scheduled_date, partner_id, origin_label)
+      values ('WH/IN/L0001', ${await typ('receipt')}, 'assigned', now() - interval '4 days', ${lief.id}, 'P00042') returning id`
+    v.l4 = ein.id
+    const [intern] = await h.sql<{ id: string }[]>`
+      insert into stock_pickings (number, operation_type_id, state, scheduled_date)
+      values ('WH/INT/L0001', ${await typ('internal')}, 'done', now() - interval '2 days') returning id`
+    v.l5 = intern.id
+    await h.sql`update stock_pickings set scheduled_date = now() - interval '3 days', priority = '1' where id = ${v.l1}`
+    await h.sql`update stock_pickings set scheduled_date = now() + interval '3 days' where id = ${v.l2}`
+    await h.sql`update stock_pickings set state = 'cancel', scheduled_date = now() - interval '1 day' where id = ${v.l3}`
+    const [{ n }] = await h.sql<{ n: number }[]>`select count(*)::int as n from stock_pickings`
+    assert.ok(n >= 5)
+  })
+
+  test('jedes Feld × jede Bedienung läuft fehlerfrei (offen und alle Zustände)', async () => {
+    const n = await alleKombinationen(LAGER_TRANSFERS)
+    await alleKombinationen(LAGER_TRANSFERS, { umschalter: { offen: '0' } })
+    assert.ok(n > 45, `${n} Kombinationen`)
+  })
+
+  test('alte Parameter (art, offen, auftrag, ueberfaellig, seite): dieselben Transfers in derselben Reihenfolge', async () => {
+    const { lagerTransfers } = await import('../../src/modules/lager/transferliste.ts')
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    /** Die Abfrage von /lager vor der Filterleiste (Stand 05e1deb), nur IDs. */
+    async function alt(p: { art: string; offen: string; auftrag: string; ueberfaellig: string }, limit: number, offset: number) {
+      const art = p.art || null
+      const onlyOpen = p.offen !== '0'
+      const nurUeberfaellig = p.ueberfaellig === '1'
+      const auftrag = p.auftrag && UUID.test(p.auftrag) ? p.auftrag : null
+      const rows = await h.sql<{ id: string }[]>`
+        select p.id from stock_pickings p
+        join operation_types ot on ot.id = p.operation_type_id
+        left join partners part on part.id = p.partner_id
+        where (${art}::text is null or ot.kind = ${art}::picking_kind)
+          and (${onlyOpen} = false or p.state not in ('done', 'cancel'))
+          and (not ${nurUeberfaellig} or (p.state not in ('done', 'cancel')
+                                         and p.scheduled_date < date_trunc('day', now() at time zone 'Europe/Berlin')))
+          and (${auftrag}::uuid is null or (p.origin_model = 'sales_order' and p.origin_id = ${auftrag}::uuid))
+        order by p.scheduled_date desc, p.number desc
+        limit ${limit} offset ${offset}`
+      return rows.map((r) => r.id)
+    }
+    let faelle = 0
+    let mitTreffern = 0
+    for (const art of ['', 'receipt', 'delivery', 'internal', 'repair']) {
+      for (const offen of ['', '0']) {
+        for (const auftrag of ['', v.soEinzel, v.so3]) {
+          for (const ueberfaellig of ['', '1']) {
+            const params = { art, offen, auftrag, ueberfaellig }
+            const gelesen = leseAdresse(LAGER_TRANSFERS, params)
+            assert.deepEqual(gelesen.ignoriert, [])
+            const kontext = { umschalter: { offen } }
+            const neu = (await lagerTransfers(h.sql, gelesen.zustand, { limit: 1000, offset: 0 }, kontext)).map((r) => r.id)
+            const a = await alt(params, 1000, 0)
+            assert.deepEqual(neu, a, JSON.stringify(params))
+            if (a.length) mitTreffern++
+            faelle++
+          }
+        }
+      }
+    }
+    assert.equal(faelle, 60)
+    assert.ok(mitTreffern > 15, `${mitTreffern} Fälle mit Treffern`)
+    for (const offset of [0, 1, 2, 3, 4]) {
+      const leer = { art: '', offen: '0', auftrag: '', ueberfaellig: '' }
+      const neu = await lagerTransfers(h.sql, OHNE_FILTER, { limit: 1, offset }, { umschalter: { offen: '0' } })
+      assert.deepEqual(neu.map((r) => r.id), await alt(leer, 1, offset))
+      if (neu.length) assert.equal(neu[0].gesamt, (await alt(leer, 1000, 0)).length)
+    }
+  })
+
+  test('neue Felder: Verkaufsauftrag mit lesbarem Chip, Quellbeleg, Partner, Produkt, Lieferland, Dringend', async () => {
+    const { lagerTransfers } = await import('../../src/modules/lager/transferliste.ts')
+    const alle = { umschalter: { offen: '0' } }
+    const ids = async (a: string, k: SqlKontext = alle) => (await lagerTransfers(h.sql, leseAdresse(LAGER_TRANSFERS, a).zustand, { limit: 100, offset: 0 }, k)).map((r) => r.id)
+    assert.deepEqual(await ids(`auftrag=${v.so3}`), [v.l3])
+    assert.deepEqual(await ids(`auftrag=${v.so3}`, {}), [], 'storniert ist ohne offen=0 nicht dabei — wie bisher')
+    assert.deepEqual(await ids('quelle=P00042'), [v.l4])
+    assert.deepEqual(await ids('partner=lieferant'), [v.l4])
+    assert.deepEqual(await ids('dringend=ja'), [v.l1])
+    assert.deepEqual(await ids('land=CH'), [v.l1])
+    assert.deepEqual((await ids('land=-')).sort(), [v.l4, v.l5].sort())
+    assert.deepEqual(await ids(`produkt.nur=t:${v.artikelA}`), [v.l3, v.l1])
+    assert.deepEqual(await ids('status=done,cancel'), [v.l3, v.l5], 'neuester Termin zuerst')
+    const { sqlZaehlung } = await import('../../src/modules/listen/sql-laden.ts')
+    const z = await sqlZaehlung(LAGER_TRANSFERS, leseAdresse(LAGER_TRANSFERS, `auftrag=${v.so3}`).zustand, alle)
+    assert.equal(z.optionen.verkauf.find((o) => o.wert === v.so3)?.label?.startsWith('S'), true, 'Chip „S… · #…" statt ID')
+    assert.equal(z.gesamt, (await h.sql`select 1 from stock_pickings`).length)
+    const offen = await sqlZaehlung(LAGER_TRANSFERS, OHNE_FILTER, {})
+    assert.equal(offen.gesamt, (await h.sql`select 1 from stock_pickings where state not in ('done', 'cancel')`).length, 'Grundmenge nur offene')
   })
 })
 

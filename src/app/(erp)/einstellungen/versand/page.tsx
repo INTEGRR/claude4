@@ -70,6 +70,13 @@ export default async function VersandPage() {
       text: 'Kunde, Status, Lieferstatus, Bestelldatum, Produkt, Lieferland, Herkunft, Shop-Projekt, Tag … — Summe nur mit dem Recht „Preise, Kosten und Umsätze".',
       tip: 'Zeigt auf /verkauf die Filterleiste statt der Status-Schilder und der Suche.',
     },
+    {
+      k: 'lager' as const,
+      an: Boolean(leiste.lager),
+      titel: 'Transfers auf /lager',
+      text: 'Art, Status, Termin, Partner, Produkt, Überfällig, Quellbeleg, Auftrag, Lieferland, Dringend … — „nur offene" bleibt die Vorgabe.',
+      tip: 'Zeigt auf /lager die Filterleiste statt der Art-Schilder.',
+    },
   ]
   const leisteZahl = leisteListen.filter((l) => l.an).length
   const druckModus = druck.modus === 'bruecke' ? 'bruecke' : 'pdf'

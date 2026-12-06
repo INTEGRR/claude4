@@ -134,6 +134,23 @@ Kombinationen von `status` und `q` (und vier Seiten) gegen die alte
 Abfrage ab. `status=erfunden` war ein Fehler 500 (Enum-Cast), jetzt ein
 Hinweis. Der Link vom Kontakt (`/verkauf?q=<Kundenname>`) wirkt weiter.
 
+### Alte Adressen von /lager
+
+| alt | neu gelesen als |
+|---|---|
+| ohne `offen` | wie bisher nur offene Transfers (Grundmenge) |
+| `offen=0` | alle Zustände — Umschalter der Seite (fremder Parameter), kein Feld; jede Filteränderung, Ansicht und „Filter zurücksetzen" nehmen ihn mit |
+| `art=receipt` (jede Art) | Art = Wareneingang (gleicher Schlüssel) |
+| `ueberfaellig=1` | Überfällig = ja (gleicher Schlüssel) |
+| `auftrag=<Verkaufsauftrag-ID>` | Verkaufsauftrag = dieser Beleg (Chip „S00811 · #1234", wie in der Fertigung); `auftrag=` ohne ID ist ein Textfilter „Auftrag enthält …" |
+| `seite`, `pro` | Seitenleiste wie bisher |
+
+Alt gegen neu: 60 Kombinationen von `art`, `offen`, `auftrag`,
+`ueberfaellig` (und fünf Seiten) liefern dieselben Transfers in derselben
+Reihenfolge. `art=erfunden` war ein Fehler 500. Einziger Unterschied:
+`ueberfaellig=0` hieß früher „kein Filter" (nur `1` galt), jetzt „nicht
+überfällig" — die Seite hat diesen Wert nie erzeugt.
+
 ### Alte Adressen von /versand: Abgleich
 
 Der Prozesstest `tests/prozesse/filterleiste-versand.test.ts` gleicht für
@@ -245,6 +262,12 @@ Baustein:
   Wächter (früher „keine Betragsfelder"): jedes Feld und jede Sortierung,
   deren Name nach Betrag klingt (Preis, Summe, Wert, Kosten, Einstand, €),
   trägt `recht: 'kosten'`; Test mit der Rolle Lager.
+- **Umschalter der Grundmenge** (`offen=0` auf `/lager`): Was heute eine
+  Vorgabe mit Ausnahme ist („nur offene", sonst alles), bleibt ein
+  Umschalter der Seite — ein fremder Parameter, den die Seite als
+  `kontext.umschalter` an die `basis` der Definition gibt (die wählt nur
+  zwischen festen Fragmenten). Ein Ja/Nein-Feld könnte „fehlt = nur offene"
+  nicht ausdrücken, ohne die Bedeutung alter Links zu ändern.
 - **Teure Felder**: Ausdrücke mit einer SQL-Funktion je Zeile (Summe über
   `sales_order_total`) stehen als Unterabfrage im Feld — gerechnet wird
   nur, wenn nach ihnen gefiltert oder sortiert wird, einmal je Zeile und
@@ -253,6 +276,7 @@ Baustein:
 | Liste | Pfad | Schalter | Standardfelder | weitere |
 |---|---|---|---|---|
 | Verkaufsaufträge | `/verkauf` | `verkauf` | Kunde, Status, Lieferstatus, Bestelldatum, Produkt | Lieferland, Herkunft, Shop-Projekt, Positionen, Auftrag, Tag, SKU, Fertigung offen, Im Shop angehalten, Gesperrt, Summe (kosten) |
+| Transfers | `/lager` | `lager` | Art, Status, Termin, Partner, Produkt | Überfällig, Quellbeleg, Verkaufsauftrag, Auftrag, Lieferland, Dringend, Positionen, SKU, Verantwortlich, Erledigt am |
 
 Abweichungen vom Katalog-Entwurf (Quellen am Code geprüft): Herkunft ist
 `manual`/`shopify` (nicht `manuell`); Produkt, SKU, Shop-Projekt und
@@ -289,6 +313,11 @@ Druckstufe leer.
 Aufträge) und Suchfeld; Spaltenköpfe sortieren, Karten am Handy; die
 Spalte „Summe" bleibt. Die Haken-Zähler rechnen unter den übrigen Filtern.
 
+**Transfers** ein: Leiste statt Art-Schildern und Überfällig-Knopf; der
+Knopf „Auch erledigte zeigen / Nur offene zeigen" bleibt unter der Leiste
+und behält die Filter. Die Spalte „Positionen" und das gleichnamige Feld
+zählen alle Bewegungen (wie bisher, auch stornierte).
+
 **Versandbereit** aus: `/versand` zeigt das bisherige GET-Formular mit vier Feldern und
 rechnet mit `versandbereitListe` wie vorher. Ein: Filterleiste, neue
 Spalten „Positionen" (Menge × Artikel · SKU) und „Versandmethode",
@@ -315,4 +344,5 @@ Lieferungen.
 - Schritt 4: `src/modules/listen/seite-laden.ts` (`leisteLaden`),
   `rechte.ts` (`fuerRechte`), `schalter.ts` (Liste der Schalter);
   `src/modules/verkauf/auftraege-definition.ts`, `auftragsliste.ts`;
+  `src/modules/lager/transfers-definition.ts`, `transferliste.ts`;
   Prozesstest `tests/prozesse/filterleiste-listen.test.ts`.
