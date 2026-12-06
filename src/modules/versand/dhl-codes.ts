@@ -63,6 +63,26 @@ export function zoneForCountry(code: string | null | undefined): Zone {
   return EU.has(alpha2) ? 'eu' : 'world'
 }
 
+/**
+ * Lieferland einer Lieferung (Entscheidungslog 2026-12-06) — dieselbe Formel
+ * wie das Label (createLabelForPicking: Auftragsland, sonst Partnerland,
+ * sonst DE) und der Regelkontext (coalesce(so.ship_country_code,
+ * part.country_code, 'DE')), als Alpha-2. Versandseite, Filter
+ * „Lieferland"/„Versandzone" und die Rückfallebene der Versandmethode lesen
+ * das Land hier — nie nur das Auftragsland.
+ */
+export function lieferland(auftragsLand: string | null | undefined, partnerLand: string | null | undefined): string {
+  return toAlpha2(auftragsLand ?? partnerLand ?? 'DE')
+}
+
+/** Ländercode aus einer Adresse prüfen: `ch`, `CH`, `CHE` → `CH`; sonst null. */
+export function landAusEingabe(roh: string): string | null {
+  const s = roh.trim()
+  if (!/^[A-Za-z]{2,3}$/.test(s)) return null
+  const a2 = toAlpha2(s)
+  return /^[A-Z]{2}$/.test(a2) ? a2 : null
+}
+
 /** Rückfallebene, wenn keine Versandregel ein Produkt bestimmt. */
 export function productForCountry(countryCode: string | null | undefined): string {
   const zone = zoneForCountry(countryCode)

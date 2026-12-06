@@ -107,6 +107,9 @@ der [AGENTS.md](../AGENTS.md).
   Fertigungsaufträge, Arbeitsplätze.
 - [module/versand.md](module/versand.md) — DHL, Versandregeln, Kartonagen,
   Massendruck.
+- [module/filterleiste.md](module/filterleiste.md) — gemeinsamer Baustein
+  „Filterleiste" für Listen: Bedienung, Adress-Grammatik, eine Liste
+  anschließen, Umschalter (erste Liste: Versandbereit).
 - [module/reparatur.md](module/reparatur.md) — Reparaturaufträge mit
   Teileverbrauch.
 - [module/retouren.md](module/retouren.md) — Rücksendungen von Shop-Kunden:

@@ -9,6 +9,40 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Filterleiste: ein Baustein für alle Listen
+
+Heute filtert jede Liste anders. Der vom Betreiber abgenommene Entwurf
+gibt allen Listen dieselbe Leiste mit derselben Bedienung; gebaut ist
+jetzt der Baustein (Schritt 2 des Plans), erste Liste ist Versandbereit
+(eigener Eintrag).
+
+- **Listen-Definition statt Maske**: Felder mit Schlüssel, Label, Typ und
+  Getter (`src/modules/listen/typen.ts`); daraus entstehen Adresse, Chips,
+  Editor, Zähler und Auswertung. Rein und unter blankem Node testbar.
+- **Bedienung je Typ, überall gleich**: Haken ohne Bedingung (angehakt =
+  gezeigt, mehrere = eines davon, Anzahl unter den übrigen Filtern, kein
+  „ist keines von"), Zahl/Gewicht „von … bis" (g oder kg, deutsches
+  Komma), Ja/Nein als zwei Knöpfe, nur Text mit Bedingung (enthält …
+  ist nicht leer), Produkt als Baum Artikel → Varianten mit „nur
+  Gewähltes". Schnellsuche: jedes Wort irgendwo in der Zeile.
+- **Der ganze Zustand steht in der Adresse** (teilbar, Zurück-Taste):
+  `feld=a,b`, `feld.ab=`/`.bis=`, `feld=text`/`.beginnt`/`.endet`/
+  `.genau`/`.ohne`/`.leer=1`/`.gesetzt=1`, `produkt=t:…,v:…`,
+  `produkt.nur=`, `q=`, `sort=±feld`; kanonische Form, Rundlauf.
+  Unbekanntes oder Ungültiges wirft nie, es wird als Hinweis
+  „Filter … ignoriert" gezeigt. Fremde Parameter einer Seite (`seite`/`pro`)
+  bleiben unangetastet.
+- **Konventionen erzwingen**: Wächter in `tests/filterleiste.test.ts` —
+  Feldschlüssel `^[a-z][a-z0-9_]*$` und eindeutig, Schnappschuss der
+  Schlüssel (entfernen nur über Alias), Ansichten kanonisch, jede Seite mit
+  `<Filterleiste>` nimmt eine Definition aus `src/modules/listen/katalog.ts`.
+- **Schritt 3 vorbereitet, nicht gebaut**: Adresse, Zustand und Editor
+  kennen nur das serialisierbare `ListenSchema`; datenbankgefilterte
+  Listen bekommen später einen SQL-Baustein, ohne die Typen zu brechen.
+- **Phase 2, bewusst nicht gebaut**: gespeicherte Ansichten, Merkmal-Filter
+  über alle Artikel, Scan-Sonderverhalten, Tastenkürzel.
+- Doku: [module/filterleiste.md](module/filterleiste.md).
+
 ## 2026-12-06 — Kundensuche der Auswahlfelder ohne E-Mail für Werker
 
 `/api/auswahl` prüfte nur die Anmeldung und lieferte bei Kunden,

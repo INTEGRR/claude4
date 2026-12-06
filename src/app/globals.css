@@ -2604,3 +2604,137 @@ label.field > span.auswahl {
 .produktplan-link:hover { background: none; text-decoration: underline; }
 .produktplan-verwalten { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .produktplan-eintrag { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Filterleiste (Entscheidungslog 2026-12-06, docs/module/filterleiste.md):
+   Schilder für Ansichten, Schnellsuche, Chips je Feld (gestrichelt =
+   bereit), Editor je Feldtyp, Ergebniszeile. Am Handy wachsen die
+   Trefferflächen auf 44 px und der Editor nimmt die volle Breite. */
+.filterleiste { display: grid; gap: 10px; padding: 12px 12px 4px; }
+.fl-ansichten { display: flex; flex-wrap: wrap; gap: 6px; }
+.fl-suche { display: flex; gap: 8px; min-width: 0; }
+.fl-suche input[type='search'] { flex: 1 1 auto; min-width: 0; }
+.fl-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.fl-chip.bereit { border-style: dashed; }
+.fl-chip.neu { border-color: var(--accent); color: var(--accent-text); }
+.fl-chip.an { padding: 0 4px 0 0; border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.fl-chip.offen { box-shadow: 0 0 0 2px var(--accent-soft); border-color: var(--accent); }
+.fl-chip-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 4px 3px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: inherit;
+}
+.fl-chip-text:hover { background: transparent; }
+.fl-chip-text b { font-weight: 600; white-space: nowrap; }
+.fl-op { color: var(--text-muted); white-space: nowrap; }
+.fl-wert { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46ch; }
+.fl-chip-x {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: var(--text-2);
+  text-decoration: none;
+}
+.fl-chip-x:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+.fl-editor {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.fl-editor-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.fl-typ {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.fl-optionen { display: flex; flex-wrap: wrap; gap: 6px; }
+.fl-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.fl-opt.leer { color: var(--text-muted); }
+.fl-n { margin-left: 2px; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fl-hinweis { margin: 0; }
+.fl-fehler { margin: 0; color: var(--danger); flex-basis: 100%; }
+.fl-bereich { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; }
+.fl-bereich label.field, .fl-bereich .field { margin-bottom: 0; }
+.fl-bereich input { width: 120px; }
+.fl-bereich .fl-text input { width: 220px; max-width: 100%; }
+.fl-janein button { min-width: 72px; justify-content: center; }
+.fl-janein button.fl-gedrueckt { background: var(--text); border-color: var(--text); color: var(--surface); }
+.fl-produkt { display: grid; gap: 8px; }
+.fl-produkt label.field { margin-bottom: 0; max-width: 360px; }
+.fl-baum {
+  display: grid;
+  gap: 2px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.fl-artikel-zeile { display: flex; align-items: center; gap: 4px; }
+.fl-artikel .fl-opt, .fl-nur { border-color: transparent; background: transparent; }
+.fl-auf, .fl-auf-platz { flex: none; width: 30px; height: 30px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
+.fl-varianten { display: grid; gap: 0; padding-left: 38px; }
+.fl-varianten .fl-opt { justify-self: start; }
+.fl-nur { justify-self: start; padding-left: 0; }
+.fl-ignoriert { margin: 0; }
+.fl-ergebnis { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; color: var(--text-2); }
+.fl-sort { color: inherit; white-space: nowrap; }
+.fl-sort:hover { color: var(--text); }
+.fl-sortwahl { display: none; flex-wrap: wrap; gap: 6px 12px; padding: 8px 12px 0; }
+@media (max-width: 560px) {
+  .filterleiste { padding: 10px 12px 2px; }
+  .fl-chip, .fl-opt, .fl-suche button, .fl-ansichten .btn { min-height: 44px; }
+  .fl-chip-text { min-height: 42px; }
+  .fl-chip-x { width: 40px; height: 40px; }
+  .fl-wert { max-width: 22ch; }
+  .fl-optionen .fl-opt { flex: 1 1 100%; }
+  .fl-bereich { flex-direction: column; align-items: stretch; }
+  .fl-bereich input, .fl-bereich .fl-text input { width: 100%; }
+  .fl-auf { width: 44px; height: 44px; }
+  .fl-varianten { padding-left: 20px; }
+  .fl-sortwahl { display: flex; }
+  .fl-sortwahl .fl-sort { display: inline-flex; align-items: center; min-height: 36px; }
+}
