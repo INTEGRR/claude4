@@ -97,6 +97,8 @@ eigener Zustand.
 
 ## Oberfläche
 
+- **Suche** (2026-12-06, `q`): Nummer, Kunde/Empfänger, Bestellung, Positionen; jedes Wort muss vorkommen, `%`/`_` wörtlich, Blättern behält die Suche ([filterleiste.md](filterleiste.md#schritt-5-schnellsuche-der-übrigen-listen)). Die Filter-Schilder bleiben unverändert (sie setzen die Suche zurück).
+
 - **Versand → Retouren** (`/versand/retouren`): Liste mit Filtern (offen,
   zu entscheiden, zu prüfen, warten auf Erstattung, alle), Zähler im Menü =
   Retouren zum Entscheiden oder Prüfen. Darunter wie bisher das

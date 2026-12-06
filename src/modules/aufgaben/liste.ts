@@ -1,4 +1,5 @@
 import { sql } from '@/db/client'
+import { textPasst } from '@/modules/shared/schnellsuche'
 import type { Role } from '@/modules/auth/permissions'
 
 /**
@@ -39,7 +40,11 @@ interface Nutzer {
 const meine = (u: Nutzer) =>
   sql`(a.zustaendig_id = ${u.id} or (a.zustaendig_id is null and a.rolle::text = any(${[...u.rollen]}::text[])))`
 
-export async function aufgabenListe(u: Nutzer, filter: AufgabenFilter, limit = 200): Promise<AufgabeZeile[]> {
+/**
+ * `suche` (Schritt 5, Entscheidungslog 2026-12-06): Schnellsuche der
+ * Aufgabenseite nach der gemeinsamen Regel — vor der Grenze `limit`.
+ */
+export async function aufgabenListe(u: Nutzer, filter: AufgabenFilter, limit = 200, suche = ''): Promise<AufgabeZeile[]> {
   return sql<AufgabeZeile[]>`
     select a.id, a.titel, a.beschreibung, a.faellig_am::text as faellig_am,
            to_char(a.uhrzeit, 'HH24:MI') as uhrzeit, a.dauer_min, a.zustaendig_id, u.name as zustaendig,
@@ -56,6 +61,7 @@ export async function aufgabenListe(u: Nutzer, filter: AufgabenFilter, limit = 2
           ? sql`a.status = 'offen'`
           : sql`a.status = 'offen' and ${meine(u)}`
     }
+      and ${textPasst(suche, [sql`a.titel`, sql`a.beschreibung`, sql`a.notiz`, sql`u.name`, sql`a.erstellt_von`, sql`a.erledigt_von`])}
     order by ${filter === 'erledigt' ? sql`a.erledigt_am desc` : sql`a.faellig_um, a.created_at`}
     limit ${limit}`
 }

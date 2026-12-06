@@ -41,6 +41,8 @@ import { VersandbereitZeileZellen } from './versandbereit-zeile'
 import { Auswahl } from '@/components/auswahl'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
+import { Schnellsuche } from '@/components/schnellsuche'
+import { suchbegriff, textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
@@ -214,6 +216,12 @@ export default async function VersandPage({
     left join partners part on part.id = p.partner_id
     left join repair_orders r on r.id = s.repair_order_id
     left join partners rpart on rpart.id = r.partner_id
+    left join sales_orders sso on sso.id = s.sales_order_id
+    -- Schnellsuche der Karte (Schritt 5): eigener Parameter sq — q gehört Versandbereit.
+    where ${textPasst(suchbegriff(params.sq), [
+      sql`s.shipment_number`, sql`p.number`, sql`r.number`, sql`part.name`, sql`rpart.name`,
+      sql`sso.number`, sql`sso.shopify_order_name`,
+    ])}
     order by s.created_at desc
     limit ${seite.limit} offset ${seite.offset}`
   const gesamt = gesamtAus(shipments)
@@ -731,8 +739,11 @@ export default async function VersandPage({
       </AuswahlBereich>
 
       <Card title={`Sendungen (${gesamt})`} tight>
+        <div className="actions" style={{ padding: '10px 12px 0' }}>
+          <Schnellsuche pfad="/versand" params={params} name="sq" platzhalter="Sendung, Lieferung, Auftrag, Kunde" />
+        </div>
         {shipments.length === 0 ? (
-          <Empty>Noch keine Sendungen.</Empty>
+          <Empty>{suchbegriff(params.sq) ? 'Keine Sendung passt zu dieser Suche.' : 'Noch keine Sendungen.'}</Empty>
         ) : (
           <TableWrap>
             <table>

@@ -76,8 +76,8 @@ export const VERSANDBEREIT: ListenDefinition<VersandbereitEintrag> = {
   id: 'versand-bereit',
   titel: 'Versandbereit',
   suchHinweis: 'Suchen: Nummer, Kunde, Ort, Artikel, SKU …',
-  // seite/pro gehören der Karte „Sendungen" auf derselben Seite.
-  fremdeParameter: ['seite', 'pro'],
+  // seite/pro und die Suche sq gehören der Karte „Sendungen" auf derselben Seite.
+  fremdeParameter: ['seite', 'pro', 'sq'],
   aliase: [
     {
       von: 'produkt',

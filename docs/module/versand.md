@@ -564,6 +564,8 @@ Seit 2026-12-02 (Migration 0157):
 
 Eine Lieferung kann 1..n Sendungen haben (Multicollo-Erweiterung vorgesehen; erster Ausbau: 1 Paket je Lieferung).
 
+**Suche in der Karte „Sendungen"** (2026-12-06): Sendungsnummer, Lieferung, Reparatur, Kunde, Auftrag und Shop-Nummer — Parameter `sq` (`q` gehört Versandbereit auf derselben Seite); jedes Wort muss vorkommen, `%`/`_` wörtlich, Blättern behält die Suche ([filterleiste.md](filterleiste.md#schritt-5-schnellsuche-der-übrigen-listen)).
+
 Felder: Lieferung (`picking_id`), Verkaufsauftrag, DHL-Produkt (`V01PAK` national, `V62KP` Kleinpaket, `V54EPAK` Europaket, `V53WPAK` International), `billing_number`, Gewicht (aus Produktgewichten summiert, editierbar), Versicherungswert, Regelname, `shipment_number` (= Trackingnummer), `tracking_url`, Label-Pfad (Storage), Status, `shopify_fulfillment_id`, Fehlerinfo.
 
 **Status-Maschine:**

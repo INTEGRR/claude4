@@ -7,6 +7,8 @@ import { Badge, Card, Empty, PageHeader, TableWrap } from '@/components/ui'
 import { date, isoDatum, money, plural } from '@/modules/shared/format'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
+import { Schnellsuche } from '@/components/schnellsuche'
+import { suchbegriff, textPasst } from '@/modules/shared/schnellsuche'
 import { datevUebergeben } from './actions'
 
 export const dynamic = 'force-dynamic'
@@ -31,7 +33,7 @@ type Filter = keyof typeof FILTER
 export default async function KundenrechnungenPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string; seite?: string }>
+  searchParams: Promise<{ filter?: string; seite?: string; q?: string }>
 }) {
   const user = await requireArea('verkauf')
   const darfFinanzen = canAccess(user.rollen, 'finanzen', user.befugnisse)
@@ -79,6 +81,10 @@ export default async function KundenrechnungenPage({
             when 'gutschriften' then k.art = 'gutschrift' and not k.probe
             when 'storniert' then k.status = 'storniert' and not k.probe
             else not k.probe end
+      -- Schnellsuche (Schritt 5): jedes Wort in Nummer, Kunde, Auftrag oder Kundenreferenz.
+      and ${textPasst(suchbegriff(params.q), [
+        sql`k.nummer`, sql`k.anschrift ->> 'name'`, sql`p.name`, sql`so.number`, sql`so.shopify_order_name`, sql`k.kundenreferenz`,
+      ])}
     order by k.rechnungsdatum desc, k.created_at desc
     limit ${seite.limit} offset ${seite.offset}`
   const gesamt = gesamtAus(belege)
@@ -176,6 +182,9 @@ export default async function KundenrechnungenPage({
               {FILTER[f]}
             </Link>
           ))}
+          <span style={{ marginLeft: 'auto' }}>
+            <Schnellsuche pfad="/verkauf/rechnungen" params={params} platzhalter="Nummer, Kunde, Auftrag, Referenz" />
+          </span>
         </div>
         {filter === 'probelauf' && (
           <div style={{ padding: '0 12px 12px' }}>
@@ -228,7 +237,9 @@ export default async function KundenrechnungenPage({
         )}
         {belege.length === 0 ? (
           <Empty>
-            {filter === 'probelauf'
+            {suchbegriff(params.q)
+              ? 'Kein Beleg passt zu dieser Suche.'
+              : filter === 'probelauf'
               ? 'Noch kein Testbeleg — der erste entsteht mit der nächsten gebuchten Lieferung.'
               : `Keine Belege${filter !== 'alle' ? ' in dieser Auswahl' : ' — die erste Rechnung entsteht mit der ersten gebuchten Lieferung'}.`}
           </Empty>

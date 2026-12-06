@@ -1,4 +1,5 @@
 import { sql } from '@/db/client'
+import { textPasst } from '@/modules/shared/schnellsuche'
 import type { Seite } from '@/modules/shared/seiten'
 
 /**
@@ -56,8 +57,6 @@ const mitOdoo = () =>
   sql`exists (select 1 from odoo_verweise v where v.krnl_tabelle = 'product_variants' and v.krnl_id = pv.id)`
 
 export async function zuordnungen(f: ZuordnungFilter, seite: Seite): Promise<{ zeilen: ZuordnungZeile[]; gesamt: number }> {
-  const q = f.q.trim()
-  const muster = `%${q.replace(/[\\%_]/g, (z) => `\\${z}`)}%`
   const zeilen = await sql<(ZuordnungZeile & { gesamt: number })[]>`
     select count(*) over ()::int as gesamt,
            pv.id, pv.template_id, coalesce(pv.display_name, pt.name) as name, nullif(pv.sku, '') as sku, pv.barcode,
@@ -75,14 +74,13 @@ export async function zuordnungen(f: ZuordnungFilter, seite: Seite): Promise<{ z
       ${f.shop === 'ja' ? sql`and pv.shopify_variant_id is not null` : f.shop === 'nein' ? sql`and pv.shopify_variant_id is null` : sql``}
       ${f.odoo === 'ja' ? sql`and ${mitOdoo()}` : f.odoo === 'nein' ? sql`and not ${mitOdoo()}` : sql``}
       ${f.sku === 'ja' ? sql`and nullif(pv.sku, '') is not null` : f.sku === 'nein' ? sql`and nullif(pv.sku, '') is null` : sql``}
-      ${q
-        ? sql`and (coalesce(pv.display_name, pt.name) ilike ${muster} or pv.sku ilike ${muster} or pv.barcode ilike ${muster}
-                   or pv.shopify_variant_id ilike ${muster}
-                   or exists (select 1 from shopify_zweitangebote z where z.variant_id = pv.id
-                              and (z.produkt ilike ${muster} or z.sku ilike ${muster}))
-                   or exists (select 1 from odoo_verweise v where v.krnl_tabelle = 'product_variants' and v.krnl_id = pv.id
-                              and v.odoo_id::text = ${q}))`
-        : sql``}
+      -- Schnellsuche (Schritt 5, gemeinsame Regel): jedes Wort in Name, Artikelnummer, Barcode, Shop-ID,
+      -- weiteren Shop-Angeboten (Titel, SKU) oder Odoo-ID.
+      and ${textPasst(f.q, [
+        sql`coalesce(pv.display_name, pt.name)`, sql`pv.sku`, sql`pv.barcode`, sql`pv.shopify_variant_id`,
+        sql`(select string_agg(concat_ws(' ', z.produkt, z.sku), ' ') from shopify_zweitangebote z where z.variant_id = pv.id)`,
+        sql`(select string_agg(v.odoo_id::text, ' ') from odoo_verweise v where v.krnl_tabelle = 'product_variants' and v.krnl_id = pv.id)`,
+      ])}
     order by coalesce(pv.display_name, pt.name), pv.id
     limit ${seite.limit} offset ${seite.offset}`
   return { zeilen, gesamt: zeilen[0]?.gesamt ?? 0 }

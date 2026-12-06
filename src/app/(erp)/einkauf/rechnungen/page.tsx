@@ -5,10 +5,12 @@ import { Badge, Card, Empty, PageHeader, TableWrap } from '@/components/ui'
 import { date, money } from '@/modules/shared/format'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
+import { Schnellsuche } from '@/components/schnellsuche'
+import { suchbegriff, textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
-export default async function BillsPage({ searchParams }: { searchParams: Promise<{ seite?: string }> }) {
+export default async function BillsPage({ searchParams }: { searchParams: Promise<{ seite?: string; q?: string }> }) {
   const params = await searchParams
   const seite = seitenParameter(params)
   await requireArea('einkauf')
@@ -32,6 +34,10 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
     join partners p on p.id = b.vendor_id
     left join purchase_orders po on po.id = b.purchase_order_id
     cross join lateral vendor_bill_total(b.id) t
+    -- Schnellsuche (Schritt 5): jedes Wort in Nummer, Lieferant, Rechnungsnummer des Lieferanten, Zahlungsreferenz oder Bestellung.
+    where ${textPasst(suchbegriff(params.q), [
+      sql`b.number`, sql`p.name`, sql`b.vendor_bill_reference`, sql`b.payment_reference`, sql`po.number`,
+    ])}
     order by b.created_at desc limit ${seite.limit} offset ${seite.offset}`
   const gesamt = gesamtAus(bills)
 
@@ -49,8 +55,13 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
       />
 
       <Card tight>
+        <div className="actions" style={{ padding: 12 }}>
+          <span style={{ marginLeft: 'auto' }}>
+            <Schnellsuche pfad="/einkauf/rechnungen" params={params} platzhalter="Nummer, Lieferant, Referenz, Bestellung" />
+          </span>
+        </div>
         {bills.length === 0 ? (
-          <Empty>Noch keine Rechnungen.</Empty>
+          <Empty>{suchbegriff(params.q) ? 'Keine Rechnung passt zu dieser Suche.' : 'Noch keine Rechnungen.'}</Empty>
         ) : (
           <TableWrap>
             <table>

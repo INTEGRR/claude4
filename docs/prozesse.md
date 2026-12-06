@@ -307,6 +307,11 @@ start → ereignis „Bestellung eingegangen" (shop:bestellung_eingegangen, conf
   aus): `/verkauf` (Verkaufsaufträge), `/lager` (Transfers), `/lager/bestand` (Bestand), `/produkte` (Produkte), `/kontakte` (Kontakte). Sie lesen nur — Status bleiben
   Belegstatus, keine neue Aktion außer dem Umschalter; die Listenabfragen
   laufen in einer Nur-Lese-Transaktion mit Zeitlimit 5 s.
+  Schritt 5: die übrigen Listen (Sendungen, Retouren, Kunden- und
+  Lieferantenrechnungen, Bestellungen, Eingangssendungen, Projekte,
+  Lieferanten, Reparaturen, Lose, Inventur, Zuordnungen, Aufgaben, Tickets)
+  suchen mit EINER Regel (`textPasst`, `src/modules/shared/schnellsuche.ts`)
+  — lesend, ohne Schalter, nur eine Erweiterung der bisherigen Suchen.
 - **Versand in der Registry** (`versand.*`): label_erstellen (im Prozess),
   massendruck/label_stornieren/tracking_aktualisieren/retourenlabel als
   prozessfreie Werkzeuge; versand/actions.ts sind Dreizeiler um

@@ -9,6 +9,8 @@ import { type AufgabenFilter, aufgabenListe } from '@/modules/aufgaben/liste'
 import { TEAMS, heuteInBerlin } from '@/modules/aufgaben/termin'
 import { aufgabeAnlegen } from './actions'
 import { Auswahl } from '@/components/auswahl'
+import { Schnellsuche } from '@/components/schnellsuche'
+import { suchbegriff, textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,13 +26,15 @@ const FILTER: { wert: AufgabenFilter; label: string }[] = [
  * in der Übersicht; per Sprechen geht das Anlegen auch („Leg für Tino an:
  * Lager durchfegen, heute 15 Uhr").
  */
-export default async function AufgabenPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
+export default async function AufgabenPage({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string }> }) {
   const user = await requireArea('aufgaben')
-  const { filter: roh } = await searchParams
+  const params = await searchParams
+  const { filter: roh } = params
+  const q = suchbegriff(params.q)
   const filter: AufgabenFilter = FILTER.some((f) => f.wert === roh) ? (roh as AufgabenFilter) : 'meine'
 
   const [aufgaben, nutzer] = await Promise.all([
-    aufgabenListe(user, filter),
+    aufgabenListe(user, filter, 200, q),
     sql<{ id: string; name: string }[]>`select id, name from users where active order by name`,
   ])
   const nutzerSicht = { id: user.id, rollen: user.rollen }
@@ -109,10 +113,15 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
               <span className={filter === f.wert ? 'led on' : 'led off'} /> {f.label}
             </Link>
           ))}
+          <span style={{ marginLeft: 'auto' }}>
+            <Schnellsuche pfad="/aufgaben" params={params} platzhalter="Titel, Notiz, Zuständig" />
+          </span>
         </div>
         {aufgaben.length === 0 ? (
           <Empty>
-            {filter === 'meine'
+            {q
+              ? 'Keine Aufgabe passt zu dieser Suche.'
+              : filter === 'meine'
               ? 'Keine offenen Aufgaben für dich.'
               : filter === 'offen'
                 ? 'Keine offenen Aufgaben.'

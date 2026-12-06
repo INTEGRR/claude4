@@ -11,6 +11,8 @@ import { Auswahl } from '@/components/auswahl'
 import { kurzLieferant } from '@/app/(erp)/kurzanlage'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
+import { Schnellsuche } from '@/components/schnellsuche'
+import { suchbegriff, textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +28,7 @@ const ANSICHTEN = [
  * Bestellungen — K+N See/Luft oder Express vom Lieferanten. Je Sendung
  * Frachtpapiere, Zoll, Kosten und ihre Verteilung auf die Wareneingänge.
  */
-export default async function SendungenPage({ searchParams }: { searchParams: Promise<{ ansicht?: string; seite?: string }> }) {
+export default async function SendungenPage({ searchParams }: { searchParams: Promise<{ ansicht?: string; seite?: string; q?: string }> }) {
   const user = await requireArea('einkauf')
   const darf = canWrite(user.rollen, 'einkauf', user.befugnisse)
   const params = await searchParams
@@ -62,6 +64,13 @@ export default async function SendungenPage({ searchParams }: { searchParams: Pr
       from eingangs_sendungen s
       left join partners sp on sp.id = s.spediteur_id
       where s.status = any(${ansicht.filter as unknown as string[]}::eingangs_sendung_status[])
+        -- Schnellsuche (Schritt 5): jedes Wort in Nummer, Bezeichnung, Spediteur, Träger, HBL/AWB, Container oder Bestellung.
+        and ${textPasst(suchbegriff(params.q), [
+          sql`s.nummer`, sql`s.bezeichnung`, sql`sp.name`, sql`s.traeger`, sql`s.hbl_awb`, sql`s.container`,
+          sql`(select string_agg(po.number || ' ' || pa.name, ' ') from eingangs_sendung_bestellungen b
+                join purchase_orders po on po.id = b.purchase_order_id join partners pa on pa.id = po.vendor_id
+                where b.sendung_id = s.id)`,
+        ])}
       order by coalesce(s.eta, s.etd) nulls last, s.created_at desc
       limit ${seite.limit} offset ${seite.offset}`,
     // Bestätigte Bestellungen mit offenem Wareneingang, der noch an keiner Sendung hängt.
@@ -103,9 +112,12 @@ export default async function SendungenPage({ searchParams }: { searchParams: Pr
               {a.label}
             </Link>
           ))}
+          <span style={{ marginLeft: 'auto' }}>
+            <Schnellsuche pfad="/einkauf/sendungen" params={params} platzhalter="Nummer, Spediteur, HBL/AWB, Bestellung" />
+          </span>
         </div>
         {rows.length === 0 ? (
-          <Empty>Keine Sendungen in dieser Ansicht.</Empty>
+          <Empty>Keine Sendungen in dieser Ansicht{suchbegriff(params.q) ? ' zu dieser Suche' : ''}.</Empty>
         ) : (
           <TableWrap>
             <table>

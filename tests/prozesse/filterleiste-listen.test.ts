@@ -617,6 +617,33 @@ describe('Kontakte', () => {
   })
 })
 
+describe('Schnellsuche der übrigen Listen (Schritt 5)', () => {
+  test('textPasst: wortweise, Platzhalter wörtlich, alte Teilstring-Suchen treffen weiter', async () => {
+    const { textPasst } = await import('../../src/modules/shared/schnellsuche.ts')
+    const { sql } = await import('../../src/db/client.ts')
+    const namen = async (q: string) =>
+      (await sql<{ name: string }[]>`select p.name from partners p where ${textPasst(q, [sql`p.name`, sql`p.email`])} order by p.name`).map((r) => r.name)
+    assert.ok((await namen('')).length > 5, 'leer = alles')
+    assert.deepEqual(await namen('Bert 50'), ['Bert 50% Rabatt'], 'alter Teilstring trifft weiter')
+    assert.deepEqual(await namen('rabatt BERT'), ['Bert 50% Rabatt'], 'wortweise, Reihenfolge egal')
+    assert.deepEqual(await namen('50%'), ['Bert 50% Rabatt'])
+    assert.deepEqual(await namen('B_rt'), [], '_ ist kein Platzhalter')
+    assert.deepEqual(await namen('holz.example'), ['Kontakt Holz AG'], 'zweite Spalte')
+  })
+
+  test('Aufgaben, Zuordnungen und Einkauf-Lieferanten suchen mit der gemeinsamen Regel', async () => {
+    const { aufgabenListe } = await import('../../src/modules/aufgaben/liste.ts')
+    const [nutzer] = await h.sql<{ id: string }[]>`insert into users (name, email, password_hash, role) values ('Suche Test', 'suche@example.com', 'x', 'admin') returning id`
+    await h.sql`insert into aufgaben (titel, zustaendig_id, erstellt_von, faellig_am) values ('Regal 50% aufräumen', ${nutzer.id}, 'test', current_date)`
+    const wer = { id: nutzer.id, rollen: ['admin'] as const }
+    assert.deepEqual((await aufgabenListe(wer, 'offen', 200, 'aufräumen regal')).map((a) => a.titel), ['Regal 50% aufräumen'])
+    assert.equal((await aufgabenListe(wer, 'offen', 200, 'regal_')).length, 0)
+    const { zuordnungen } = await import('../../src/modules/integrationen/zuordnung.ts')
+    const z = await zuordnungen({ shop: null, odoo: null, sku: null, archiv: false, q: 'LV-ROT' }, { limit: 50, offset: 0, seite: 1, groesse: 50 } as never)
+    assert.deepEqual(z.zeilen.map((r) => r.sku), ['LV-ROT'])
+  })
+})
+
 describe('Zeitlimit', () => {
   test('eine Abfrage über 5 s bricht ab und wird erkannt — die Seite meldet statt abzustürzen', async () => {
     const { listenLesen, istZeitlimit } = await import('../../src/modules/listen/sql-laden.ts')

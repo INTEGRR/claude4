@@ -12,6 +12,8 @@ import { Auswahl } from '@/components/auswahl'
 import { kurzKunde } from '@/app/(erp)/kurzanlage'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
+import { Schnellsuche } from '@/components/schnellsuche'
+import { suchbegriff, textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +22,7 @@ const ZUSTAENDE = Object.keys(LABELS.repair) as (keyof typeof LABELS.repair)[]
 export default async function ReparaturPage({
   searchParams,
 }: {
-  searchParams: Promise<{ zustand?: string; seite?: string }>
+  searchParams: Promise<{ zustand?: string; seite?: string; q?: string }>
 }) {
   const user = await requireArea('reparatur')
   // Werker-Sicht (2026-11-29): Links und Beträge nur, wo die Rolle das Ziel sehen darf.
@@ -66,6 +68,11 @@ export default async function ReparaturPage({
     where ${filter ? sql`r.state = ${filter}::repair_state` : sql`true`}
       and (not ${nurUeberfaellig} or (r.state not in ('shipped', 'cancel')
                                      and r.scheduled_date < date_trunc('day', now() at time zone 'Europe/Berlin')))
+      -- Schnellsuche (Schritt 5): jedes Wort in Nummer, Kunde, Produkt, Auftrag, Herkunft oder Notiz.
+      and ${textPasst(suchbegriff(params.q), [
+        sql`r.number`, sql`p.name`, sql`variant_display_name(r.variant_id)`, sql`so.number`, sql`so.shopify_order_name`,
+        sql`r.origin_label`, sql`r.note`,
+      ])}
     order by
       case r.state
         when 'received' then 0 when 'under_repair' then 1 when 'confirmed' then 2
@@ -151,9 +158,12 @@ export default async function ReparaturPage({
           <Link title="Zeigt nur überfällige Reparaturaufträge." className="btn small" aria-current={nurUeberfaellig ? 'page' : undefined} href="/reparatur?zustand=ueberfaellig">
             Überfällig
           </Link>
+          <span style={{ marginLeft: 'auto' }}>
+            <Schnellsuche pfad="/reparatur" params={params} platzhalter="Nummer, Kunde, Produkt, Auftrag" />
+          </span>
         </div>
         {rows.length === 0 ? (
-          <Empty>Keine Reparaturaufträge{filter ? ` im Zustand „${LABELS.repair[filter]}"` : ''}.</Empty>
+          <Empty>Keine Reparaturaufträge{filter ? ` im Zustand „${LABELS.repair[filter]}"` : ''}{suchbegriff(params.q) ? ' zu dieser Suche' : ''}.</Empty>
         ) : (
           <TableWrap karten>
             <table>

@@ -10,6 +10,8 @@ import { Auswahl } from '@/components/auswahl'
 import { kurzKunde } from '@/app/(erp)/kurzanlage'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
+import { Schnellsuche } from '@/components/schnellsuche'
+import { suchbegriff, textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +29,7 @@ type Filter = keyof typeof FILTER
  * als Prozessbelege, darunter wie bisher das Label ohne Retoure (z. B. für
  * Sonderfälle) und alle erzeugten Labels.
  */
-export default async function RetourenPage({ searchParams }: { searchParams: Promise<{ filter?: string; seite?: string }> }) {
+export default async function RetourenPage({ searchParams }: { searchParams: Promise<{ filter?: string; seite?: string; q?: string }> }) {
   const user = await requireArea('versand')
   const params = await searchParams
   const { filter: roh } = params
@@ -63,6 +65,11 @@ export default async function RetourenPage({ searchParams }: { searchParams: Pro
             when 'pruefen' then r.status = 'eingegangen'
             when 'erstattung' then r.status = 'geprueft'
             else true end
+      -- Schnellsuche (Schritt 5): jedes Wort in Nummer, Kunde, Bestellung oder Positionen.
+      and ${textPasst(suchbegriff(params.q), [
+        sql`r.nummer`, sql`so.ship_name`, sql`p.name`, sql`so.shopify_order_name`, sql`so.number`,
+        sql`(select string_agg(rp.bezeichnung, ' ') from retoure_positionen rp where rp.retoure_id = r.id)`,
+      ])}
     order by r.created_at desc
     limit ${seite.limit} offset ${seite.offset}`
   const gesamt = gesamtAus(retouren)
@@ -123,9 +130,12 @@ export default async function RetourenPage({ searchParams }: { searchParams: Pro
               {FILTER[f]}
             </Link>
           ))}
+          <span style={{ marginLeft: 'auto' }}>
+            <Schnellsuche pfad="/versand/retouren" params={params} platzhalter="Retoure, Kunde, Bestellung, Artikel" />
+          </span>
         </div>
         {retouren.length === 0 ? (
-          <Empty>Keine Retouren{filter !== 'alle' ? ' in dieser Auswahl' : ''}.</Empty>
+          <Empty>Keine Retouren{filter !== 'alle' ? ' in dieser Auswahl' : ''}{suchbegriff(params.q) ? ' zu dieser Suche' : ''}.</Empty>
         ) : (
           <TableWrap>
             <table>

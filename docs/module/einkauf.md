@@ -166,6 +166,7 @@ für alle Carrier; Entscheidungslog 2026-10-15), Tabelle
 ## UI
 
 - **Liste** mit Filter-Kacheln wie Odoo: **Zu senden**, **Wartend** (gesendet), **Verspätet** (Liefertermin überschritten); Status- und Lieferanten-Filter.
+- **Schnellsuche** (2026-12-06, `q`): Bestellungen (Nummer, Lieferant, Projekt, Spediteur, Tracking), Eingangssendungen (Nummer, Bezeichnung, Spediteur, Träger, HBL/AWB, Container, Bestellung), Lieferantenrechnungen (Nummer, Lieferant, Rechnungsnummer des Lieferanten, Zahlungsreferenz, Bestellung), Projekte (Nummer, Titel, Art, Verantwortlich, gewählter Lieferant, Position); die Lieferantenliste sucht wie bisher nach Name und Maildomain, jetzt auch Ort und Einkäufer — jedes Wort muss vorkommen, `%`/`_` wörtlich, Blättern behält die Suche ([filterleiste.md](filterleiste.md#schritt-5-schnellsuche-der-übrigen-listen)).
 - **Formular**: Kopf (Lieferant, Lieferantenreferenz, Bestellfrist, erwartete Ankunft), Positionen, Buttons je Status, Smart-Buttons **Wareneingänge (n)** und **Rechnungen (n)**, Beleg-Verlauf (E-Mails, Statuswechsel).
 - **Details-Karte (Einkäufer, Zahlungsbedingung, Incoterm, Termine, Carrier, Tracking)** hat ein eigenes „Speichern" — seit 2026-10-15 markiert sie geänderte, noch nicht gespeicherte Eingaben („Änderungen noch nicht gespeichert"), fragt beim Verlassen der Seite nach, und **„Speichern & bestätigen"** erledigt Details und Bestätigung in einem Zug (zwei Registry-Aktionen nacheinander). Grund: Tippen und dann oben „Bestellung bestätigen" drücken verlor die Eingaben stumm.
 

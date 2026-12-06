@@ -46,6 +46,8 @@ Produkt-Auswahl auf **Varianten-Ebene** (Suche über SKU/Name inkl. Attributwert
 
 ## Kundenrechnungen (Migration 0115, seit 2026-10-16)
 
+**Suche in der Rechnungsliste** (2026-12-06, `q`): Nummer, Kunde (Anschrift oder Partner), Auftrag, Shop-Nummer, Kundenreferenz; jedes Wort muss vorkommen, `%`/`_` wörtlich, Blättern behält die Suche ([filterleiste.md](filterleiste.md#schritt-5-schnellsuche-der-übrigen-listen)).
+
 Rechnungen an Kunden kommen aus KRNL, nicht mehr aus Shopify
 (Entscheidungslog 2026-10-16). Tabellen `kundenrechnungen` (RE-/GU-Nummern
 aus eigenen Nummernkreisen, Enum `kundenrechnung_status` offen → bezahlt /

@@ -11,13 +11,15 @@ import { Auswahl } from '@/components/auswahl'
 import { kurzLieferant } from '@/app/(erp)/kurzanlage'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
+import { Schnellsuche } from '@/components/schnellsuche'
+import { suchbegriff, textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
 export default async function EinkaufPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string; seite?: string }>
+  searchParams: Promise<{ filter?: string; seite?: string; q?: string }>
 }) {
   const user = await requireArea('einkauf')
   const params = await searchParams
@@ -65,6 +67,10 @@ export default async function EinkaufPage({
            or (${filter ?? null} = 'waiting' and po.state = 'sent')
            or (${filter ?? null} = 'late' and po.order_deadline < now() and po.state in ('draft','sent'))
            or ${filter ?? null} not in ('to_send', 'waiting', 'late'))
+      -- Schnellsuche (Schritt 5): jedes Wort in Nummer, Lieferant, Projekt, Spediteur oder Sendungsnummer.
+      and ${textPasst(suchbegriff(params.q), [
+        sql`po.number`, sql`p.name`, sql`ep.nummer`, sql`po.carrier`, sql`po.tracking_number`,
+      ])}
     order by po.created_at desc
     limit ${seite.limit} offset ${seite.offset}`
   const gesamt = gesamtAus(rows)
@@ -146,10 +152,13 @@ export default async function EinkaufPage({
               </Link>
             )
           })}
+          <span style={{ marginLeft: 'auto' }}>
+            <Schnellsuche pfad="/einkauf" params={params} platzhalter="Nummer, Lieferant, Projekt, Tracking" />
+          </span>
         </div>
 
         {rows.length === 0 ? (
-          <Empty>Keine Bestellungen.</Empty>
+          <Empty>{suchbegriff(params.q) ? 'Keine Bestellung passt zu dieser Suche.' : 'Keine Bestellungen.'}</Empty>
         ) : (
           <TableWrap karten>
             <table>

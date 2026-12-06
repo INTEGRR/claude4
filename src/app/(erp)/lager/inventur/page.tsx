@@ -6,18 +6,22 @@ import { Card, Empty, PageHeader, TableWrap } from '@/components/ui'
 import { dateTime, qty } from '@/modules/shared/format'
 import { applyCount, createCount, deleteCount } from '../actions'
 import { Auswahl } from '@/components/auswahl'
+import { Schnellsuche } from '@/components/schnellsuche'
+import { suchbegriff, textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
 export default async function InventurPage({
   searchParams,
 }: {
-  searchParams: Promise<{ alle?: string }>
+  searchParams: Promise<{ alle?: string; q?: string }>
 }) {
   await requireArea('bestand')
+  const params = await searchParams
   // Standard: nur Lagerware. Varianten, die erst auf Bestellung gebaut werden
   // (Tastaturen), haben selten Bestand und verstopfen die Suche — auf Wunsch dazu.
-  const alle = (await searchParams).alle === '1'
+  const alle = params.alle === '1'
+  const q = suchbegriff(params.q)
   const counts = await sql<
     {
       id: string
@@ -36,6 +40,11 @@ export default async function InventurPage({
                       where q.location_id = c.location_id and q.variant_id = c.variant_id), 0) as current_qty
     from inventory_counts c
     join stock_locations l on l.id = c.location_id
+    left join product_variants cpv on cpv.id = c.variant_id
+    -- Schnellsuche (Schritt 5): jedes Wort in Produkt, SKU, Barcode, Lagerort, Notiz oder Bucher — vor der Grenze von 100.
+    where ${textPasst(q, [
+      sql`variant_display_name(c.variant_id)`, sql`cpv.sku`, sql`cpv.barcode`, sql`l.full_path`, sql`c.note`, sql`c.applied_by`,
+    ])}
     order by c.applied_at nulls first, c.created_at desc
     limit 100`
 
@@ -96,8 +105,12 @@ export default async function InventurPage({
       </Card>
 
       <Card title={`Offene Zählungen (${open.length})`} tight>
+        <div className="actions" style={{ padding: '10px 12px 0' }}>
+          <Schnellsuche pfad="/lager/inventur" params={params} platzhalter="Produkt, SKU, Lagerort, Notiz" />
+          {q && <span className="small muted">Die Suche gilt für offene und gebuchte Zählungen.</span>}
+        </div>
         {open.length === 0 ? (
-          <Empty>Keine offenen Zählungen.</Empty>
+          <Empty>{q ? 'Keine offene Zählung passt zu dieser Suche.' : 'Keine offenen Zählungen.'}</Empty>
         ) : (
           <TableWrap>
             <table>

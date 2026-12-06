@@ -9,6 +9,34 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Einheitliche Schnellsuche für die übrigen Listen
+
+Schritt 5 des Plans: vierzehn Listen ohne Filterleiste suchen mit EINER
+Regel — `textPasst` (`src/modules/shared/schnellsuche.ts`), dieselbe wie
+die Artikelsuche: jedes Wort muss in einer der Textspalten vorkommen,
+Groß-/Kleinschreibung egal, Platzhalter wörtlich; gefiltert in der Abfrage
+vor `limit/offset`.
+
+- **Neu mit Suchfeld** (`<Schnellsuche>`, GET, `q`, Blättern behält die
+  Suche): Retouren, Kundenrechnungen, Bestellungen, Eingangssendungen,
+  Lieferantenrechnungen, Einkaufsprojekte, Reparaturen, Inventur, Aufgaben,
+  Tickets und die Karte „Sendungen" auf `/versand`.
+- **Umgestellt** (Suchfeld bleibt): Lieferanten, Lose & Seriennummern,
+  Zuordnungen — wortweise statt ein Teilstring; ein bisheriger Begriff
+  trifft weiter. `%`/`_` sind keine Platzhalter mehr (bei Lieferanten und
+  Losen waren sie es ungewollt, ohne Escaping).
+- **Kein Schalter**: die Suche erweitert nur das bisherige Verhalten —
+  ohne Suchbegriff sind alle Listen wie vorher.
+- **/versand**: `q` gehört Versandbereit; die Sendungen suchen mit `sq`
+  (Versandbereit führt `sq` als fremden Parameter).
+- Filter-Schilder dieser Seiten bleiben unverändert (sie setzen die Suche
+  wie alle anderen Parameter zurück).
+- Wächter `tests/schnellsuche.test.ts`; Prozesstest der Regel gegen die
+  Datenbank in `tests/prozesse/filterleiste-listen.test.ts`.
+- Doku: [module/filterleiste.md](module/filterleiste.md), Fachdoku Versand,
+  Retouren, Verkauf, Einkauf, Reparatur, Lager, Stammdaten;
+  [prozesse.md](prozesse.md).
+
 ## 2026-12-06 — Kontakte mit Filterleiste; standardmäßig ohne Unterkontakte
 
 Schritt 4 des Plans, Teil 5: `/kontakte` bekommt die Filterleiste,

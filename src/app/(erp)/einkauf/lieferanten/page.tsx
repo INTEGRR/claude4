@@ -4,6 +4,7 @@ import { requireArea } from '@/modules/auth'
 import { Card, Empty, PageHeader, TableWrap } from '@/components/ui'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { GroesseBehalten, Seiten } from '@/components/seiten'
+import { textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +20,6 @@ export default async function LieferantenPage({ searchParams }: { searchParams: 
   const params = await searchParams
   const { q = '' } = params
   const seite = seitenParameter(params)
-  const such = `%${q.trim()}%`
   const rows = await sql<
     {
       id: string
@@ -41,7 +41,8 @@ export default async function LieferantenPage({ searchParams }: { searchParams: 
     from partners p
     left join users u on u.id = p.einkaeufer_id
     where p.is_vendor and p.active and p.parent_id is null
-      and (${q.trim() === ''} or p.name ilike ${such} or array_to_string(p.mail_domains, ' ') ilike ${such})
+      -- Schnellsuche (Schritt 5, gemeinsame Regel): jedes Wort in Name, Maildomain, Ort oder Einkäufer.
+      and ${textPasst(q, [sql`p.name`, sql`array_to_string(p.mail_domains, ' ')`, sql`p.city`, sql`u.name`])}
     order by (select count(*) from purchase_orders po where po.vendor_id = p.id and po.state in ('draft', 'sent', 'purchase')) desc,
              p.name
     limit ${seite.limit} offset ${seite.offset}`

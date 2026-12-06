@@ -6,13 +6,15 @@ import { dateTime } from '@/modules/shared/format'
 import { commitUrl, kurzerSha } from '@/modules/shared/repo'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
+import { Schnellsuche } from '@/components/schnellsuche'
+import { suchbegriff, textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
 export default async function TicketsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; seite?: string }>
+  searchParams: Promise<{ status?: string; seite?: string; q?: string }>
 }) {
   await requireArea('tickets')
   const params = await searchParams
@@ -43,6 +45,10 @@ export default async function TicketsPage({
            aufloesung, commit_sha, created_at
     from bug_reports
     where status = any(${status}::bug_status[])
+      -- Schnellsuche (Schritt 5): jedes Wort in Nummer, Titel, Seite, Meldendem, Beschreibung oder Auflösung.
+      and ${textPasst(suchbegriff(params.q), [
+        sql`number`, sql`titel`, sql`seite`, sql`gemeldet_von`, sql`beschreibung`, sql`aufloesung`,
+      ])}
     order by created_at desc
     limit ${seite.limit} offset ${seite.offset}`
   const gesamt = gesamtAus(tickets)
@@ -71,9 +77,12 @@ export default async function TicketsPage({
               </Link>
             </div>
           ))}
+          <div className="shrink" style={{ marginLeft: 'auto' }}>
+            <Schnellsuche pfad="/tickets" params={params} platzhalter="Nummer, Titel, Seite, Meldender" />
+          </div>
         </div>
         {tickets.length === 0 ? (
-          <Empty>Keine Tickets — melden geht auf jeder Seite über den Reiter „Fehler?" rechts.</Empty>
+          <Empty>{suchbegriff(params.q) ? 'Kein Ticket passt zu dieser Suche.' : 'Keine Tickets — melden geht auf jeder Seite über den Reiter „Fehler?" rechts.'}</Empty>
         ) : (
           <TableWrap>
             <table>

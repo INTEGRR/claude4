@@ -11,6 +11,8 @@ import { projektAnlegen } from './actions'
 import { Auswahl } from '@/components/auswahl'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
+import { Schnellsuche } from '@/components/schnellsuche'
+import { suchbegriff, textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +28,7 @@ const ANSICHTEN = [
  * Positionen mit Zielpreis, Anfragen an mehrere Lieferanten, Angebote im
  * Vergleich, Bestellung. Abgeschlossen, sobald alles geliefert ist.
  */
-export default async function ProjektePage({ searchParams }: { searchParams: Promise<{ ansicht?: string; seite?: string }> }) {
+export default async function ProjektePage({ searchParams }: { searchParams: Promise<{ ansicht?: string; seite?: string; q?: string }> }) {
   const user = await requireArea('einkauf')
   const darf = canWrite(user.rollen, 'einkauf', user.befugnisse)
   const params = await searchParams
@@ -69,6 +71,11 @@ export default async function ProjektePage({ searchParams }: { searchParams: Pro
       left join lieferantenangebote la on la.id = ep.gewaehltes_angebot_id
       left join partners pa on pa.id = la.partner_id
       where ep.status = any(${ansicht.filter as unknown as string[]}::einkaufsprojekt_status[])
+        -- Schnellsuche (Schritt 5): jedes Wort in Nummer, Titel, Art, Verantwortlich, gewähltem Lieferanten oder einer Position.
+        and ${textPasst(suchbegriff(params.q), [
+          sql`ep.nummer`, sql`ep.titel`, sql`ep.art`, sql`u.name`, sql`pa.name`,
+          sql`(select string_agg(pp.bezeichnung, ' ') from einkaufsprojekt_positionen pp where pp.projekt_id = ep.id)`,
+        ])}
       order by ep.created_at desc
       limit ${seite.limit} offset ${seite.offset}`,
     sql<{ id: string; name: string }[]>`select id, name from users where active order by name`,
@@ -161,9 +168,12 @@ export default async function ProjektePage({ searchParams }: { searchParams: Pro
               {a.label}
             </Link>
           ))}
+          <span style={{ marginLeft: 'auto' }}>
+            <Schnellsuche pfad="/einkauf/projekte" params={params} platzhalter="Nummer, Titel, Lieferant, Position" />
+          </span>
         </div>
         {rows.length === 0 ? (
-          <Empty>Keine Projekte in dieser Ansicht. Ein neues Projekt entsteht unten — mit der ersten Position.</Empty>
+          <Empty>Keine Projekte in dieser Ansicht{suchbegriff(params.q) ? ' zu dieser Suche' : ''}. Ein neues Projekt entsteht unten — mit der ersten Position.</Empty>
         ) : (
           <TableWrap>
             <table>

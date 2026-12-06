@@ -5,6 +5,7 @@ import { Card, Empty, PageHeader, TableWrap } from '@/components/ui'
 import { dateTime, qty } from '@/modules/shared/format'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { GroesseBehalten, Seiten } from '@/components/seiten'
+import { textPasst } from '@/modules/shared/schnellsuche'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,9 +40,8 @@ export default async function LosePage({
     from stock_lots sl
     join product_variants pv on pv.id = sl.variant_id
     join product_templates pt on pt.id = pv.template_id
-    where (${q ?? null}::text is null
-           or sl.name ilike ${'%' + (q ?? '') + '%'}
-           or variant_display_name(sl.variant_id) ilike ${'%' + (q ?? '') + '%'})
+    -- Schnellsuche (Schritt 5, gemeinsame Regel): jedes Wort in Los-/Seriennummer, Referenz, Produkt oder SKU.
+    where ${textPasst(q, [sql`sl.name`, sql`sl.ref`, sql`variant_display_name(sl.variant_id)`, sql`pv.sku`])}
     order by sl.created_at desc
     limit ${seite.limit} offset ${seite.offset}`
   const gesamt = gesamtAus(lose)

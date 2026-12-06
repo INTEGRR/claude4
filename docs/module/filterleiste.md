@@ -331,6 +331,51 @@ Versandmethode, Versandart (Shop) und Versandhindernis fehlen (Methode nur
 mit Label belastbar, Versandart nicht gespeichert); Termin/Historisch
 weggelassen (zwölf weitere Felder).
 
+## Schritt 5: Schnellsuche der übrigen Listen
+
+Listen ohne Filterleiste bekommen eine einheitliche Schnellsuche
+(2026-12-06, ohne Schalter — sie erweitert nur das bisherige Verhalten):
+`textPasst(eingabe, spalten)` in `src/modules/shared/schnellsuche.ts` —
+dieselbe Regel wie die Artikelsuche (`suchMuster`): jedes Wort muss in
+einer der Textspalten vorkommen, Groß-/Kleinschreibung und Reihenfolge
+egal, `%`/`_`/`\` wörtlich, höchstens sechs Wörter. Die Spalten sind feste
+SQL-Fragmente der Seite, die Wörter Parameter. Gefiltert wird in der
+Abfrage vor `limit/offset` (bzw. vor der Grenze von 100/200). Das Suchfeld
+`<Schnellsuche>` (`src/components/schnellsuche.tsx`) ist ein GET-Formular
+mit `q`; alle übrigen Parameter (Schilder, Seitengröße) reisen versteckt
+mit, eine neue Suche beginnt auf Seite 1, die Seitenleiste behält `q`.
+
+| Liste | Parameter | durchsucht |
+|---|---|---|
+| `/versand`, Karte „Sendungen" | `sq` | Sendungsnummer, Lieferung, Reparatur, Kunde, Auftrag, Shop-Nummer |
+| `/versand/retouren` | `q` | Nummer, Kunde/Empfänger, Bestellung, Positionen |
+| `/verkauf/rechnungen` | `q` | Nummer, Kunde, Auftrag, Shop-Nummer, Kundenreferenz |
+| `/einkauf` | `q` | Nummer, Lieferant, Projekt, Spediteur, Tracking |
+| `/einkauf/sendungen` | `q` | Nummer, Bezeichnung, Spediteur, Träger, HBL/AWB, Container, Bestellung + Lieferant |
+| `/einkauf/rechnungen` | `q` | Nummer, Lieferant, Rechnungsnummer des Lieferanten, Zahlungsreferenz, Bestellung |
+| `/einkauf/projekte` | `q` | Nummer, Titel, Art, Verantwortlich, gewählter Lieferant, Positionen |
+| `/einkauf/lieferanten` | `q` (bestand) | Name, Maildomain — dazu Ort, Einkäufer |
+| `/reparatur` | `q` | Nummer, Kunde, Produkt, Auftrag, Shop-Nummer, Herkunft, Notiz |
+| `/lager/lose` | `q` (bestand) | Los-/Seriennummer, Produkt — dazu Referenz, SKU |
+| `/lager/inventur` | `q` | Produkt, SKU, Barcode, Lagerort, Notiz, Bucher (offene und gebuchte Zählungen) |
+| `/produkte/zuordnung` | `q` (bestand) | Name, Artikelnummer, Barcode, Shop-ID, Shop-Angebote, Odoo-ID |
+| `/aufgaben` | `q` | Titel, Beschreibung, Notiz, Zuständig, Ersteller, Erlediger |
+| `/tickets` | `q` | Nummer, Titel, Seite, Meldender, Beschreibung, Auflösung |
+
+- **Bestehende Suchen** (Lieferanten, Lose, Zuordnungen) laufen über
+  dieselbe Funktion; ein bisheriger Suchbegriff trifft weiter (wortweise
+  ist eine Obermenge des alten `ILIKE '%begriff%'`). Unterschied: `%` und
+  `_` sind keine Platzhalter mehr (bei Lieferanten und Losen waren sie es
+  ungewollt); die Odoo-ID der Zuordnungen trifft auch als Teil.
+- **/versand**: `q` gehört der Schnellsuche von Versandbereit; die Karte
+  „Sendungen" sucht mit `sq` (Versandbereit führt `sq` als fremden
+  Parameter, sonst wäre er dort ein Hinweis „unbekanntes Feld").
+- Filter-Schilder dieser Seiten sind unverändert (sie setzen wie bisher
+  alle übrigen Parameter zurück, also auch die Suche).
+- Wächter `tests/schnellsuche.test.ts`: diese Listen importieren
+  `textPasst`, enthalten kein `ilike ${…}` und kein handgebautes
+  `'%' + …`; neue Suchfelder sind `<Schnellsuche>`.
+
 ## Umschalter
 
 `settings.filterleiste.versand`, `.kommissionieren`, `.fertigung`,
@@ -409,3 +454,5 @@ Lieferungen.
   `src/modules/produkte/produkte-definition.ts`, `produktliste.ts`;
   `src/modules/kontakte/kontakte-definition.ts`, `kontaktliste.ts`;
   Prozesstest `tests/prozesse/filterleiste-listen.test.ts`.
+- Schritt 5: `src/modules/shared/schnellsuche.ts` (`textPasst`),
+  `src/components/schnellsuche.tsx`; Wächter `tests/schnellsuche.test.ts`.

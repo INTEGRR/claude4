@@ -76,6 +76,8 @@ Kundengerät selbst wird **nie** als Bestand gebucht — es gehört dem Kunden.
 10. **Stornieren** (`cancel`) aus `new`, `awaiting_device`, `received`,
     `confirmed`, `under_repair`; nicht nach `repaired`/`shipped`.
 
+**Suche** (2026-12-06, `q`): Nummer, Kunde, Produkt, Auftrag, Shop-Nummer, Herkunft, Notiz; jedes Wort muss vorkommen, `%`/`_` wörtlich, Blättern behält die Suche ([filterleiste.md](filterleiste.md#schritt-5-schnellsuche-der-übrigen-listen)).
+
 ## Querverweise (seit 2026-10-01)
 
 Liste und Auftrag verlinken den **Kunden** (`/kontakte/[id]`), das
