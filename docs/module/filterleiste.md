@@ -121,6 +121,19 @@ Reihenfolge. Was früher ein Fehler 500 war (`status=erfunden`) oder still
 ignoriert wurde (`produkt=keine-uuid`), ist jetzt ein Hinweis; `auftrag=`
 ohne ID ist ein Textfilter „Auftrag enthält …".
 
+### Alte Adressen von /verkauf
+
+| alt | neu gelesen als |
+|---|---|
+| `status=draft` (jeder Belegstatus) | Status = Angebot (gleicher Schlüssel; „Angebot gesendet" bleibt draußen wie bisher) |
+| `q=…` | Schnellsuche — wortweise, `%`/`_` wörtlich; eine Obermenge der alten Teilstring-Suche (Nummer, Shop-Nummer, Kunde), dazu Empfänger, Firma, E-Mail, Kundenreferenz |
+| `seite`, `pro` | Seitenleiste wie bisher |
+
+Der Prozesstest `tests/prozesse/filterleiste-listen.test.ts` gleicht 40
+Kombinationen von `status` und `q` (und vier Seiten) gegen die alte
+Abfrage ab. `status=erfunden` war ein Fehler 500 (Enum-Cast), jetzt ein
+Hinweis. Der Link vom Kontakt (`/verkauf?q=<Kundenname>`) wirkt weiter.
+
 ### Alte Adressen von /versand: Abgleich
 
 Der Prozesstest `tests/prozesse/filterleiste-versand.test.ts` gleicht für
@@ -181,7 +194,7 @@ Zustand parametrisierte Fragmente; `sql-laden.ts` führt die Zähler aus.
 
 | Typ | SQL |
 |---|---|
-| Haken | `coalesce(ausdruck::text, '-') = any($werte::text[])` (`-` = „ohne") |
+| Haken | `coalesce(ausdruck::text, '-') = any($werte::text[])` (`-` = „ohne"); mehrere Werte je Zeile: `exists (select 1 from (werte) w where w.wert = any(…))`, „ohne" = `not exists` |
 | Ja/Nein | `coalesce(bedingung, false)` bzw. `not …` |
 | Zahl/Gewicht | `ausdruck >= $ab::numeric` / `<= $bis::numeric` |
 | Datum | `ausdruck >= (tag::timestamp at time zone 'Europe/Berlin')` und `< (folgetag …)` — Schnellwahl als feste Fragmente über `(now() at time zone 'Europe/Berlin')::date`, von–bis mit `$tag::date`; sommerzeitsicher |
@@ -204,10 +217,55 @@ Zustand parametrisierte Fragmente; `sql-laden.ts` führt die Zähler aus.
   Partnerland, sonst DE; Alpha-3 → Alpha-2 über die eine Ländertabelle
   als Parameter).
 
+## Schritt 4: lesende Listen
+
+Ab Schritt 4 (2026-12-06) schließen lesende Listen nach dem Muster von
+`/fertigung` an — je Liste ein Schalter, Standard aus. Dazu kam im
+Baustein:
+
+- **Eine Ladefunktion** `leisteLaden` (`src/modules/listen/seite-laden.ts`):
+  Adresse lesen, Zähler und Produktbaum, Zeilen der Seite und Treffer —
+  in EINER Nur-Lese-Transaktion mit `set local statement_timeout = '5s'`
+  (`listenLesen`, `src/modules/listen/sql-laden.ts`; `set local` endet mit
+  der Transaktion und ist damit sicher hinter dem Transaktions-Pooler, Muster
+  `src/modules/ki/sql-tool.ts`). Reißt eine Abfrage das Limit (57014),
+  zeigt die Seite die Leiste mit der Meldung „Die Liste brauchte zu lange …
+  Bitte enger filtern" statt eines Fehlers.
+- **Haken mit mehreren Werten je Zeile** (`werte` statt `ausdruck`):
+  Unterabfrage mit `wert` und `label` — Tags, Rollen, Shop-Projekte der
+  Positionen, Beschaffungswege. Haken = mindestens ein Wert trifft (`exists`),
+  „ohne" = kein Wert; der Zähler zählt jede Zeile je Wert einmal
+  (`count(distinct id)` über `cross join lateral`, „ohne" per `union all`).
+- **Betragsfelder verlangen das Recht „kosten"** (`recht: 'kosten'` an Feld
+  und Sortierung; `fuerRechte(def, { kosten })` in
+  `src/modules/listen/rechte.ts`). Ohne das Recht fehlt das Feld im
+  Feldmenü, in Chips, Zählern und Sortierung, Ansichten mit ihm fallen weg;
+  steht es in der Adresse, meldet die Leiste „Filter „summe.ab=30" ignoriert
+  — nur mit dem Recht „Preise, Kosten und Umsätze"" und wendet ihn nicht an.
+  Wächter (früher „keine Betragsfelder"): jedes Feld und jede Sortierung,
+  deren Name nach Betrag klingt (Preis, Summe, Wert, Kosten, Einstand, €),
+  trägt `recht: 'kosten'`; Test mit der Rolle Lager.
+- **Teure Felder**: Ausdrücke mit einer SQL-Funktion je Zeile (Summe über
+  `sales_order_total`) stehen als Unterabfrage im Feld — gerechnet wird
+  nur, wenn nach ihnen gefiltert oder sortiert wird, einmal je Zeile und
+  Abfrage; nie als Haken (keine Gruppierung über sie).
+
+| Liste | Pfad | Schalter | Standardfelder | weitere |
+|---|---|---|---|---|
+| Verkaufsaufträge | `/verkauf` | `verkauf` | Kunde, Status, Lieferstatus, Bestelldatum, Produkt | Lieferland, Herkunft, Shop-Projekt, Positionen, Auftrag, Tag, SKU, Fertigung offen, Im Shop angehalten, Gesperrt, Summe (kosten) |
+
+Abweichungen vom Katalog-Entwurf (Quellen am Code geprüft): Herkunft ist
+`manual`/`shopify` (nicht `manuell`); Produkt, SKU, Shop-Projekt und
+Positionen zählen nur Produktpositionen ohne Dienstleistungen;
+Versandmethode, Versandart (Shop) und Versandhindernis fehlen (Methode nur
+mit Label belastbar, Versandart nicht gespeichert); Termin/Historisch
+weggelassen (zwölf weitere Felder).
+
 ## Umschalter
 
-`settings.filterleiste.versand`, `.kommissionieren`, `.fertigung` (je
-Standard aus), geschrieben über die Registry-Aktion
+`settings.filterleiste.versand`, `.kommissionieren`, `.fertigung`,
+`.verkauf` (je Standard aus; die Liste der Schalter steht in
+`src/modules/listen/schalter.ts`), geschrieben über die Registry-Aktion
 `einstellungen.filterleiste_setzen` (Torwächter, Admin; nur die
 übergebenen Listen ändern sich), bedienbar unter Einstellungen → Versand →
 „Filterleiste (Listen)". Aus verhält sich jede Seite wie vorher.
@@ -226,6 +284,10 @@ Karte „Versendet — Fertigung noch durchführen?" wird nie mitgefiltert. Die
 Sammelaktionen (Zettel, Etiketten, Start) arbeiten weiter mit den
 ausdrücklich angehakten IDs; nach jeder Änderung der Adresse sind Haken und
 Druckstufe leer.
+
+**Verkauf** ein: Leiste statt Status-Schildern (mit Zählern über alle
+Aufträge) und Suchfeld; Spaltenköpfe sortieren, Karten am Handy; die
+Spalte „Summe" bleibt. Die Haken-Zähler rechnen unter den übrigen Filtern.
 
 **Versandbereit** aus: `/versand` zeigt das bisherige GET-Formular mit vier Feldern und
 rechnet mit `versandbereitListe` wie vorher. Ein: Filterleiste, neue
@@ -250,3 +312,7 @@ Lieferungen.
   `kommissionieren-definition.ts`, `kommissionieren.ts`
   (`sammelVorratGefiltert`, `naechsteImFilter`), `lieferland-sql.ts`.
 - `src/modules/fertigung/auftraege-definition.ts`, `auftragsliste.ts`.
+- Schritt 4: `src/modules/listen/seite-laden.ts` (`leisteLaden`),
+  `rechte.ts` (`fuerRechte`), `schalter.ts` (Liste der Schalter);
+  `src/modules/verkauf/auftraege-definition.ts`, `auftragsliste.ts`;
+  Prozesstest `tests/prozesse/filterleiste-listen.test.ts`.

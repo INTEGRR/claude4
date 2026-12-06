@@ -28,6 +28,7 @@ import { schemaVon } from '../src/modules/listen/typen.ts'
 import { DATUM_SCHNELL, type FeldFilter, type FilterZustand, TEXT_OPS } from '../src/modules/listen/zustand.ts'
 import { LISTEN } from '../src/modules/listen/katalog.ts'
 import { FERTIGUNG_AUFTRAEGE } from '../src/modules/fertigung/auftraege-definition.ts'
+import { VERKAUF_AUFTRAEGE } from '../src/modules/verkauf/auftraege-definition.ts'
 
 /** Attrappe des postgres.js-Tags: verschachtelte Fragmente werden flach, Werte bleiben Parameter. */
 class Frag {
@@ -99,6 +100,13 @@ const TESTLISTE: SqlListe = {
       imKontext: (w, k) => (w === 'ich' ? (k.benutzer ?? '') : w),
       ausdruck: (t) => t`b.bearbeiter`,
       beschriftung: (t) => t`p.name`,
+    },
+    {
+      schluessel: 'tag',
+      label: 'Tag',
+      typ: 'auswahl',
+      pruefe: (roh) => (roh.trim() === '-' || /^[0-9a-f-]{36}$/i.test(roh.trim()) ? roh.trim().toLowerCase() : null),
+      werte: (t) => t`select tl.tag_id::text as wert, tg.name as label from tag_links tl join tags tg on tg.id = tl.tag_id where tl.beleg_id = b.id`,
     },
     { schluessel: 'eilig', label: 'Eilig', typ: 'janein', bedingung: (t) => t`b.prio = '1'` },
     { schluessel: 'menge', label: 'Menge', typ: 'zahl', ausdruck: (t) => t`b.menge` },
@@ -372,5 +380,52 @@ describe('Fertigung: alte Adressen behalten ihre Bedeutung', () => {
       if (a.startsWith('auftrag=')) assert.deepEqual(g.zustand.filter.auftrag, { typ: 'text', op: 'enthaelt', text: 'S0081' })
       else assert.equal(g.ignoriert.length, 1, a)
     }
+  })
+})
+
+describe('Mehrere Werte je Zeile (Tags, Rollen): Haken über exists, „ohne" = kein Wert', () => {
+  test('Bedingung und Zähler', () => {
+    const z: FilterZustand = { q: '', filter: { tag: { typ: 'auswahl', werte: [UUID_A] } }, sort: null }
+    const b = bedingungen(tag, TESTLISTE, z)
+    assert.match(b.text, /exists \(select 1 from \(select tl\.tag_id/)
+    assert.doesNotMatch(b.text, /not exists/)
+    const ohne = bedingungen(tag, TESTLISTE, { ...z, filter: { tag: { typ: 'auswahl', werte: [UUID_A, '-'] } } })
+    assert.match(ohne.text, / or not exists \(select 1 from \(select tl\.tag_id/)
+    const zaehler = zaehlAbfrage(tag, TESTLISTE, OHNE_FILTER_SQL, 'tag')!
+    assert.match(zaehler.text, /cross join lateral/)
+    assert.match(zaehler.text, /count\(distinct b\.id\)/, 'eine Zeile je Wert einmal')
+    assert.match(zaehler.text, /union all\s+select '-'/)
+  })
+})
+
+const OHNE_FILTER_SQL: FilterZustand = { q: '', filter: {}, sort: null }
+
+describe('Verkauf: alte Adressen behalten ihre Bedeutung', () => {
+  const D = VERKAUF_AUFTRAEGE
+  const FAELLE: [string, Record<string, FeldFilter>, string][] = [
+    ['status=draft', { status: { typ: 'auswahl', werte: ['draft'] } }, ''],
+    ['status=sale&q=Müller', { status: { typ: 'auswahl', werte: ['sale'] } }, 'Müller'],
+    ['status=cancel&seite=2&pro=100', { status: { typ: 'auswahl', werte: ['cancel'] } }, ''],
+    ['q=S0081', {}, 'S0081'],
+    ['seite=3', {}, ''],
+  ]
+  for (const [adresse, erwartet, q] of FAELLE) {
+    test(`„${adresse}"`, () => {
+      const g = leseAdresse(D, adresse)
+      assert.deepEqual(g.ignoriert, [])
+      assert.deepEqual(g.zustand.filter, erwartet)
+      assert.equal(g.zustand.q, q)
+    })
+  }
+
+  test('früher ein Fehler 500 (Enum-Cast), heute ein Hinweis', () => {
+    const g = leseAdresse(D, 'status=erfunden')
+    assert.equal(g.ignoriert.length, 1)
+    assert.deepEqual(g.zustand.filter, {})
+  })
+
+  test('Schnellsuche: % und _ wörtlich, wortweise', () => {
+    const b = bedingungen(tag, D, { q: '50% s_1', filter: {}, sort: null })
+    assert.ok(b.werte.includes('%50\\%%') && b.werte.includes('%s\\_1%'), JSON.stringify(b.werte))
   })
 })

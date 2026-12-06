@@ -6,6 +6,7 @@ import type { RegistrierteAktion } from './typen.ts'
 import { DRUCKFORMATE, FINANZ_FELDER, optionaleZahl, zahlAusFormular } from '../../einstellungen/finanz-parameter.ts'
 import { DRUCKART_LABELS, DRUCKARTEN, type Druckart } from '../../druck/routing.ts'
 import { money } from '../../shared/format.ts'
+import { FILTERLEISTE_LISTEN, type FilterleisteListe } from '../../listen/schalter.ts'
 
 // Nur geprüfte Katalog-Modelle sind wählbar — ein Freitextfeld wäre eine
 // stille Tippfehler-Falle, die erst beim nächsten KI-Aufruf explodiert.
@@ -268,34 +269,33 @@ export const EINSTELLUNGEN = {
     nurAdmin: true,
     prozessfrei: true,
     beschreibung:
-      'Schaltet die neue Filterleiste je Liste ein oder aus (settings.filterleiste): „Versandbereit" auf ' +
-      '/versand, der Sammelvorrat auf /kommissionieren und die Fertigungsaufträge auf /fertigung — ' +
-      'Ansichten, Schnellsuche, Filter je Feld, alles in der Adresse. Aus (Standard): die Seite wie bisher. ' +
+      'Schaltet die neue Filterleiste je Liste ein oder aus (settings.filterleiste): ' +
+      FILTERLEISTE_LISTEN.map((l) => `${l.titel} auf ${l.pfad}`).join(', ') +
+      ' — Ansichten, Schnellsuche, Filter je Feld, alles in der Adresse. Aus (Standard): die Seite wie bisher. ' +
       'Nur die übergebenen Listen werden geändert. Alte Links wirken in beiden Stellungen.',
     bindung: 'frei',
     schema: z
-      .object({
-        versand: z.boolean().optional().describe('Filterleiste auf /versand (Versandbereit)'),
-        kommissionieren: z.boolean().optional().describe('Filterleiste auf /kommissionieren (Sammelvorrat)'),
-        fertigung: z.boolean().optional().describe('Filterleiste auf /fertigung (Fertigungsaufträge)'),
-      })
-      .refine((p) => p.versand !== undefined || p.kommissionieren !== undefined || p.fertigung !== undefined, {
+      .object(
+        Object.fromEntries(
+          FILTERLEISTE_LISTEN.map((l) => [l.k, z.boolean().optional().describe(`Filterleiste auf ${l.pfad} (${l.titel})`)]),
+        ) as Record<FilterleisteListe, z.ZodOptional<z.ZodBoolean>>,
+      )
+      .refine((p) => FILTERLEISTE_LISTEN.some((l) => p[l.k] !== undefined), {
         message: 'Mindestens eine Liste angeben.',
       }),
     zusammenfassung: (p) =>
-      `Filterleiste ${(['versand', 'kommissionieren', 'fertigung'] as const)
-        .filter((k) => p[k] !== undefined)
-        .map((k) => `${k} ${p[k] ? 'ein' : 'aus'}`)
+      `Filterleiste ${FILTERLEISTE_LISTEN.filter((l) => p[l.k] !== undefined)
+        .map((l) => `${l.k} ${p[l.k] ? 'ein' : 'aus'}`)
         .join(', ')}`,
     // Das Formular nennt in `listen` die Listen, deren Haken es zeigt —
     // ein fehlender Haken heißt dann „aus". Ohne `listen`: nur Versand (alte Form).
     formdata: (fd) => {
       const listen = fd.getAll('listen').map(String)
-      const je = (k: 'versand' | 'kommissionieren' | 'fertigung') =>
+      const je = (k: FilterleisteListe) =>
         listen.length === 0 ? (k === 'versand' ? fd.get(k) === 'on' : undefined) : listen.includes(k) ? fd.get(k) === 'on' : undefined
-      return { versand: je('versand'), kommissionieren: je('kommissionieren'), fertigung: je('fertigung') }
+      return Object.fromEntries(FILTERLEISTE_LISTEN.map((l) => [l.k, je(l.k)]))
     },
-    revalidate: ['/einstellungen/versand', '/versand', '/kommissionieren', '/fertigung'],
+    revalidate: ['/einstellungen/versand', ...FILTERLEISTE_LISTEN.map((l) => l.pfad)],
   },
 
   'einstellungen.belegverhalten_setzen': {

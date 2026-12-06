@@ -303,6 +303,10 @@ start → ereignis „Bestellung eingegangen" (shop:bestellung_eingegangen, conf
   `.massenstart`) bekommen weiter die ausdrücklich angehakten IDs. Der
   Status der Fertigungsaufträge wird nur gelesen (Belegstatus bleibt die
   einzige Zustandswahrheit).
+  Schritt 4 schließt lesende Listen an, je mit eigenem Schalter (Standard
+  aus): `/verkauf` (Verkaufsaufträge). Sie lesen nur — Status bleiben
+  Belegstatus, keine neue Aktion außer dem Umschalter; die Listenabfragen
+  laufen in einer Nur-Lese-Transaktion mit Zeitlimit 5 s.
 - **Versand in der Registry** (`versand.*`): label_erstellen (im Prozess),
   massendruck/label_stornieren/tracking_aktualisieren/retourenlabel als
   prozessfreie Werkzeuge; versand/actions.ts sind Dreizeiler um

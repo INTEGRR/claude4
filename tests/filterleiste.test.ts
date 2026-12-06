@@ -22,6 +22,8 @@ import {
 import { feldPasst, filtere, optionenFuer, sortiere, zaehle, zaehleProdukte } from '../src/modules/listen/auswerten.ts'
 import { chips, gewichtText } from '../src/modules/listen/chips.ts'
 import { LISTEN } from '../src/modules/listen/katalog.ts'
+import { fuerRechte } from '../src/modules/listen/rechte.ts'
+import { canAccess } from '../src/modules/auth/permissions.ts'
 import { SCHLUESSEL_MUSTER, schemaVon } from '../src/modules/listen/typen.ts'
 import { type FeldFilter, type FilterZustand, OHNE_FILTER, TEXT_OPS } from '../src/modules/listen/zustand.ts'
 import { VERSANDBEREIT, type VersandbereitEintrag } from '../src/modules/versand/versandbereit-definition.ts'
@@ -446,6 +448,11 @@ const SCHNAPPSCHUSS: Record<string, string[]> = {
     'produkt', 'status', 'termin', 'material', 'auftrag', 'ueberfaellig', 'startbar', 'kunde', 'land',
     'dringend', 'verantwortlich', 'sku', 'angehalten', 'menge', 'bestelldatum', 'verkauf', 'lieferung',
   ],
+  // Schritt 4 (2026-12-06): lesende Listen.
+  'verkauf-auftraege': [
+    'kunde', 'status', 'lieferstatus', 'bestelldatum', 'produkt', 'land', 'herkunft', 'shop_projekt',
+    'positionen', 'auftrag', 'tag', 'sku', 'fertigung', 'angehalten', 'gesperrt', 'summe',
+  ],
 }
 
 /** Standardfelder je Liste, wie beschlossen. */
@@ -453,6 +460,7 @@ const STANDARD: Record<string, string[]> = {
   'versand-bereit': ['produkt', 'methode', 'gewicht', 'sku', 'land'],
   kommissionieren: ['produkt', 'sku', 'einzel', 'dringend', 'sammler'],
   'fertigung-auftraege': ['produkt', 'status', 'termin', 'material', 'auftrag'],
+  'verkauf-auftraege': ['kunde', 'status', 'lieferstatus', 'bestelldatum', 'produkt'],
 }
 
 describe('Filterleiste: Wächter', () => {
@@ -493,11 +501,44 @@ describe('Filterleiste: Wächter', () => {
     }
   })
 
-  test('keine Betragsfelder (Werker-Sicht ohne Recht „kosten")', () => {
+  // Bis Schritt 3 hieß der Wächter „keine Betragsfelder"; seit Schritt 4
+  // (2026-12-06) dürfen Betragsfelder sein — nur mit dem Recht 'kosten',
+  // gleich für Feldmenü, Filter aus der Adresse, Sortierung und Zähler.
+  const BETRAG = /preis|betrag|kosten|wert\b|summe|umsatz|einstand|€/i
+
+  test('Betragsfelder verlangen das Recht „kosten" (Felder und Sortierungen)', () => {
     for (const def of listen) {
-      for (const f of def.felder) {
-        assert.doesNotMatch(`${f.schluessel} ${f.label}`, /preis|betrag|kosten|wert\b|summe|umsatz|€/i, `${def.id}: ${f.schluessel}`)
+      for (const f of [...def.felder, ...def.sortierungen]) {
+        if (BETRAG.test(`${f.schluessel} ${f.label}`)) assert.equal(f.recht, 'kosten', `${def.id}: ${f.schluessel} ist ein Betrag`)
       }
+      // Ohne das Recht bleibt kein Betrag übrig — auch keine Ansicht, die einen braucht.
+      const ohne = fuerRechte(def, { kosten: false })
+      for (const f of [...ohne.felder, ...ohne.sortierungen]) {
+        assert.ok(!f.recht && !BETRAG.test(`${f.schluessel} ${f.label}`), `${def.id}: ${f.schluessel} ohne Recht sichtbar`)
+      }
+      for (const a of ohne.ansichten) assert.deepEqual(leseAdresse(ohne, a.abfrage).ignoriert, [], `${def.id}/${a.name}`)
+      // Mit dem Recht ändert sich nichts.
+      assert.equal(fuerRechte(def, { kosten: true }), def)
+    }
+  })
+
+  test('Rolle ohne „kosten" (Lager): Betragsfilter aus der Adresse sichtbar ignoriert, nie still angewendet', () => {
+    assert.equal(canAccess('lager', 'kosten'), false)
+    assert.equal(canAccess('mitarbeiter', 'kosten'), true)
+    const mitBetrag = listen.filter((d) => d.felder.some((f) => f.recht === 'kosten'))
+    assert.ok(mitBetrag.length >= 1, 'mindestens eine Liste mit Betragsfeld')
+    for (const def of mitBetrag) {
+      const ohne = fuerRechte(def, { kosten: canAccess('lager', 'kosten') })
+      const feld = def.felder.find((f) => f.recht === 'kosten')!
+      const g = leseAdresse(ohne, `${feld.schluessel}.ab=10&sort=-${feld.schluessel}`)
+      assert.deepEqual(g.zustand.filter, {}, `${def.id}: Filter nicht angewendet`)
+      assert.equal(g.zustand.sort, null, `${def.id}: Sortierung nicht angewendet`)
+      assert.equal(g.ignoriert.length, 2)
+      for (const h of g.ignoriert) assert.match(h, /^Filter „.+" ignoriert — nur mit dem Recht „Preise, Kosten und Umsätze"\.$/)
+      // Mit dem Recht gilt derselbe Filter.
+      const mit = leseAdresse(fuerRechte(def, { kosten: true }), `${feld.schluessel}.ab=10`)
+      assert.deepEqual(mit.ignoriert, [])
+      assert.ok(mit.zustand.filter[feld.schluessel])
     }
   })
 
@@ -519,7 +560,10 @@ describe('Filterleiste: Wächter', () => {
     for (const datei of seiten) {
       const text = readFileSync(datei, 'utf8')
       for (const m of text.matchAll(/<Filterleiste\b[\s\S]*?\/>/g)) {
-        const def = /definition=\{(\w+)\}/.exec(m[0])?.[1]
+        let def = /definition=\{(\w+)\}/.exec(m[0])?.[1]
+        // Schritt 4: auf die Rechte zugeschnitten — `const def = fuerRechte(NAME, …)` zählt als NAME.
+        const zugeschnitten = def ? new RegExp(`const ${def} = fuerRechte\\((\\w+),`).exec(text)?.[1] : undefined
+        if (zugeschnitten) def = zugeschnitten
         assert.ok(def && namen.includes(def), `${relative(WURZEL, datei)}: <Filterleiste definition={…}> aus src/modules/listen/katalog.ts`)
       }
     }

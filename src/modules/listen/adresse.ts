@@ -148,7 +148,7 @@ export function leseAdresse(def: ListenBeschreibung, params: AdressParameter): G
         const ab = wert.startsWith('-')
         const s = ab ? wert.slice(1) : wert
         if (def.sortierungen.some((x) => x.schluessel === s)) zustand.sort = { schluessel: s, absteigend: ab }
-        else melde(k, wert, 'unbekannte Sortierung')
+        else melde(k, wert, def.gesperrt?.find((g) => g.schluessel === s)?.grund ?? 'unbekannte Sortierung')
         continue
       }
       const punkt = k.indexOf('.')
@@ -162,7 +162,7 @@ export function leseAdresse(def: ListenBeschreibung, params: AdressParameter): G
       }
       const feld = feldVon(def, basis)
       if (!feld) {
-        melde(k, wert, 'unbekanntes Feld')
+        melde(k, wert, def.gesperrt?.find((g) => g.schluessel === basis)?.grund ?? 'unbekanntes Feld')
         continue
       }
       const vorhanden = zustand.filter[feld.schluessel]

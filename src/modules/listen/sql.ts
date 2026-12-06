@@ -34,13 +34,24 @@ export type SqlAusdruck = <F>(t: SqlTag<F>) => F
 /** Wer schaut — für Werte wie „ich" beim Sammler. */
 export interface SqlKontext {
   benutzer?: string
+  /**
+   * Umschalter der Grundmenge, die der Seite gehören (fremde Parameter wie
+   * `offen=0` auf /lager oder `archiv=1` auf /produkte) — die `basis` einer
+   * Liste darf sie lesen. Nur feste Fragmente wählen, nie den Wert einsetzen.
+   */
+  umschalter?: Readonly<Record<string, string>>
 }
+
+/** Die Grundmenge einer Liste — darf den Kontext lesen (Umschalter der Seite). */
+export type SqlBasisAusdruck = <F>(t: SqlTag<F>, kontext: SqlKontext) => F
 
 interface SqlBasis {
   schluessel: string
   label: string
   standard?: boolean
   hinweis?: string
+  /** Betragsfeld: nur mit diesem Recht (src/modules/listen/rechte.ts). */
+  recht?: 'kosten'
 }
 
 export type SqlFeld =
@@ -49,8 +60,16 @@ export type SqlFeld =
       optionen?: readonly FeldOption[]
       pruefe?: (roh: string) => string | null
       wertLabel?: (wert: string) => string
-      /** Wert der Zeile als Text (null = „ohne", Option `-`). */
-      ausdruck: SqlAusdruck
+      /** Wert der Zeile als Text (null = „ohne", Option `-`). Genau eines von `ausdruck` und `werte`. */
+      ausdruck?: SqlAusdruck
+      /**
+       * Mehrere Werte je Zeile (Tags, Rollen, Shop-Projekte der Positionen):
+       * Unterabfrage mit den Spalten `wert` (Text) und `label` (Text oder
+       * null), bezogen auf die Zeile. Haken = mindestens ein Wert trifft;
+       * „ohne" (`-`) = die Zeile hat keinen Wert. Zähler zählen jede Zeile
+       * je Wert einmal.
+       */
+      werte?: SqlAusdruck
       /** Beschriftung des Werts für die Haken (z. B. Benutzername zur ID). */
       beschriftung?: SqlAusdruck
       /** Ersetzt einen Wert aus dem Kontext (z. B. `ich` → Name des Benutzers). */
@@ -84,6 +103,8 @@ export interface SqlSortierung {
   schluessel: string
   label: string
   ausdruck: SqlAusdruck
+  /** Sortierung nach einem Betrag: nur mit diesem Recht. */
+  recht?: 'kosten'
 }
 
 /** Eine Liste, die in der Datenbank filtert — dieselbe Beschreibung wie eine im Speicher. */
@@ -93,7 +114,7 @@ export interface SqlListe extends ListenBeschreibung {
   /** `from` samt Joins (je Zeile genau eine Ergebniszeile). */
   von: SqlAusdruck
   /** Bedingung, die immer gilt (die Grundmenge der Liste); ohne: alles. */
-  basis?: SqlAusdruck
+  basis?: SqlBasisAusdruck
   /** ID der Zeile — Stabilisator jeder Sortierung, Zähler je Artikel. */
   idSpalte: SqlAusdruck
   /** Standardreihenfolge (ohne die ID). */
@@ -217,6 +238,11 @@ function feldBedingung<F>(t: SqlTag<F>, feld: SqlFeld, f: FeldFilter, kontext: S
     case 'auswahl': {
       if (f.typ !== 'auswahl') return null
       const werte = f.werte.map((w) => (feld.imKontext ? feld.imKontext(w, kontext) : w))
+      if (feld.werte) {
+        const trifft = t`exists (select 1 from (${feld.werte(t)}) w where w.wert::text = any(${werte}::text[]))`
+        return werte.includes('-') ? t`(${trifft} or not exists (select 1 from (${feld.werte(t)}) w))` : trifft
+      }
+      if (!feld.ausdruck) return null
       return t`(coalesce((${feld.ausdruck(t)})::text, '-') = any(${werte}::text[]))`
     }
     case 'janein':
@@ -311,7 +337,7 @@ export function bedingungen<F>(
 ): F {
   const zustand = zustandPruefen(def, zustandRoh)
   const teile: F[] = []
-  if (def.basis) teile.push(t`(${def.basis(t)})`)
+  if (def.basis) teile.push(t`(${def.basis(t, kontext)})`)
   for (const w of suchWoerter(zustand.q)) {
     teile.push(t`(${norm(t, t`coalesce(${def.suchtext(t)}, '')`)} like ${`%${likeWoertlich(w)}%`})`)
   }
@@ -339,6 +365,20 @@ export function ordnung<F>(t: SqlTag<F>, def: SqlListe, zustandRoh: FilterZustan
 export function zaehlAbfrage<F>(t: SqlTag<F>, def: SqlListe, zustand: FilterZustand, schluessel: string, kontext: SqlKontext = {}): F | null {
   const feld = def.felder.find((f) => f.schluessel === schluessel)
   if (!feld || feld.typ !== 'auswahl') return null
+  const wo = () => bedingungen(t, def, zustand, { ohne: schluessel, kontext })
+  if (feld.werte) {
+    // Je Wert die Zeilen mit diesem Wert, dazu „ohne" = Zeilen ganz ohne Wert.
+    return t`select w.wert::text as wert, max(w.label) as label, count(distinct ${def.idSpalte(t)})::int as anzahl
+      from ${def.von(t)} cross join lateral (${feld.werte(t)}) w
+      where ${wo()}
+      group by 1
+      union all
+      select '-' as wert, null::text as label, count(*)::int as anzahl
+      from ${def.von(t)}
+      where ${wo()} and not exists (select 1 from (${feld.werte(t)}) w)
+      having count(*) > 0`
+  }
+  if (!feld.ausdruck) return null
   const label = feld.beschriftung ? t`max(${feld.beschriftung(t)})` : t`null::text`
   return t`select coalesce((${feld.ausdruck(t)})::text, '-') as wert, ${label} as label, count(*)::int as anzahl
     from ${def.von(t)}

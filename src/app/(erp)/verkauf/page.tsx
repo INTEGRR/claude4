@@ -1,10 +1,18 @@
 import { requireArea } from '@/modules/auth'
+import { canAccess } from '@/modules/auth/permissions'
 import Link from 'next/link'
 import { sql } from '@/db/client'
 import { Badge, Card, Empty, PageHeader, TableWrap } from '@/components/ui'
 import { date, money } from '@/modules/shared/format'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { GroesseBehalten, Seiten } from '@/components/seiten'
+import { einstellung } from '@/modules/einstellungen/lesen'
+import { Filterleiste, SortKopf, SortWahl } from '@/components/filterleiste'
+import { istGefiltert } from '@/modules/listen/zustand'
+import { fuerRechte } from '@/modules/listen/rechte'
+import { leisteLaden } from '@/modules/listen/seite-laden'
+import { VERKAUF_AUFTRAEGE } from '@/modules/verkauf/auftraege-definition'
+import { verkaufAuftraege } from '@/modules/verkauf/auftragsliste'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +39,7 @@ interface Row {
  * Wege): genau eine offene Lieferung → direkt dorthin; keine offene, aber
  * genau eine überhaupt → zu ihr; sonst die Transfers des Auftrags.
  */
-function lieferungHref(r: Row): string | undefined {
+function lieferungHref(r: Pick<Row, 'id' | 'lieferungen' | 'lieferungen_offen' | 'lieferung_id'>): string | undefined {
   if (r.lieferungen === 0) return undefined
   if (r.lieferung_id && (r.lieferungen_offen === 1 || r.lieferungen === 1)) {
     return `/lager/${r.lieferung_id}`
@@ -42,12 +50,17 @@ function lieferungHref(r: Row): string | undefined {
 export default async function VerkaufPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string; seite?: string; pro?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  await requireArea('verkauf')
+  const user = await requireArea('verkauf')
   const params = await searchParams
-  const { status, q } = params
+  const { status, q } = params as { status?: string; q?: string }
   const seite = seitenParameter(params)
+  // Filterleiste (Entscheidungslog 2026-12-06): per Einstellung, Standard aus.
+  // Aus = die Seite wie bisher (Status-Schilder mit Zählern, Suche).
+  if ((await einstellung<{ verkauf?: boolean }>('filterleiste')).verkauf === true) {
+    return <VerkaufMitLeiste params={params} seite={seite} kosten={canAccess(user.rollen, 'kosten', user.befugnisse)} />
+  }
 
   const rows = await sql<Row[]>`
     select count(*) over () as gesamt, so.id, so.number, so.state, so.locked, so.delivery_status,
@@ -204,6 +217,128 @@ export default async function VerkaufPage({
           </TableWrap>
         )}
         <Seiten pfad="/verkauf" params={params} seite={seite} gesamt={gesamt} />
+      </Card>
+    </>
+  )
+}
+
+/**
+ * /verkauf mit der Filterleiste (Schritt 4, Entscheidungslog 2026-12-06):
+ * Ansichten, Schnellsuche, Filter je Feld — gefiltert in der Datenbank vor
+ * limit/offset, in einer Nur-Lese-Transaktion mit Zeitlimit 5 s. Die Summe
+ * als Filter/Sortierung nur mit dem Recht 'kosten' (die Spalte bleibt).
+ */
+async function VerkaufMitLeiste({
+  params,
+  seite,
+  kosten,
+}: {
+  params: Record<string, string | string[] | undefined>
+  seite: ReturnType<typeof seitenParameter>
+  kosten: boolean
+}) {
+  const def = fuerRechte(VERKAUF_AUFTRAEGE, { kosten })
+  const leiste = await leisteLaden(def, params, seite, (db, zustand) => verkaufAuftraege(db, zustand, seite, def))
+  const kopf = (k: string, text: string) =>
+    def.sortierungen.some((s) => s.schluessel === k) ? (
+      <SortKopf definition={def} pfad="/verkauf" zustand={leiste.zustand} fremde={leiste.fremde} schluessel={k}>
+        {text}
+      </SortKopf>
+    ) : (
+      text
+    )
+  return (
+    <>
+      <PageHeader
+        title="Verkaufsaufträge"
+        subtitle="Aufträge aus Shopify und manuell erfasste Aufträge"
+        actions={
+          <>
+            <Link title="Öffnet die Liste der Kundenrechnungen." className="btn" href="/verkauf/rechnungen">Rechnungen</Link>
+            <Link title="Öffnet das Formular für einen neuen Auftrag." className="btn primary" href="/verkauf/neu">
+              + Neuer Auftrag
+            </Link>
+          </>
+        }
+      />
+      <Card tight>
+        <Filterleiste
+          definition={def}
+          pfad="/verkauf"
+          zaehlung={leiste.zaehlung}
+          treffer={leiste.treffer}
+          zustand={leiste.zustand}
+          fremde={leiste.fremde}
+          ignoriert={leiste.ignoriert}
+          produktBaum={leiste.zaehlung.baum}
+          einheit={['Auftrag', 'Aufträge']}
+        />
+        {leiste.rows.length === 0 ? (
+          <Empty>
+            {leiste.zeitlimit
+              ? 'Die Liste wurde nach 5 Sekunden abgebrochen — bitte enger filtern.'
+              : istGefiltert(leiste.zustand)
+                ? 'Kein Auftrag passt zu diesen Filtern.'
+                : 'Keine Aufträge gefunden.'}
+          </Empty>
+        ) : (
+          <>
+            <SortWahl definition={def} pfad="/verkauf" zustand={leiste.zustand} fremde={leiste.fremde} />
+            <TableWrap karten>
+              <table>
+                <thead>
+                  <tr>
+                    <th>{kopf('nummer', 'Nummer')}</th>
+                    <th>{kopf('kunde', 'Kunde')}</th>
+                    <th>{kopf('bestelldatum', 'Datum')}</th>
+                    <th>{kopf('status', 'Status')}</th>
+                    <th>{kopf('lieferstatus', 'Lieferung')}</th>
+                    <th>Fertigung</th>
+                    <th className="num">{kopf('summe', 'Summe')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leiste.rows.map((r) => (
+                    <tr key={r.id}>
+                      <td className="mono">
+                        <Link href={`/verkauf/${r.id}`}>{r.number}</Link>
+                        {r.shopify_order_name && <span className="muted small"> · {r.shopify_order_name}</span>}
+                        {r.locked && (
+                          <span className="nowrap" style={{ marginLeft: 8 }}>
+                            <span className="led warn" /> <span className="mono-label">Gesperrt</span>
+                          </span>
+                        )}
+                      </td>
+                      <td><Link href={`/kontakte/${r.partner_id}`}>{r.partner_name}</Link></td>
+                      <td className="mono nowrap">{date(r.order_date)}</td>
+                      <td><Badge state={r.state} kind="sale" href={`/verkauf/${r.id}`} /></td>
+                      <td>
+                        <Badge
+                          state={r.delivery_status}
+                          kind="delivery"
+                          href={lieferungHref(r)}
+                          title={r.lieferungen > 1 ? `${r.lieferungen} Lieferungen, davon ${r.lieferungen_offen} offen` : undefined}
+                        />
+                      </td>
+                      <td>
+                        {r.open_mos > 0 ? (
+                          <Link className="badge warn" href={`/fertigung?auftrag=${r.id}`} title="Fertigungsaufträge dieses Auftrags">
+                            {r.open_mos} offen
+                          </Link>
+                        ) : (
+                          <span className="muted small">—</span>
+                        )}
+                      </td>
+                      <td className="num nowrap">{money(r.gross)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
+          </>
+        )}
+        {/* Blättern behält Filter und Sortierung (alle Parameter der Adresse). */}
+        <Seiten pfad="/verkauf" params={params} seite={seite} gesamt={leiste.treffer} />
       </Card>
     </>
   )

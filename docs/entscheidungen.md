@@ -9,6 +9,45 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Verkaufsaufträge mit Filterleiste; Betragsfelder nur mit „kosten", Zeitlimit 5 s
+
+Schritt 4 des Plans, Teil 1: `/verkauf` bekommt die Filterleiste,
+eingeschaltet über `settings.filterleiste.verkauf` (Standard aus; aus = die
+Seite exakt wie bisher mit Status-Schildern, Zählern und Suche).
+
+- **Felder** (Quellen am Code geprüft): Kunde, Status, Lieferstatus,
+  Bestelldatum, Produkt mit „nur Gewähltes" (Standard); Lieferland,
+  Herkunft (`manual`/`shopify`), Shop-Projekt, Positionen, Auftrag, Tag,
+  SKU, Fertigung offen, Im Shop angehalten, Gesperrt, Summe. Produkt, SKU,
+  Shop-Projekt und Positionen über die Produktpositionen ohne
+  Dienstleistungen. Weggelassen: Versandmethode (nur mit Label
+  belastbar), Versandart des Shops (nicht gespeichert), Termin, Historisch.
+- **Alte Links**: `status=…` (genau dieser Status, „Angebote" ohne
+  „gesendet"), `q=…` (jetzt wortweise, `%`/`_` wörtlich — eine Obermenge),
+  `seite`/`pro`. Alt gegen neu: 40 Kombinationen und vier Seiten, dieselben
+  Aufträge in derselben Reihenfolge. `status=erfunden` war ein Fehler 500.
+- **Betragsfelder verlangen das Recht „kosten"** — gleich für Feldmenü,
+  Filter aus der Adresse, Sortierung und Zähler (`fuerRechte`,
+  `src/modules/listen/rechte.ts`); ohne das Recht ein sichtbarer Hinweis
+  „Filter … ignoriert — nur mit dem Recht …", nie still angewendet. Der
+  Wächter „keine Betragsfelder" wird zu „Betragsfelder verlangen
+  'kosten'" (mit Test für die Rolle Lager). Heute haben alle Rollen mit
+  Zugriff auf `/verkauf` das Recht; die Regel gilt für künftige.
+- **Zeitlimit**: alle Abfragen einer Listenseite (Zähler, Zeilen,
+  Treffer) laufen in einer Nur-Lese-Transaktion mit `set local
+  statement_timeout = '5s'` — sicher hinter dem Transaktions-Pooler, wie
+  das SQL-Werkzeug der KI. Reißt eine Abfrage das Limit, zeigt die Seite
+  eine freundliche Meldung statt eines Fehlers.
+- **Baustein**: Haken mit mehreren Werten je Zeile (`werte`: Tags,
+  Shop-Projekte der Positionen) und eine gemeinsame Ladefunktion
+  (`leisteLaden`). Teure Felder (Summe über `sales_order_total`) nur als
+  Unterabfrage, gerechnet nur beim Filtern/Sortieren — nie als Haken.
+- Schalter: die Liste der Listen steht in `src/modules/listen/schalter.ts`
+  (Registry-Aktion, Einstellungskarte, Revalidierung).
+- Doku: [module/filterleiste.md](module/filterleiste.md),
+  [module/verkauf.md](module/verkauf.md),
+  [module/einstellungen.md](module/einstellungen.md), [prozesse.md](prozesse.md).
+
 ## 2026-12-06 — Kommissionieren mit Filterleiste; „Nächste Bestellung" aus der gefilterten Menge
 
 Schritt 3 des Plans, Teil 3: `/kommissionieren` bekommt die Filterleiste,

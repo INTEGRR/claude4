@@ -39,7 +39,7 @@ export default async function VersandPage() {
   const dhl = await einstellung<{ print_format: string }>('dhl')
   const druck = await einstellung<{ modus: string; token: string; agenten: Record<string, string> }>('druckbruecke')
   const kommi = await einstellung<{ manuell_bestaetigen: boolean }>('kommissionieren')
-  const leiste = await einstellung<{ versand: boolean; kommissionieren: boolean; fertigung: boolean }>('filterleiste')
+  const leiste = await einstellung<Partial<Record<string, boolean>>>('filterleiste')
   const leisteListen = [
     {
       k: 'versand' as const,
@@ -61,6 +61,14 @@ export default async function VersandPage() {
       titel: 'Fertigungsaufträge auf /fertigung',
       text: 'Status, Produkt, Termin, Material, Auftrag, Überfällig, Startbar … — gefiltert in der Datenbank, Blättern behält den Filter.',
       tip: 'Zeigt auf /fertigung die Filterleiste statt der Status-Schilder und des Produktfilters.',
+    },
+    // Schritt 4 (2026-12-06): lesende Listen.
+    {
+      k: 'verkauf' as const,
+      an: Boolean(leiste.verkauf),
+      titel: 'Verkaufsaufträge auf /verkauf',
+      text: 'Kunde, Status, Lieferstatus, Bestelldatum, Produkt, Lieferland, Herkunft, Shop-Projekt, Tag … — Summe nur mit dem Recht „Preise, Kosten und Umsätze".',
+      tip: 'Zeigt auf /verkauf die Filterleiste statt der Status-Schilder und der Suche.',
     },
   ]
   const leisteZahl = leisteListen.filter((l) => l.an).length
@@ -127,7 +135,7 @@ export default async function VersandPage() {
 
       <Card
         title="Filterleiste (Listen)"
-        actions={<Zustand ton={leisteZahl > 0 ? 'ok' : 'off'}>{leisteZahl > 0 ? `${leisteZahl} von 3 eingeschaltet` : 'aus'}</Zustand>}
+        actions={<Zustand ton={leisteZahl > 0 ? 'ok' : 'off'}>{leisteZahl > 0 ? `${leisteZahl} von ${leisteListen.length} eingeschaltet` : 'aus'}</Zustand>}
       >
         <ActionForm action={filterleisteSpeichern}>
           {leisteListen.map((l) => (

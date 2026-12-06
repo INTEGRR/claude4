@@ -33,6 +33,12 @@ interface FeldBasis {
   standard?: boolean
   /** Ein Satz im Editor: was genau das Feld prüft. */
   hinweis?: string
+  /**
+   * Betragsfeld (Summe, Preis, Wert): nur mit diesem Recht — Feldmenü,
+   * Filter aus der Adresse, Sortierung und Zähler gleich
+   * (src/modules/listen/rechte.ts, Wächter in tests/filterleiste.test.ts).
+   */
+  recht?: 'kosten'
 }
 
 /** Haken: angehakt = gezeigt, mehrere Haken = eines davon. Keine Bedingung. */
@@ -172,9 +178,15 @@ export interface ListenBeschreibung extends ListenSchema {
   id: string
   titel: string
   felder: readonly FeldBeschreibung[]
-  sortierungen: readonly { schluessel: string; label: string }[]
+  sortierungen: readonly { schluessel: string; label: string; recht?: 'kosten' }[]
   aliase?: readonly Alias[]
   ansichten: readonly Ansicht[]
+  /**
+   * Felder und Sortierungen, die dem Betrachter fehlen (fehlendes Recht,
+   * {@link fuerRechte} in ./rechte.ts) — stehen sie in der Adresse, sagt der
+   * Hinweis warum, statt „unbekanntes Feld".
+   */
+  gesperrt?: readonly { schluessel: string; grund: string }[]
   /** Platzhalter der Schnellsuche. */
   suchHinweis: string
 }

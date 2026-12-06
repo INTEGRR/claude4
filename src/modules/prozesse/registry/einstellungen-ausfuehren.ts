@@ -11,6 +11,7 @@ import { zweifaktorZuruecksetzen } from '../../auth/zweifaktor.ts'
 import { einreihen, textTest } from '../../integrationen/benachrichtigungen.ts'
 import { telegramChatsFinden, telegramConfigured } from '../../integrationen/telegram.ts'
 import { money, plural } from '@/modules/shared/format'
+import { FILTERLEISTE_LISTEN, type FilterleisteListe } from '../../listen/schalter.ts'
 
 /** Ausführung der Prozess-Verwaltungsaktionen. */
 
@@ -205,14 +206,14 @@ export async function kommissionierenSetzen(
 
 /** Filterleiste (Entscheidungslog 2026-12-06): je Liste bewusst vom Betreiber eingeschaltet, Standard aus. */
 export async function filterleisteSetzen(
-  p: { versand?: boolean; kommissionieren?: boolean; fertigung?: boolean },
+  p: Partial<Record<FilterleisteListe, boolean>>,
   _ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
-  const namen = { versand: '/versand', kommissionieren: '/kommissionieren', fertigung: '/fertigung' } as const
   const neu: Record<string, boolean> = {}
-  for (const k of Object.keys(namen) as (keyof typeof namen)[]) if (typeof p[k] === 'boolean') neu[k] = p[k] as boolean
+  for (const l of FILTERLEISTE_LISTEN) if (typeof p[l.k] === 'boolean') neu[l.k] = p[l.k] as boolean
   await einstellungMergen('filterleiste', neu)
-  const teile = Object.entries(neu).map(([k, an]) => `${namen[k as keyof typeof namen]} ${an ? 'ein' : 'aus'}`)
+  const pfad = (k: string) => FILTERLEISTE_LISTEN.find((l) => l.k === k)?.pfad ?? k
+  const teile = Object.entries(neu).map(([k, an]) => `${pfad(k)} ${an ? 'ein' : 'aus'}`)
   return {
     text: `Filterleiste: ${teile.join(', ')}${Object.values(neu).some(Boolean) ? ' — Ansichten, Suche und Filter je Feld.' : ' — wieder die bisherige Seite.'}`,
   }
