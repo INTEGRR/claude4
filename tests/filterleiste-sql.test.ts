@@ -30,6 +30,7 @@ import { LISTEN } from '../src/modules/listen/katalog.ts'
 import { FERTIGUNG_AUFTRAEGE } from '../src/modules/fertigung/auftraege-definition.ts'
 import { VERKAUF_AUFTRAEGE } from '../src/modules/verkauf/auftraege-definition.ts'
 import { LAGER_TRANSFERS } from '../src/modules/lager/transfers-definition.ts'
+import { LAGER_BESTAND } from '../src/modules/lager/bestand-definition.ts'
 
 /** Attrappe des postgres.js-Tags: verschachtelte Fragmente werden flach, Werte bleiben Parameter. */
 class Frag {
@@ -462,5 +463,27 @@ describe('Transfers: alte Adressen behalten ihre Bedeutung', () => {
   test('früher ein Fehler 500 (Enum-Cast), heute ein Hinweis; auftrag ohne ID ist ein Textfilter', () => {
     assert.equal(leseAdresse(D, 'art=erfunden').ignoriert.length, 1)
     assert.deepEqual(leseAdresse(D, 'auftrag=S0081').zustand.filter.auftrag, { typ: 'text', op: 'enthaelt', text: 'S0081' })
+  })
+})
+
+describe('Bestand: alte Adressen behalten ihre Bedeutung', () => {
+  const D = LAGER_BESTAND
+  test('filter=unterdeckung → Unterdeckung = ja; q bleibt die Schnellsuche', () => {
+    const g = leseAdresse(D, 'filter=unterdeckung&q=black case&seite=2&pro=100')
+    assert.deepEqual(g.ignoriert, [])
+    assert.deepEqual(g.zustand.filter, { unterdeckung: { typ: 'janein', wert: true } })
+    assert.equal(g.zustand.q, 'black case')
+  })
+  test('andere filter=… waren schon immer wirkungslos — jetzt ein sichtbarer Hinweis', () => {
+    const g = leseAdresse(D, 'filter=sonstwas')
+    assert.equal(g.ignoriert.length, 1)
+    assert.deepEqual(g.zustand.filter, {})
+  })
+  test('teure Felder (eine SQL-Funktion je Zeile) sind nie Haken', () => {
+    for (const f of D.felder) {
+      if (f.typ !== 'auswahl') continue
+      const z = zaehlAbfrage(tag, D, OHNE_FILTER_SQL, f.schluessel)!
+      assert.doesNotMatch(z.text, /forecasted_qty|on_hand_qty|free_to_use|incoming_qty|outgoing_qty/, f.schluessel)
+    }
   })
 })

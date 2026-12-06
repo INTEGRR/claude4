@@ -9,6 +9,37 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Bestand mit Filterleiste; Mengen als teure Felder nur beim Filtern
+
+Schritt 4 des Plans, Teil 3: `/lager/bestand` bekommt die Filterleiste,
+eingeschaltet über `settings.filterleiste.bestand` (Standard aus; aus =
+die Seite exakt wie bisher). Eine Variante je Zeile.
+
+- **Felder**: Produkt (Artikel/Varianten), SKU, Kategorie, Shop-Projekt,
+  Beschaffung (Standard); Frei, Bestand, Prognose, Unterdeckung,
+  Eingehend, Ausgehend, Auf Bestellung gefertigt (Route MTO),
+  Artikelgewicht, Tag. Beschaffung mit denselben drei Schildern wie die
+  Produktliste (Fertigung, Fertigung ohne Stückliste, Einkauf; ein
+  Produkt kann mehrere haben). Keine Betragsfelder (die Seite zeigt keine
+  Werte).
+- **Teure Felder**: die Mengen sind dieselben SQL-Funktionen wie die
+  Spalten, je Zeile eine Funktion. Sie stehen als Zahl (bzw. Ja/Nein) in
+  der Bedingung — gerechnet nur, wenn danach gefiltert oder sortiert wird,
+  einmal je Zeile und Abfrage — und nie als Haken. Die Zeilenabfrage
+  rechnet die fünf Spalten erst nach `limit` für die Seite.
+- **Alte Links**: `filter=unterdeckung` → Unterdeckung = ja, `q` bleibt die
+  Schnellsuche (Obermenge von `artikelPasst`, dazu Shop-Projekt). Alt
+  gegen neu: 12 Kombinationen, drei Seiten. Zahlgrenzen bleiben nicht
+  negativ; „unter null" ist das Feld Unterdeckung.
+- Der Hinweis „N Produkte laufen in eine Unterdeckung" zählt weiter über
+  alle Varianten (Kennzahl, ungefiltert).
+- Recht: `/lager/bestand` verlangt den Bereich 'bestand' — die Rollen
+  Lager und Fertigung sehen die Seite nicht; alle Rollen mit Zugriff haben
+  auch 'kosten'.
+- Doku: [module/lager.md](module/lager.md),
+  [module/filterleiste.md](module/filterleiste.md),
+  [module/einstellungen.md](module/einstellungen.md), [prozesse.md](prozesse.md).
+
 ## 2026-12-06 — Transfers mit Filterleiste; „nur offene" bleibt ein Umschalter
 
 Schritt 4 des Plans, Teil 2: `/lager` (Transfers) bekommt die

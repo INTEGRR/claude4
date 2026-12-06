@@ -151,6 +151,19 @@ Reihenfolge. `art=erfunden` war ein Fehler 500. Einziger Unterschied:
 `ueberfaellig=0` hieß früher „kein Filter" (nur `1` galt), jetzt „nicht
 überfällig" — die Seite hat diesen Wert nie erzeugt.
 
+### Alte Adressen von /lager/bestand
+
+| alt | neu gelesen als |
+|---|---|
+| `filter=unterdeckung` | Unterdeckung = ja (Prognose unter null — genau der alte Filter) |
+| `q=…` | Schnellsuche über Produkt, Variante, Artikelnummer, Barcode (wie `artikelPasst`), dazu Shop-Projekt; Akzente egal |
+| `seite`, `pro` | Seitenleiste wie bisher |
+
+Alt gegen neu: 12 Kombinationen von `q` und `filter` (und drei Seiten).
+Andere Werte von `filter` waren schon immer wirkungslos, jetzt ein
+sichtbarer Hinweis. Die Grenzen von Zahlen sind nicht negativ — „unter
+null" ist das Feld Unterdeckung.
+
 ### Alte Adressen von /versand: Abgleich
 
 Der Prozesstest `tests/prozesse/filterleiste-versand.test.ts` gleicht für
@@ -269,13 +282,16 @@ Baustein:
   zwischen festen Fragmenten). Ein Ja/Nein-Feld könnte „fehlt = nur offene"
   nicht ausdrücken, ohne die Bedeutung alter Links zu ändern.
 - **Teure Felder**: Ausdrücke mit einer SQL-Funktion je Zeile (Summe über
-  `sales_order_total`) stehen als Unterabfrage im Feld — gerechnet wird
+  `sales_order_total`; Frei/Bestand/Prognose/Unterdeckung über
+  `free_to_use`/`on_hand_qty`/`forecasted_qty` — die Bestandsliste rechnet
+  die Mengen der Spalten erst nach `limit` für die Zeilen der Seite) stehen als Unterabfrage im Feld — gerechnet wird
   nur, wenn nach ihnen gefiltert oder sortiert wird, einmal je Zeile und
   Abfrage; nie als Haken (keine Gruppierung über sie).
 
 | Liste | Pfad | Schalter | Standardfelder | weitere |
 |---|---|---|---|---|
 | Verkaufsaufträge | `/verkauf` | `verkauf` | Kunde, Status, Lieferstatus, Bestelldatum, Produkt | Lieferland, Herkunft, Shop-Projekt, Positionen, Auftrag, Tag, SKU, Fertigung offen, Im Shop angehalten, Gesperrt, Summe (kosten) |
+| Bestand | `/lager/bestand` | `bestand` | Produkt, SKU, Kategorie, Shop-Projekt, Beschaffung | Frei, Bestand, Prognose, Unterdeckung, Eingehend, Ausgehend, Auf Bestellung gefertigt, Artikelgewicht, Tag |
 | Transfers | `/lager` | `lager` | Art, Status, Termin, Partner, Produkt | Überfällig, Quellbeleg, Verkaufsauftrag, Auftrag, Lieferland, Dringend, Positionen, SKU, Verantwortlich, Erledigt am |
 
 Abweichungen vom Katalog-Entwurf (Quellen am Code geprüft): Herkunft ist
@@ -318,6 +334,10 @@ Knopf „Auch erledigte zeigen / Nur offene zeigen" bleibt unter der Leiste
 und behält die Filter. Die Spalte „Positionen" und das gleichnamige Feld
 zählen alle Bewegungen (wie bisher, auch stornierte).
 
+**Bestand** ein: Leiste statt Suchfeld; Spaltenköpfe Produkt,
+Artikelnr., Bestand, Frei, Prognose sortieren; Karten am Handy. Die Karte
+„Ausschuss buchen" und der Unterdeckungs-Hinweis bleiben ungefiltert.
+
 **Versandbereit** aus: `/versand` zeigt das bisherige GET-Formular mit vier Feldern und
 rechnet mit `versandbereitListe` wie vorher. Ein: Filterleiste, neue
 Spalten „Positionen" (Menge × Artikel · SKU) und „Versandmethode",
@@ -344,5 +364,6 @@ Lieferungen.
 - Schritt 4: `src/modules/listen/seite-laden.ts` (`leisteLaden`),
   `rechte.ts` (`fuerRechte`), `schalter.ts` (Liste der Schalter);
   `src/modules/verkauf/auftraege-definition.ts`, `auftragsliste.ts`;
-  `src/modules/lager/transfers-definition.ts`, `transferliste.ts`;
+  `src/modules/lager/transfers-definition.ts`, `transferliste.ts`,
+  `bestand-definition.ts`, `bestandsliste.ts`;
   Prozesstest `tests/prozesse/filterleiste-listen.test.ts`.

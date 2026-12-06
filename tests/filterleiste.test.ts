@@ -457,6 +457,10 @@ const SCHNAPPSCHUSS: Record<string, string[]> = {
     'art', 'status', 'termin', 'partner', 'produkt', 'ueberfaellig', 'quelle', 'verkauf', 'auftrag', 'land',
     'dringend', 'positionen', 'sku', 'verantwortlich', 'erledigt',
   ],
+  'lager-bestand': [
+    'produkt', 'sku', 'kategorie', 'shop_projekt', 'beschaffung', 'frei', 'bestand', 'prognose', 'unterdeckung',
+    'eingehend', 'ausgehend', 'mto', 'gewicht', 'tag',
+  ],
 }
 
 /** Standardfelder je Liste, wie beschlossen. */
@@ -466,6 +470,7 @@ const STANDARD: Record<string, string[]> = {
   'fertigung-auftraege': ['produkt', 'status', 'termin', 'material', 'auftrag'],
   'verkauf-auftraege': ['kunde', 'status', 'lieferstatus', 'bestelldatum', 'produkt'],
   'lager-transfers': ['art', 'status', 'termin', 'partner', 'produkt'],
+  'lager-bestand': ['produkt', 'sku', 'kategorie', 'shop_projekt', 'beschaffung'],
 }
 
 describe('Filterleiste: Wächter', () => {

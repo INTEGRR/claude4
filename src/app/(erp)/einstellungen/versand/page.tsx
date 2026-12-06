@@ -77,6 +77,13 @@ export default async function VersandPage() {
       text: 'Art, Status, Termin, Partner, Produkt, Überfällig, Quellbeleg, Auftrag, Lieferland, Dringend … — „nur offene" bleibt die Vorgabe.',
       tip: 'Zeigt auf /lager die Filterleiste statt der Art-Schilder.',
     },
+    {
+      k: 'bestand' as const,
+      an: Boolean(leiste.bestand),
+      titel: 'Bestand auf /lager/bestand',
+      text: 'Produkt, SKU, Kategorie, Shop-Projekt, Beschaffung, Frei, Bestand, Prognose, Unterdeckung, auf Bestellung gefertigt … — eine Variante je Zeile.',
+      tip: 'Zeigt auf /lager/bestand die Filterleiste statt des Suchfelds.',
+    },
   ]
   const leisteZahl = leisteListen.filter((l) => l.an).length
   const druckModus = druck.modus === 'bruecke' ? 'bruecke' : 'pdf'

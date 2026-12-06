@@ -10,6 +10,7 @@ export const FILTERLEISTE_LISTEN = [
   // Schritt 4 (2026-12-06): lesende Listen.
   { k: 'verkauf', pfad: '/verkauf', titel: 'Verkaufsaufträge' },
   { k: 'lager', pfad: '/lager', titel: 'Transfers' },
+  { k: 'bestand', pfad: '/lager/bestand', titel: 'Bestand' },
 ] as const
 
 export type FilterleisteListe = (typeof FILTERLEISTE_LISTEN)[number]['k']

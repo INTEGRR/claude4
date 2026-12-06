@@ -9,20 +9,29 @@ import { Auswahl } from '@/components/auswahl'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { GroesseBehalten, Seiten } from '@/components/seiten'
 import { artikelPasst } from '@/modules/shared/artikel-suche'
+import { einstellung } from '@/modules/einstellungen/lesen'
+import { Filterleiste, SortKopf, SortWahl } from '@/components/filterleiste'
+import { istGefiltert } from '@/modules/listen/zustand'
+import { leisteLaden } from '@/modules/listen/seite-laden'
+import { LAGER_BESTAND } from '@/modules/lager/bestand-definition'
+import { lagerBestand } from '@/modules/lager/bestandsliste'
 
 export const dynamic = 'force-dynamic'
 
 export default async function BestandPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; filter?: string; seite?: string; pro?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   await requireArea('bestand')
   const params = await searchParams
-  const { q, filter } = params
+  const { q, filter } = params as { q?: string; filter?: string }
   const seite = seitenParameter(params)
+  // Filterleiste (Entscheidungslog 2026-12-06): per Einstellung, Standard aus.
+  const leisteAn = (await einstellung<{ bestand?: boolean }>('filterleiste')).bestand === true
+  const leiste = leisteAn ? await leisteLaden(LAGER_BESTAND, params, seite, (db, zustand) => lagerBestand(db, zustand, seite)) : null
 
-  const rows = await sql<
+  const rows = leiste ? [] : await sql<
     {
       id: string
       product: string
@@ -72,14 +81,95 @@ export default async function BestandPage({
         actions={<Link title="Öffnet die Inventur zum Erfassen und Buchen von Zählungen." className="btn" href="/lager/inventur">Inventur</Link>}
       />
 
-      {under > 0 && filter !== 'unterdeckung' && (
+      {under > 0 && filter !== 'unterdeckung' && !leiste?.zustand.filter.unterdeckung && (
         <div className="notice warn">
           <span className="led warn" />{' '}
           {plural(under, 'Produkt läuft', 'Produkte laufen')} in eine Unterdeckung.{' '}
-          <Link href="/lager/bestand?filter=unterdeckung">Nur diese anzeigen</Link>
+          <Link href={leiste ? '/lager/bestand?unterdeckung=ja' : '/lager/bestand?filter=unterdeckung'}>Nur diese anzeigen</Link>
         </div>
       )}
 
+      {leiste ? (
+        <Card tight>
+          <Filterleiste
+            definition={LAGER_BESTAND}
+            pfad="/lager/bestand"
+            zaehlung={leiste.zaehlung}
+            treffer={leiste.treffer}
+            zustand={leiste.zustand}
+            fremde={leiste.fremde}
+            ignoriert={leiste.ignoriert}
+            produktBaum={leiste.zaehlung.baum}
+            einheit={['Variante', 'Varianten']}
+          />
+          {leiste.rows.length === 0 ? (
+            <Empty>
+              {leiste.zeitlimit
+                ? 'Die Liste wurde nach 5 Sekunden abgebrochen — bitte enger filtern.'
+                : istGefiltert(leiste.zustand)
+                  ? 'Keine Variante passt zu diesen Filtern.'
+                  : 'Keine Produkte gefunden.'}
+            </Empty>
+          ) : (
+            <>
+              <SortWahl definition={LAGER_BESTAND} pfad="/lager/bestand" zustand={leiste.zustand} fremde={leiste.fremde} />
+              <TableWrap karten>
+                <table>
+                  <thead>
+                    <tr>
+                      {(
+                        [
+                          ['produkt', 'Produkt'],
+                          ['sku', 'Artikelnr.'],
+                          ['bestand', 'Bestand'],
+                          ['frei', 'Frei'],
+                          [null, 'Eingehend'],
+                          [null, 'Ausgehend'],
+                          ['prognose', 'Prognose'],
+                          [null, 'Einheit'],
+                        ] as const
+                      ).map(([k, text], i) => (
+                        <th key={text} className={i >= 2 && i <= 6 ? 'num' : undefined}>
+                          {k ? (
+                            <SortKopf definition={LAGER_BESTAND} pfad="/lager/bestand" zustand={leiste.zustand} fremde={leiste.fremde} schluessel={k}>
+                              {text}
+                            </SortKopf>
+                          ) : (
+                            text
+                          )}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {leiste.rows.map((r) => (
+                      <tr key={r.id}>
+                        <td><Link href={`/produkte/variante/${r.id}`}>{r.product}</Link></td>
+                        <td className="mono small">{r.sku ?? '—'}</td>
+                        <td className="num">{qty(r.on_hand)}</td>
+                        <td className="num">{qty(r.free)}</td>
+                        <td className="num muted">{qty(r.incoming)}</td>
+                        <td className="num muted">{qty(r.outgoing)}</td>
+                        <td className="num">
+                          {qty(r.forecasted)}
+                          {Number(r.forecasted) < 0 && (
+                            <div className="small muted nowrap">
+                              <span className="led warn" /> Unterdeckung
+                            </div>
+                          )}
+                        </td>
+                        <td className="mono small">{r.uom}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableWrap>
+            </>
+          )}
+          {/* Blättern behält Filter und Sortierung (alle Parameter der Adresse). */}
+          <Seiten pfad="/lager/bestand" params={params} seite={seite} gesamt={leiste.treffer} />
+        </Card>
+      ) : (
       <Card tight>
         <div className="actions" style={{ padding: 12 }}>
           <form className="row" style={{ flex: 1 }}>
@@ -140,6 +230,7 @@ export default async function BestandPage({
         )}
         <Seiten pfad="/lager/bestand" params={params} seite={seite} gesamt={gesamt} />
       </Card>
+      )}
 
       <Card title="Ausschuss buchen">
         <ActionForm action={scrapProduct}>

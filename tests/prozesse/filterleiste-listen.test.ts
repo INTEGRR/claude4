@@ -28,6 +28,7 @@ import { fuerRechte } from '../../src/modules/listen/rechte.ts'
 import { DATUM_SCHNELL, type FeldFilter, type FilterZustand, OHNE_FILTER, TEXT_OPS } from '../../src/modules/listen/zustand.ts'
 import { VERKAUF_AUFTRAEGE } from '../../src/modules/verkauf/auftraege-definition.ts'
 import { LAGER_TRANSFERS } from '../../src/modules/lager/transfers-definition.ts'
+import { LAGER_BESTAND } from '../../src/modules/lager/bestand-definition.ts'
 
 const DATENBANK = 'erp_filterleiste_listen_check'
 const ADMIN = { name: 'filter-listen', role: 'admin' as const }
@@ -351,6 +352,94 @@ describe('Transfers', () => {
     assert.equal(z.gesamt, (await h.sql`select 1 from stock_pickings`).length)
     const offen = await sqlZaehlung(LAGER_TRANSFERS, OHNE_FILTER, {})
     assert.equal(offen.gesamt, (await h.sql`select 1 from stock_pickings where state not in ('done', 'cancel')`).length, 'Grundmenge nur offene')
+  })
+})
+
+describe('Bestand', () => {
+  test('Daten: Kauf- und Fertigungsartikel, Kategorie, Shop-Projekt, Unterdeckung', async () => {
+    // Fertigungsartikel ohne Bestand, aber im offenen Auftrag → Unterdeckung.
+    const f = await ware('LB-FERTIG', 0, 'Listen Fertigtastatur')
+    await h.sql`update product_templates set route_manufacture = true, route_mto = true, route_buy = false where id = ${f.artikel}`
+    v.bFertig = f.variante
+    await verkauf([{ variante: f.variante, qty: 2 }], { kunde: 'Bedarf GmbH', bestaetigen: true })
+    const [kat] = await h.sql<{ id: string }[]>`insert into product_categories (name, full_path) values ('Kabel', 'Alle / Kabel') returning id`
+    v.katKabel = kat.id
+    await h.sql`update product_templates set category_id = ${kat.id}, route_buy = true where id = ${v.artikelA}`
+    const [{ n }] = await h.sql<{ n: number }[]>`select count(*)::int as n from product_variants pv join product_templates pt on pt.id = pv.template_id where pt.type = 'goods'`
+    assert.ok(n >= 3)
+  })
+
+  test('jedes Feld × jede Bedienung läuft fehlerfrei', async () => {
+    const n = await alleKombinationen(LAGER_BESTAND)
+    assert.ok(n > 30, `${n} Kombinationen`)
+  })
+
+  test('alte Parameter (q, filter, seite): dieselben Varianten in derselben Reihenfolge', async () => {
+    const { lagerBestand } = await import('../../src/modules/lager/bestandsliste.ts')
+    const { suchMuster } = await import('../../src/modules/shared/auswahl-suche.ts')
+    /** Die Abfrage von /lager/bestand vor der Filterleiste (Stand 05e1deb, artikelPasst), nur IDs. */
+    async function alt(q: string, filter: string, limit: number, offset: number) {
+      const muster = suchMuster(q)
+      const rows = await h.sql<{ id: string }[]>`
+        select pv.id from product_variants pv
+        join product_templates pt on pt.id = pv.template_id
+        join uoms u on u.id = pt.uom_id
+        where pv.active and pt.active and pt.type = 'goods'
+          and (${muster.length === 0} or (select bool_and(lower(pt.name || ' ' || coalesce(pv.display_name, '') || ' ' || coalesce(pv.sku, '') || ' '
+                                    || coalesce(pv.barcode, '')) like m) from unnest(${muster}::text[]) m))
+          and (${filter || null}::text is distinct from 'unterdeckung' or forecasted_qty(pv.id) < 0)
+        order by coalesce(pv.display_name, pt.name)
+        limit ${limit} offset ${offset}`
+      return rows.map((r) => r.id)
+    }
+    let faelle = 0
+    let mitTreffern = 0
+    for (const q of ['', 'listen', 'lv-', 'LB FERTIG', 'tastatur listen', 'gibtsnicht']) {
+      for (const filter of ['', 'unterdeckung']) {
+        const gelesen = leseAdresse(LAGER_BESTAND, { q, filter })
+        assert.deepEqual(gelesen.ignoriert, [])
+        const neu = (await lagerBestand(h.sql, gelesen.zustand, { limit: 1000, offset: 0 })).map((r) => r.id)
+        const a = await alt(q, filter, 1000, 0)
+        assert.deepEqual(neu, a, `q=${q}&filter=${filter}`)
+        if (a.length) mitTreffern++
+        faelle++
+      }
+    }
+    assert.equal(faelle, 12)
+    assert.ok(mitTreffern >= 6, `${mitTreffern} Fälle mit Treffern`)
+    for (const offset of [0, 1, 2]) {
+      const neu = await lagerBestand(h.sql, OHNE_FILTER, { limit: 1, offset })
+      assert.deepEqual(neu.map((r) => r.id), await alt('', '', 1, offset))
+      if (neu.length) assert.equal(neu[0].gesamt, (await alt('', '', 1000, 0)).length)
+    }
+  })
+
+  test('neue Felder: Beschaffung (mehrere Werte), Kategorie, Shop-Projekt, Prognose, MTO; Mengen wie die Spalten', async () => {
+    const { lagerBestand } = await import('../../src/modules/lager/bestandsliste.ts')
+    const zeilen = async (a: string) => lagerBestand(h.sql, leseAdresse(LAGER_BESTAND, a).zustand, { limit: 100, offset: 0 })
+    const ids = async (a: string) => (await zeilen(a)).map((r) => r.id)
+    assert.deepEqual(await ids('unterdeckung=ja'), [v.bFertig])
+    // Grenzen sind nicht negativ (Adress-Grammatik) — „unter null" ist das Feld Unterdeckung.
+    assert.ok((await ids('prognose.bis=0')).includes(v.bFertig))
+    assert.ok(!(await ids('prognose.ab=0')).includes(v.bFertig))
+    assert.deepEqual(await ids('mto=ja'), [v.bFertig])
+    assert.deepEqual(await ids('beschaffung=fertigung_ohne'), [v.bFertig])
+    assert.deepEqual(await ids(`kategorie=${v.katKabel}`), [v.varianteA])
+    assert.deepEqual(await ids('shop_projekt=NATIVE 1800'), [v.varianteA])
+    assert.ok((await ids('beschaffung=einkauf')).includes(v.varianteA))
+    assert.ok((await ids('beschaffung=-')).includes(v.varianteB), 'ohne Route')
+    const rot = (await zeilen('sku=lv-rot'))[0]
+    const [{ frei, prognose }] = await h.sql<{ frei: number; prognose: number }[]>`
+      select free_to_use(${v.varianteA}) as frei, forecasted_qty(${v.varianteA}) as prognose`
+    assert.equal(Number(rot.free), Number(frei))
+    assert.equal(Number(rot.forecasted), Number(prognose))
+    assert.deepEqual(await ids(`frei.ab=${Number(frei)}&frei.bis=${Number(frei)}&sku=lv-rot`), [v.varianteA])
+    // Sortierung nach Prognose: Unterdeckung zuerst.
+    assert.equal((await zeilen('sort=prognose'))[0].id, v.bFertig)
+    const { sqlZaehlung } = await import('../../src/modules/listen/sql-laden.ts')
+    const z = await sqlZaehlung(LAGER_BESTAND, OHNE_FILTER)
+    assert.equal(z.optionen.kategorie.find((o) => o.wert === v.katKabel)?.label, 'Kabel', 'Pfad der Kategorie (Trigger pflegt full_path)')
+    assert.equal(z.optionen.beschaffung.find((o) => o.wert === 'fertigung_ohne')?.anzahl, 1)
   })
 })
 
