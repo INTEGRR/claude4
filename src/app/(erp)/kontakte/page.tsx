@@ -7,20 +7,50 @@ import { Schublade } from '@/components/schublade'
 import { createPartner } from './actions'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { GroesseBehalten, Seiten } from '@/components/seiten'
+import { einstellung } from '@/modules/einstellungen/lesen'
+import { Filterleiste, SortKopf, SortWahl } from '@/components/filterleiste'
+import { hrefFuer } from '@/modules/listen/adresse'
+import { schemaVon } from '@/modules/listen/typen'
+import { istGefiltert } from '@/modules/listen/zustand'
+import { leisteLaden } from '@/modules/listen/seite-laden'
+import { KONTAKTARTEN, KONTAKTE } from '@/modules/kontakte/kontakte-definition'
+import { kontaktListe } from '@/modules/kontakte/kontaktliste'
 
 export const dynamic = 'force-dynamic'
 
 export default async function KontaktePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; art?: string; seite?: string; pro?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   await requireArea('kontakte')
   const params = await searchParams
-  const { q, art } = params
+  const { q, art } = params as { q?: string; art?: string }
   const seite = seitenParameter(params)
+  // Filterleiste (Entscheidungslog 2026-12-06): per Einstellung, Standard aus.
+  // Ein: ohne Unterkontakte (Betreiber), „Alle inkl. Adressen" per Umschalter.
+  const leisteAn = (await einstellung<{ kontakte?: boolean }>('filterleiste')).kontakte === true
+  const mitAdressen = params.adressen === '1'
+  const kontext = { umschalter: { adressen: mitAdressen ? '1' : '' } }
+  const leiste = leisteAn ? await leisteLaden(KONTAKTE, params, seite, (db, zustand) => kontaktListe(db, zustand, seite, kontext), kontext) : null
+  const adressenHref = (ziel: boolean) =>
+    leiste
+      ? hrefFuer('/kontakte', schemaVon(KONTAKTE), leiste.zustand, [
+          ...leiste.fremde.filter(([k]) => k !== 'adressen'),
+          ...(ziel ? ([['adressen', '1']] as [string, string][]) : []),
+        ])
+      : '/kontakte'
+  const kopf = (k: string, text: string) =>
+    leiste ? (
+      <SortKopf definition={KONTAKTE} pfad="/kontakte" zustand={leiste.zustand} fremde={leiste.fremde} schluessel={k}>
+        {text}
+      </SortKopf>
+    ) : (
+      text
+    )
+  const artText = new Map(KONTAKTARTEN.map((a) => [a.wert, a.label]))
 
-  const rows = await sql<
+  const rows = leiste ? leiste.rows : await sql<
     {
       id: string
       name: string
@@ -43,7 +73,7 @@ export default async function KontaktePage({
            or (${art ?? null} = 'kunden' and p.is_customer)
            or (${art ?? null} = 'lieferanten' and p.is_vendor))
     order by p.name limit ${seite.limit} offset ${seite.offset}`
-  const gesamt = gesamtAus(rows)
+  const gesamt = leiste ? leiste.treffer : gesamtAus(rows)
 
   return (
     <>
@@ -117,6 +147,28 @@ export default async function KontaktePage({
       />
 
       <Card tight>
+        {leiste ? (
+          <>
+            <Filterleiste
+              definition={KONTAKTE}
+              pfad="/kontakte"
+              zaehlung={leiste.zaehlung}
+              treffer={leiste.treffer}
+              zustand={leiste.zustand}
+              fremde={leiste.fremde}
+              ignoriert={leiste.ignoriert}
+              einheit={['Kontakt', 'Kontakte']}
+            />
+            <nav className="actions small" style={{ padding: '0 12px 8px' }} aria-label="Unterkontakte">
+              <Link title="Zeigt nur Kontakte ohne ihre Liefer- und Rechnungsadressen." className="btn small" href={adressenHref(false)} aria-current={mitAdressen ? undefined : 'true'} scroll={false}>
+                Ohne Adressen
+              </Link>
+              <Link title="Zeigt alle Kontakte samt Liefer- und Rechnungsadressen und Ansprechpartnern — die bisherige Gesamtmenge." className="btn small" href={adressenHref(true)} aria-current={mitAdressen ? 'true' : undefined} scroll={false}>
+                Alle inkl. Adressen
+              </Link>
+            </nav>
+          </>
+        ) : (
         <div className="actions" style={{ padding: 12, alignItems: 'flex-end' }}>
           {[
             { key: undefined, label: 'Alle' },
@@ -144,25 +196,41 @@ export default async function KontaktePage({
             </label>
           </form>
         </div>
+        )}
 
         {rows.length === 0 ? (
-          <Empty>Keine Kontakte gefunden.</Empty>
+          <Empty>
+            {leiste?.zeitlimit
+              ? 'Die Liste wurde nach 5 Sekunden abgebrochen — bitte enger filtern.'
+              : leiste && istGefiltert(leiste.zustand)
+                ? 'Kein Kontakt passt zu diesen Filtern.'
+                : 'Keine Kontakte gefunden.'}
+          </Empty>
         ) : (
+          <>
+          {leiste && <SortWahl definition={KONTAKTE} pfad="/kontakte" zustand={leiste.zustand} fremde={leiste.fremde} />}
           <TableWrap karten>
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
+                  <th>{kopf('name', 'Name')}</th>
                   <th>Rolle</th>
-                  <th>E-Mail</th>
-                  <th>Ort</th>
+                  <th>{kopf('email', 'E-Mail')}</th>
+                  <th>{kopf('ort', 'Ort')}</th>
                   <th className="num">Belege</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td><Link href={`/kontakte/${r.id}`}>{r.name}</Link></td>
+                    <td>
+                      <Link href={`/kontakte/${r.id}`}>{r.name}</Link>
+                      {'eltern' in r && r.eltern && (
+                        <div className="small muted">
+                          {artText.get(r.partner_type) ?? 'Kontakt'} von {r.eltern}
+                        </div>
+                      )}
+                    </td>
                     <td>
                       <span className="actions" style={{ gap: 6 }}>
                         {r.is_customer && <span className="badge info">Kunde</span>}
@@ -185,6 +253,7 @@ export default async function KontaktePage({
               </tbody>
             </table>
           </TableWrap>
+          </>
         )}
         <Seiten pfad="/kontakte" params={params} seite={seite} gesamt={gesamt} />
       </Card>

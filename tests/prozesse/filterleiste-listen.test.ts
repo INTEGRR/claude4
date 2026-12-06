@@ -30,6 +30,7 @@ import { VERKAUF_AUFTRAEGE } from '../../src/modules/verkauf/auftraege-definitio
 import { LAGER_TRANSFERS } from '../../src/modules/lager/transfers-definition.ts'
 import { LAGER_BESTAND } from '../../src/modules/lager/bestand-definition.ts'
 import { PRODUKTE } from '../../src/modules/produkte/produkte-definition.ts'
+import { KONTAKTE } from '../../src/modules/kontakte/kontakte-definition.ts'
 
 const DATENBANK = 'erp_filterleiste_listen_check'
 const ADMIN = { name: 'filter-listen', role: 'admin' as const }
@@ -526,6 +527,93 @@ describe('Produkte', () => {
     assert.equal(z.gesamt, (await h.sql`select 1 from product_templates where active`).length)
     assert.equal(z.optionen.tag.find((o) => o.wert === v.pTag)?.label, 'Neuheit')
     assert.equal(z.optionen.art.find((o) => o.wert === 'service')?.anzahl, 1)
+  })
+})
+
+describe('Kontakte', () => {
+  test('Daten: Firma mit Lieferadresse, Lieferant, Shopify-Kunde, Tag, inaktiver Kontakt', async () => {
+    const [firma] = await h.sql<{ id: string }[]>`
+      insert into partners (name, is_company, is_customer, is_vendor, email, city, zip, country_code)
+      values ('Kontakt Holz AG', true, true, true, 'info@holz.example', 'Zürich', '8000', 'CHE') returning id`
+    v.kFirma = firma.id
+    const [adresse] = await h.sql<{ id: string }[]>`
+      insert into partners (name, parent_id, partner_type, city, country_code, is_customer)
+      values ('Kontakt Holz Lager', ${firma.id}, 'delivery', 'Basel', 'CH', true) returning id`
+    v.kAdresse = adresse.id
+    const [shop] = await h.sql<{ id: string }[]>`
+      insert into partners (name, is_customer, shopify_customer_id, city) values ('Kontakt Shop Kundin', true, 'gid://1', 'Köln') returning id`
+    v.kShop = shop.id
+    await h.sql`insert into partners (name, is_customer, active) values ('Kontakt Inaktiv', true, false)`
+    const [tg] = await h.sql<{ id: string }[]>`insert into tags (kind, name) values ('partner', 'Großkunde') returning id`
+    v.kTag = tg.id
+    await h.sql`insert into partner_tag_links (partner_id, tag_id) values (${firma.id}, ${tg.id})`
+  })
+
+  test('jedes Feld × jede Bedienung läuft fehlerfrei (ohne und mit Adressen)', async () => {
+    const n = await alleKombinationen(KONTAKTE)
+    await alleKombinationen(KONTAKTE, { umschalter: { adressen: '1' } })
+    assert.ok(n > 30, `${n} Kombinationen`)
+  })
+
+  test('alte Parameter (q, art, seite): mit „Alle inkl. Adressen" dieselben Kontakte wie früher, ohne die Unterkontakte', async () => {
+    const { kontaktListe } = await import('../../src/modules/kontakte/kontaktliste.ts')
+    /** Die Abfrage von /kontakte vor der Filterleiste (Stand 05e1deb), nur IDs. */
+    async function alt(q: string, art: string, limit: number, offset: number) {
+      const rows = await h.sql<{ id: string; parent_id: string | null }[]>`
+        select p.id, p.parent_id from partners p
+        where p.active
+          and (${q || null}::text is null or p.name ilike ${'%' + q + '%'}
+               or coalesce(p.email,'') ilike ${'%' + q + '%'})
+          and (${art || null}::text is null
+               or (${art || null} = 'kunden' and p.is_customer)
+               or (${art || null} = 'lieferanten' and p.is_vendor))
+        order by p.name limit ${limit} offset ${offset}`
+      return rows
+    }
+    let faelle = 0
+    let mitTreffern = 0
+    for (const q of ['', 'kontakt', 'holz', 'holz.example', 'Kontakt Holz', 'gibtsnicht']) {
+      for (const art of ['', 'kunden', 'lieferanten']) {
+        const gelesen = leseAdresse(KONTAKTE, { q, art })
+        assert.deepEqual(gelesen.ignoriert, [])
+        const a = await alt(q, art, 1000, 0)
+        const alle = (await kontaktListe(h.sql, gelesen.zustand, { limit: 1000, offset: 0 }, { umschalter: { adressen: '1' } })).map((r) => r.id)
+        assert.deepEqual(alle, a.map((r) => r.id), `adressen=1&q=${q}&art=${art}`)
+        const ohne = (await kontaktListe(h.sql, gelesen.zustand, { limit: 1000, offset: 0 })).map((r) => r.id)
+        assert.deepEqual(ohne, a.filter((r) => !r.parent_id).map((r) => r.id), `q=${q}&art=${art}`)
+        if (a.length) mitTreffern++
+        faelle++
+      }
+    }
+    assert.equal(faelle, 18)
+    assert.ok(mitTreffern >= 8, `${mitTreffern} Fälle mit Treffern`)
+    for (const offset of [0, 1, 2]) {
+      const neu = await kontaktListe(h.sql, OHNE_FILTER, { limit: 1, offset }, { umschalter: { adressen: '1' } })
+      assert.deepEqual(neu.map((r) => r.id), (await alt('', '', 1, offset)).map((r) => r.id))
+      if (neu.length) assert.equal(neu[0].gesamt, (await alt('', '', 1000, 0)).length)
+    }
+  })
+
+  test('neue Felder: Rolle (beides), Land (Alpha-3), Ort, Tag, Kontaktart, Shopify, E-Mail', async () => {
+    const { kontaktListe } = await import('../../src/modules/kontakte/kontaktliste.ts')
+    const ids = async (a: string, k: SqlKontext = {}) => (await kontaktListe(h.sql, leseAdresse(KONTAKTE, a).zustand, { limit: 100, offset: 0 }, k)).map((r) => r.id)
+    const lieferanten = await ids('rolle=lieferant')
+    assert.ok(lieferanten.includes(v.kFirma))
+    assert.ok((await ids('rolle=kunde')).includes(v.kFirma), 'Kunde UND Lieferant')
+    assert.deepEqual(await ids('land=CH'), [v.kFirma], 'CHE = CH; die Lieferadresse nur mit Adressen')
+    assert.deepEqual(await ids('land=CH', { umschalter: { adressen: '1' } }), [v.kFirma, v.kAdresse])
+    assert.deepEqual(await ids('ort=zurich'), [v.kFirma])
+    assert.deepEqual(await ids(`tag=${v.kTag}`), [v.kFirma])
+    assert.deepEqual(await ids('kontaktart=delivery', { umschalter: { adressen: '1' } }), [v.kAdresse])
+    assert.deepEqual(await ids('gehoert_zu=holz', { umschalter: { adressen: '1' } }), [v.kAdresse])
+    assert.deepEqual(await ids('shopify=ja'), [v.kShop])
+    assert.ok((await ids('email.gesetzt=1')).includes(v.kFirma))
+    assert.ok(!(await ids('email.gesetzt=1')).includes(v.kShop))
+    const { sqlZaehlung } = await import('../../src/modules/listen/sql-laden.ts')
+    const ohne = await sqlZaehlung(KONTAKTE, OHNE_FILTER, {})
+    const mit = await sqlZaehlung(KONTAKTE, OHNE_FILTER, { umschalter: { adressen: '1' } })
+    assert.equal(mit.gesamt - ohne.gesamt, (await h.sql`select 1 from partners where active and parent_id is not null`).length)
+    assert.equal(ohne.optionen.kontaktart.find((o) => o.wert === 'delivery')?.anzahl, 0)
   })
 })
 

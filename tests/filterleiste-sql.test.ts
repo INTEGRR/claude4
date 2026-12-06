@@ -32,6 +32,7 @@ import { VERKAUF_AUFTRAEGE } from '../src/modules/verkauf/auftraege-definition.t
 import { LAGER_TRANSFERS } from '../src/modules/lager/transfers-definition.ts'
 import { LAGER_BESTAND } from '../src/modules/lager/bestand-definition.ts'
 import { PRODUKTE } from '../src/modules/produkte/produkte-definition.ts'
+import { KONTAKTE } from '../src/modules/kontakte/kontakte-definition.ts'
 
 /** Attrappe des postgres.js-Tags: verschachtelte Fragmente werden flach, Werte bleiben Parameter. */
 class Frag {
@@ -502,5 +503,28 @@ describe('Produkte: alte Adressen behalten ihre Bedeutung', () => {
   test('Preis ist ein Betrag: nur mit dem Recht „kosten"', () => {
     assert.equal(D.felder.find((f) => f.schluessel === 'preis')?.recht, 'kosten')
     assert.equal(D.sortierungen.find((s) => s.schluessel === 'preis')?.recht, 'kosten')
+  })
+})
+
+describe('Kontakte: alte Adressen behalten ihre Bedeutung', () => {
+  const D = KONTAKTE
+  const FAELLE: [string, Record<string, FeldFilter>][] = [
+    ['art=kunden', { rolle: { typ: 'auswahl', werte: ['kunde'] } }],
+    ['art=lieferanten&q=gmbh&seite=2', { rolle: { typ: 'auswahl', werte: ['lieferant'] } }],
+    ['adressen=1', {}],
+  ]
+  for (const [adresse, erwartet] of FAELLE) {
+    test(`„${adresse}"`, () => {
+      const g = leseAdresse(D, adresse)
+      assert.deepEqual(g.ignoriert, [])
+      assert.deepEqual(g.zustand.filter, erwartet)
+    })
+  }
+  test('art mit Unsinn (auch Namen aus dem Objekt-Prototyp) wird Hinweis', () => {
+    for (const a of ['art=constructor', 'art=toString', 'art=xyz']) assert.equal(leseAdresse(D, a).ignoriert.length, 1, a)
+  })
+  test('Grundmenge ohne Unterkontakte, „Alle inkl. Adressen" = alle aktiven', () => {
+    assert.match(bedingungen(tag, D, OHNE_FILTER_SQL).text, /p\.parent_id is null/)
+    assert.doesNotMatch(bedingungen(tag, D, OHNE_FILTER_SQL, { kontext: { umschalter: { adressen: '1' } } }).text, /parent_id/)
   })
 })

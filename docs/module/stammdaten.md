@@ -17,6 +17,8 @@ Kategorien mit Referenzeinheit und Faktor (`ratio`); Umrechnung **nur innerhalb 
 
 Eine Tabelle `partners` für Kunden **und** Lieferanten (Flags), wie Odoos `res.partner`: Name, Firma/Person, Adresse, E-Mail, Telefon, USt-ID, Zahlungsziel, Shopify-Kunden-ID (für Import-Upsert).
 
+**Filterleiste der Kontaktliste** (2026-12-06, Schalter `settings.filterleiste.kontakte`, Standard aus): Ansichten (Alle, Kunden, Lieferanten, Firmen, Shopify-Kunden), Schnellsuche über Name, E-Mail, Ort, PLZ, Telefon, Referenz, USt-ID und den übergeordneten Kontakt; Felder Rolle, Land, Ort, Tag (Standard), Firma, Kontaktart, Shopify-Kunde, E-Mail, PLZ, Gehört zu, Angelegt. **Mit Schalter ein zeigt die Liste standardmäßig keine Unterkontakte** (Kontakte mit übergeordnetem Kontakt: Liefer-/Rechnungsadressen, Ansprechpartner — Entscheidung des Betreibers); das Schild „Alle inkl. Adressen" (`adressen=1`) zeigt die bisherige Gesamtmenge und behält die Filter. `art=kunden|lieferanten` → Rolle ([filterleiste.md](filterleiste.md)).
+
 ## UI
 
 - Produktliste (Suche über Name/SKU/Barcode, Filter Varianten/aktiv), Produktformular mit Reitern **Allgemein**, **Attribute & Varianten** (Zuordnung + generierte Variantenliste mit SKU/Barcode/Bestand), **Einkauf** (Lieferantenpreise, Richtlinie), **Lager** (Routen, Einheiten).

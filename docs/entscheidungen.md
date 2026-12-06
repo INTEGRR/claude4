@@ -9,6 +9,31 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Kontakte mit Filterleiste; standardmäßig ohne Unterkontakte
+
+Schritt 4 des Plans, Teil 5: `/kontakte` bekommt die Filterleiste,
+eingeschaltet über `settings.filterleiste.kontakte` (Standard aus; aus =
+die Seite exakt wie bisher).
+
+- **Felder**: Rolle (Kunde/Lieferant, beides möglich), Land (Alpha-3 →
+  Alpha-2), Ort, Tag (Standard); Firma, Kontaktart, Shopify-Kunde,
+  E-Mail (Text; „ist nicht leer" = E-Mail vorhanden), PLZ, Gehört zu,
+  Angelegt. Weggelassen: „Belege" als Feld (zwei Zählungen je Zeile —
+  teuer; die Spalte bleibt, nur für die Seite gerechnet). Keine
+  Betragsfelder.
+- **Vom Betreiber entschieden**: mit Schalter ein zeigt die Liste
+  standardmäßig KEINE Unterkontakte. Unterkontakt = Kontakt mit
+  übergeordnetem Kontakt (`parent_id`; Liefer-/Rechnungsadressen und
+  Ansprechpartner — alle Kinder, nicht nur die Adressarten). Die alte
+  Gesamtmenge bleibt als Schild „Alle inkl. Adressen" (`adressen=1`,
+  Umschalter der Seite wie `offen=0` und `archiv=1`).
+- **Alte Links**: `art=kunden|lieferanten` → Rolle, `q`, `seite`/`pro`.
+  Alt gegen neu (18 Kombinationen): mit `adressen=1` dieselben Kontakte
+  in derselben Reihenfolge, ohne genau diese minus die Unterkontakte.
+- Doku: [module/stammdaten.md](module/stammdaten.md),
+  [module/filterleiste.md](module/filterleiste.md),
+  [module/einstellungen.md](module/einstellungen.md), [prozesse.md](prozesse.md).
+
 ## 2026-12-06 — Produkte mit Filterleiste; „Archivierte" bleibt ein Umschalter
 
 Schritt 4 des Plans, Teil 4: `/produkte` bekommt die Filterleiste,

@@ -91,6 +91,13 @@ export default async function VersandPage() {
       text: 'Produkt, SKU (hat Variante mit …), Kategorie, Shop-Projekt, Beschaffung, verkaufbar/einkaufbar, Artikelgewicht, Tag … — Preis nur mit dem Recht „Preise, Kosten und Umsätze".',
       tip: 'Zeigt auf /produkte die Filterleiste statt des Suchfelds; „Aktive / Archivierte" bleibt.',
     },
+    {
+      k: 'kontakte' as const,
+      an: Boolean(leiste.kontakte),
+      titel: 'Kontakte auf /kontakte',
+      text: 'Rolle, Land, Ort, Tag, Firma, Kontaktart, Shopify-Kunde, E-Mail … — zeigt dann standardmäßig KEINE Liefer-/Rechnungsadressen; „Alle inkl. Adressen" zeigt die bisherige Gesamtmenge.',
+      tip: 'Zeigt auf /kontakte die Filterleiste statt der Schilder und des Suchfelds.',
+    },
   ]
   const leisteZahl = leisteListen.filter((l) => l.an).length
   const druckModus = druck.modus === 'bruecke' ? 'bruecke' : 'pdf'

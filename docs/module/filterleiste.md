@@ -174,6 +174,23 @@ null" ist das Feld Unterdeckung.
 
 Alt gegen neu: 14 Kombinationen von `q` und `archiv` (und drei Seiten).
 
+### Alte Adressen von /kontakte
+
+| alt | neu gelesen als |
+|---|---|
+| `art=kunden` / `art=lieferanten` | Rolle = Kunde / Lieferant (Alias) |
+| `q=…` | Schnellsuche — wortweise über Name und E-Mail wie bisher, dazu Ort, PLZ, Telefon, Referenz, USt-ID, übergeordneter Kontakt |
+| `seite`, `pro` | Seitenleiste wie bisher |
+
+**Bewusste Änderung (Betreiber 2026-12-06), nur mit Schalter ein:** die
+nackte Adresse zeigt keine Unterkontakte mehr (`parent_id` gesetzt —
+Liefer-/Rechnungsadressen, Ansprechpartner). Die alte Gesamtmenge ist das
+Schild „Alle inkl. Adressen" (`adressen=1`, Umschalter der Seite). Alt
+gegen neu: 18 Kombinationen von `q` und `art` — mit `adressen=1` dieselben
+Kontakte in derselben Reihenfolge, ohne genau diese minus die
+Unterkontakte. `art=xyz` hieß früher „keine Treffer", jetzt Hinweis und
+kein Filter (die Seite hat solche Werte nie erzeugt).
+
 ### Alte Adressen von /versand: Abgleich
 
 Der Prozesstest `tests/prozesse/filterleiste-versand.test.ts` gleicht für
@@ -286,7 +303,7 @@ Baustein:
   deren Name nach Betrag klingt (Preis, Summe, Wert, Kosten, Einstand, €),
   trägt `recht: 'kosten'`; Test mit der Rolle Lager.
 - **Umschalter der Grundmenge** (`offen=0` auf `/lager`, `archiv=1` auf
-  `/produkte`): Was heute eine
+  `/produkte`, `adressen=1` auf `/kontakte`): Was heute eine
   Vorgabe mit Ausnahme ist („nur offene", sonst alles), bleibt ein
   Umschalter der Seite — ein fremder Parameter, den die Seite als
   `kontext.umschalter` an die `basis` der Definition gibt (die wählt nur
@@ -304,6 +321,7 @@ Baustein:
 | Verkaufsaufträge | `/verkauf` | `verkauf` | Kunde, Status, Lieferstatus, Bestelldatum, Produkt | Lieferland, Herkunft, Shop-Projekt, Positionen, Auftrag, Tag, SKU, Fertigung offen, Im Shop angehalten, Gesperrt, Summe (kosten) |
 | Bestand | `/lager/bestand` | `bestand` | Produkt, SKU, Kategorie, Shop-Projekt, Beschaffung | Frei, Bestand, Prognose, Unterdeckung, Eingehend, Ausgehend, Auf Bestellung gefertigt, Artikelgewicht, Tag |
 | Produkte | `/produkte` | `produkte` | Produkt, SKU, Kategorie, Shop-Projekt, Beschaffung | Name, Verkaufbar, Einkaufbar, Auf Bestellung gefertigt, Produktart, Artikelgewicht, Varianten, Tag, Nummerierte Auflage, Preis (kosten) |
+| Kontakte | `/kontakte` | `kontakte` | Rolle, Land, Ort, Tag | Firma, Kontaktart, Shopify-Kunde, E-Mail, PLZ, Gehört zu, Angelegt |
 | Transfers | `/lager` | `lager` | Art, Status, Termin, Partner, Produkt | Überfällig, Quellbeleg, Verkaufsauftrag, Auftrag, Lieferland, Dringend, Positionen, SKU, Verantwortlich, Erledigt am |
 
 Abweichungen vom Katalog-Entwurf (Quellen am Code geprüft): Herkunft ist
@@ -355,6 +373,11 @@ und Preis (mit Recht) sortieren. Die Schilder „Aktive / Archivierte"
 nehmen die Filter mit; die Haken der Sammelaktion gelten den angezeigten
 Zeilen.
 
+**Kontakte** ein: Leiste statt Schildern und Suchfeld; darunter die
+Schilder „Ohne Adressen / Alle inkl. Adressen"; Unterkontakte zeigen in
+der Namensspalte „Lieferadresse von …". Die Spalte „Belege" bleibt
+(nur für die Zeilen der Seite gerechnet), als Feld weggelassen (teuer).
+
 **Versandbereit** aus: `/versand` zeigt das bisherige GET-Formular mit vier Feldern und
 rechnet mit `versandbereitListe` wie vorher. Ein: Filterleiste, neue
 Spalten „Positionen" (Menge × Artikel · SKU) und „Versandmethode",
@@ -384,4 +407,5 @@ Lieferungen.
   `src/modules/lager/transfers-definition.ts`, `transferliste.ts`,
   `bestand-definition.ts`, `bestandsliste.ts`;
   `src/modules/produkte/produkte-definition.ts`, `produktliste.ts`;
+  `src/modules/kontakte/kontakte-definition.ts`, `kontaktliste.ts`;
   Prozesstest `tests/prozesse/filterleiste-listen.test.ts`.
