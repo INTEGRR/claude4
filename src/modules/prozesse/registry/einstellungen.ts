@@ -262,6 +262,22 @@ export const EINSTELLUNGEN = {
     revalidate: ['/einstellungen/versand', '/kommissionieren'],
   },
 
+  'einstellungen.filterleiste_setzen': {
+    label: 'Filterleiste ein/aus',
+    bereich: 'einstellungen',
+    nurAdmin: true,
+    prozessfrei: true,
+    beschreibung:
+      'Schaltet die neue Filterleiste für Listen ein oder aus (settings.filterleiste). Heute: die Karte ' +
+      '„Versandbereit" auf /versand — Ansichten, Schnellsuche, Filter je Feld, alles in der Adresse. Aus ' +
+      '(Standard): das bisherige Formular mit vier Feldern. Alte Links wirken in beiden Stellungen.',
+    bindung: 'frei',
+    schema: z.object({ versand: z.boolean().describe('Filterleiste auf /versand (Versandbereit)') }),
+    zusammenfassung: (p) => `Filterleiste Versand ${p.versand ? 'ein' : 'aus'}`,
+    formdata: (fd) => ({ versand: fd.get('versand') === 'on' }),
+    revalidate: ['/einstellungen/versand', '/versand'],
+  },
+
   'einstellungen.belegverhalten_setzen': {
     label: 'Belegverhalten: Sperren beim Bestätigen',
     bereich: 'einstellungen',

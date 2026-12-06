@@ -203,6 +203,19 @@ export async function kommissionierenSetzen(
   }
 }
 
+/** Filterleiste (Entscheidungslog 2026-12-06): bewusst vom Betreiber eingeschaltet, Standard aus. */
+export async function filterleisteSetzen(
+  p: { versand: boolean },
+  _ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  await einstellungMergen('filterleiste', { versand: p.versand })
+  return {
+    text: p.versand
+      ? 'Filterleiste auf /versand eingeschaltet — Ansichten, Suche und Filter je Feld.'
+      : 'Filterleiste auf /versand ausgeschaltet — wieder das bisherige Formular.',
+  }
+}
+
 export async function belegverhaltenSetzen(
   p: { sales_lock: boolean; purchase_lock: boolean },
   _ctx: AktionsKontext,

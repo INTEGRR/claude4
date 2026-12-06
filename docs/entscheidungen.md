@@ -9,6 +9,43 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Versandbereit mit Filterleiste, per Schalter (Standard aus)
+
+Die Karte „Versandbereit" auf `/versand` ist die erste Liste mit der
+Filterleiste — eingeschaltet über die Einstellung
+`settings.filterleiste.versand` (Registry-Aktion
+`einstellungen.filterleiste_setzen`, Torwächter, Admin; Einstellungen →
+Versand). **Standard aus**: der Betreiber schaltet bewusst ein, nicht in
+einem Release-Fenster; aus verhält sich die Seite wie bisher (GET-Formular,
+`versandbereitListe`). Alte Links wirken in beiden Stellungen.
+
+- **Felder** (Quellen am Code geprüft; der Katalog-Entwurf hatte Fehler):
+  Produkt, Versandmethode, Versandgewicht, SKU, Lieferland (Standard) sowie
+  Versandzone, Einzelposition, Positionen, Stück, Kunde/Empfänger,
+  Lieferung, Auftrag, Label vorhanden, Kommissionier-Stand, Kartonage,
+  Dringend. Keine Betragsfelder (Werker-Sicht).
+- **Eine Länderformel**: `lieferland()` in `dhl-codes.ts` = Auftragsland,
+  sonst Land des Kunden, sonst DE, Alpha-3 → Alpha-2 — wie das Label
+  (`createLabelForPicking`) und der Regelkontext. Lieferland, Versandzone
+  und die Rückfallebene der Versandmethode lesen sie; früher nahm die
+  Versandseite nur das Auftragsland. Die Label-Erzeugung selbst ist
+  unverändert (nicht angefasst; ein Test zeigt, dass beide Wege dasselbe
+  Produkt und dieselbe Zone ergeben).
+- **Eine DHL-Produktliste** (`dhl-produkte.ts`) für Versandseite und
+  Regel-Formular; V66WPI fehlte auf der Versandseite.
+- Neue Spalten „Positionen" und „Versandmethode"; höchstens 200 gerenderte
+  Zeilen mit Hinweis (Zähler und Filter über alle geladenen, Deckel 2.000);
+  Massendruck und Packzettel nehmen die angezeigten; die Packzettel-Auswahl
+  leert sich bei jedem Filterwechsel (Schlüssel = kanonische Abfrage).
+- Abgleich: mit den vier alten Parametern liefert die neue Auswertung
+  dieselben Lieferungen wie die alte Funktion
+  (`tests/prozesse/filterleiste-versand.test.ts`, 200 Kombinationen).
+  Bewusste Unterschiede: Lieferland nach der Label-Formel (Kundenland,
+  `DEU`), Positionen = verschiedene Varianten.
+- Doku: [module/filterleiste.md](module/filterleiste.md),
+  [module/versand.md](module/versand.md), [prozesse.md](prozesse.md),
+  [module/einstellungen.md](module/einstellungen.md).
+
 ## 2026-12-06 — Filterleiste: ein Baustein für alle Listen
 
 Heute filtert jede Liste anders. Der vom Betreiber abgenommene Entwurf

@@ -222,6 +222,16 @@ export async function versandbereitListe(
   /** Nur für Tests: kleinerer Deckel, um das Kappen ohne 2.000 Lieferungen zu prüfen. */
   deckel: number = VERSANDBEREIT_DECKEL,
 ): Promise<VersandbereitListe> {
+  const geladen = await versandbereitGeladen(deckel)
+  return { ...geladen, zeilen: geladen.zeilen.filter((r) => alterFilterPasst(r, filter)) }
+}
+
+/**
+ * Alle versandbereiten Lieferungen samt Regelvorschlag, UNgefiltert (bis zum
+ * Deckel) — Grundlage der alten Filter ({@link alterFilterPasst}) und der
+ * Filterleiste (Entscheidungslog 2026-12-06, versandbereit-eintraege.ts).
+ */
+export async function versandbereitGeladen(deckel: number = VERSANDBEREIT_DECKEL): Promise<VersandbereitListe> {
   const rows = await sql<Omit<VersandbereitZeile, 'vorschlag'>[]>`
     select r.picking_id, r.picking_number, r.sales_order_id, r.sales_order_number,
            r.shopify_order_name, r.customer_name, r.ship_zip, r.ship_city,
@@ -246,23 +256,29 @@ export async function versandbereitListe(
   }
 
   const vorschlaege = await vorschlaegeFuerPickings(geladen.map((r) => r.picking_id))
+  const zeilen = geladen.map((r) => ({ ...r, vorschlag: vorschlaege.get(r.picking_id) }))
+  return { zeilen, gesamt, gekappt }
+}
+
+/**
+ * Die vier alten Filter (GET-Formular einzel/sku/land/produkt) — unverändert
+ * die Bedeutung von vor der Filterleiste; der Massendruck-Rückfall und die
+ * ausgeschaltete Filterleiste nutzen sie. Der Prozesstest
+ * tests/prozesse/filterleiste-versand.test.ts gleicht die Filterleiste
+ * dagegen ab.
+ */
+export function alterFilterPasst(r: VersandbereitZeile, filter: VersandbereitFilter): boolean {
   const skuFilter = (filter.sku ?? '').trim().toLowerCase()
   const land = (filter.land ?? '').trim().toUpperCase()
-
-  const zeilen = geladen
-    .map((r) => ({ ...r, vorschlag: vorschlaege.get(r.picking_id) }))
-    .filter((r) => {
-      const v = r.vorschlag
-      if (filter.nurEinzelposition && (v?.positionen ?? 0) !== 1) return false
-      if (skuFilter && !v?.skus.some((s) => s.toLowerCase().includes(skuFilter))) return false
-      if (land && (r.ship_country_code ?? 'DE').toUpperCase() !== land) return false
-      // Der Produktfilter vergleicht das WIRKSAME Produkt: Regelvorschlag,
-      // sonst die Länder-Rückfallebene — genau das käme aufs Label.
-      const wirksam = v?.product ?? productForCountry(r.ship_country_code)
-      if (filter.produkt && wirksam !== filter.produkt) return false
-      return true
-    })
-  return { zeilen, gesamt, gekappt }
+  const v = r.vorschlag
+  if (filter.nurEinzelposition && (v?.positionen ?? 0) !== 1) return false
+  if (skuFilter && !v?.skus.some((s) => s.toLowerCase().includes(skuFilter))) return false
+  if (land && (r.ship_country_code ?? 'DE').toUpperCase() !== land) return false
+  // Der Produktfilter vergleicht das WIRKSAME Produkt: Regelvorschlag,
+  // sonst die Länder-Rückfallebene — genau das käme aufs Label.
+  const wirksam = v?.product ?? productForCountry(r.ship_country_code)
+  if (filter.produkt && wirksam !== filter.produkt) return false
+  return true
 }
 
 /** Nur die Zeilen von {@link versandbereitListe} — für Aufrufer ohne Deckel-Hinweis. */

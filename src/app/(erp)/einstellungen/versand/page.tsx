@@ -24,6 +24,11 @@ async function kommissionierenSpeichern(formData: FormData) {
   return serverAktion('einstellungen.kommissionieren_setzen', { formData })
 }
 
+async function filterleisteSpeichern(formData: FormData) {
+  'use server'
+  return serverAktion('einstellungen.filterleiste_setzen', { formData })
+}
+
 async function druckbrueckeSpeichern(formData: FormData) {
   'use server'
   return serverAktion('einstellungen.druckbruecke_setzen', { formData })
@@ -34,6 +39,7 @@ export default async function VersandPage() {
   const dhl = await einstellung<{ print_format: string }>('dhl')
   const druck = await einstellung<{ modus: string; token: string; agenten: Record<string, string> }>('druckbruecke')
   const kommi = await einstellung<{ manuell_bestaetigen: boolean }>('kommissionieren')
+  const leiste = await einstellung<{ versand: boolean }>('filterleiste')
   const druckModus = druck.modus === 'bruecke' ? 'bruecke' : 'pdf'
   const agenten = Object.entries(druck.agenten ?? {}).sort((a, b) => (a[1] < b[1] ? 1 : -1))
   const jetzt = Date.now()
@@ -92,6 +98,27 @@ export default async function VersandPage() {
         <p className="small muted" style={{ margin: '10px 0 0' }}>
           Aus: ohne Scan nur Artikel ohne SKU und Barcode (wird an der Lieferung vermerkt). Der{' '}
           <Link href="/scanner">Scannen</Link> (Packzettel) hakt Artikel unabhängig davon auch per +/− ab.
+        </p>
+      </Card>
+
+      <Card
+        title="Filterleiste (Versandbereit)"
+        actions={<Zustand ton={leiste.versand ? 'ok' : 'off'}>{leiste.versand ? 'eingeschaltet' : 'aus'}</Zustand>}
+      >
+        <ActionForm action={filterleisteSpeichern}>
+          <label title="Zeigt auf /versand die neue Filterleiste statt des Formulars mit vier Feldern." style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 12 }}>
+            <input type="checkbox" name="versand" defaultChecked={Boolean(leiste.versand)} />
+            <span>
+              <strong>Neue Filterleiste auf /versand</strong> — Ansichten (Einzelpositionen, Kleinpaket, Welt …),
+              Schnellsuche über alle Spalten, Filter je Feld als Chips, Produkt als Baum, Sortieren per
+              Spaltenkopf; alles steht in der Adresse und lässt sich teilen.
+            </span>
+          </label>
+          <button title="Speichert, ob /versand die neue Filterleiste zeigt — gilt sofort." className="primary" type="submit">Speichern</button>
+        </ActionForm>
+        <p className="small muted" style={{ margin: '10px 0 0' }}>
+          Aus: das bisherige Formular (nur Einzelposition, SKU, Land, Produkt). Alte Links wie{' '}
+          <code className="mono">/versand?einzel=on&amp;sku=KC-</code> wirken in beiden Stellungen gleich.
         </p>
       </Card>
 

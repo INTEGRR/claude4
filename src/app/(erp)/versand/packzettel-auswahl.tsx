@@ -22,8 +22,26 @@ const MAX_JE_DRUCK = 100
 
 const AuswahlKontext = createContext<Auswahl | null>(null)
 
-export function AuswahlBereich({ ids, children }: { ids: string[]; children: React.ReactNode }) {
+export function AuswahlBereich({
+  ids,
+  schluessel = '',
+  children,
+}: {
+  ids: string[]
+  /**
+   * Filterleiste (2026-12-06): die kanonische Abfrage — ändert sie sich, leert
+   * sich die Auswahl (sonst blieben Haken an Zeilen, die nicht mehr angezeigt
+   * werden). Kein React-key, damit der Filter-Editor offen bleibt.
+   */
+  schluessel?: string
+  children: React.ReactNode
+}) {
   const [gewaehlt, setGewaehlt] = useState<Set<string>>(new Set())
+  const [letzter, setLetzter] = useState(schluessel)
+  if (letzter !== schluessel) {
+    setLetzter(schluessel)
+    setGewaehlt(new Set())
+  }
   const umschalten = (id: string) =>
     setGewaehlt((g) => {
       const n = new Set(g)

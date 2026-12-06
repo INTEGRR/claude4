@@ -6,22 +6,13 @@ import { Card, Empty, TableWrap } from '@/components/ui'
 import { EinstellungenKopf } from '@/components/einstellungen-kopf'
 import { KLEINPAKET } from '@/modules/versand/regeln-logik'
 import { Auswahl } from '@/components/auswahl'
+import { DHL_PRODUKTE, ZONEN as ZONEN_LISTE } from '@/modules/versand/dhl-produkte'
 
 export const dynamic = 'force-dynamic'
 
-const PRODUKTE = [
-  ['V01PAK', 'DHL Paket (national)'],
-  ['V62KP', 'DHL Kleinpaket (35,5 × 25 × 8 cm, 1 kg)'],
-  ['V54EPAK', 'DHL Europaket (EU)'],
-  ['V53WPAK', 'DHL Paket International'],
-  ['V66WPI', 'DHL Kleinpaket international'],
-] as const
-
-const ZONEN = [
-  ['de', 'Deutschland'],
-  ['eu', 'EU (Zollunion)'],
-  ['world', 'Welt (zollpflichtig)'],
-] as const
+// Eine Liste für Regel-Formular und Versandseite (Entscheidungslog 2026-12-06).
+const PRODUKTE = DHL_PRODUKTE.map((p) => [p.code, p.label] as const)
+const ZONEN = ZONEN_LISTE.map((z) => [z.wert, z.label] as const)
 
 interface Regel {
   id: string

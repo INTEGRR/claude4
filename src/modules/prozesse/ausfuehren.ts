@@ -164,6 +164,7 @@ export const AUSFUEHRUNG = {
   'einstellungen.sicherheit_setzen': einstellungen.sicherheitSetzen,
   'einstellungen.versand_vorgaben_setzen': einstellungen.versandVorgabenSetzen,
   'einstellungen.kommissionieren_setzen': einstellungen.kommissionierenSetzen,
+  'einstellungen.filterleiste_setzen': einstellungen.filterleisteSetzen,
   'einstellungen.belegverhalten_setzen': einstellungen.belegverhaltenSetzen,
   'einstellungen.rechnungen_setzen': einstellungen.rechnungenSetzen,
   'einstellungen.nummernkreis_setzen': einstellungen.nummernkreisSetzen,

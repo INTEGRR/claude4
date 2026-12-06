@@ -7,6 +7,8 @@
  */
 import test, { describe } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import {
   fremdeAus,
   grammAusEingabe,
@@ -402,7 +404,28 @@ describe('Versand: eine Länderformel, eine Produktliste', () => {
       assert.equal(zoneForCountry(lieferland(a, b)), zoneForCountry(a ?? b ?? 'DE'))
     }
   })
+
+  test('Wächter: keine zweite DHL-Produktliste in den Seiten', () => {
+    const funde: string[] = []
+    for (const datei of tsx(join(WURZEL, 'src/app'))) {
+      const text = readFileSync(datei, 'utf8')
+      if (/['"]V62KP['"]\s*[,\]]/.test(text) && /['"]V01PAK['"]/.test(text)) funde.push(relative(WURZEL, datei))
+    }
+    assert.deepEqual(funde, [], 'DHL-Produkte kommen aus src/modules/versand/dhl-produkte.ts')
+    assert.ok(DHL_PRODUKTE.some((p) => p.code === 'V66WPI'))
+  })
 })
+
+const WURZEL = new URL('..', import.meta.url).pathname
+function tsx(pfad: string): string[] {
+  const liste: string[] = []
+  for (const name of readdirSync(pfad)) {
+    const voll = join(pfad, name)
+    if (statSync(voll).isDirectory()) liste.push(...tsx(voll))
+    else if (name.endsWith('.tsx')) liste.push(voll)
+  }
+  return liste
+}
 
 /**
  * Schnappschuss der Adress-Schlüssel je Liste. Ein Schlüssel steht in
@@ -459,6 +482,19 @@ describe('Filterleiste: Wächter', () => {
         assert.deepEqual(g.ignoriert, [], `${def.id}/${a.name}`)
         assert.equal(schreibeAdresse(schemaVon(def), g.zustand), a.abfrage, `${def.id}/${a.name} ist nicht kanonisch`)
         assert.ok(a.titel.length > 10 && a.titel.length <= 110)
+      }
+    }
+  })
+
+  test('jede Seite mit Filterleiste nimmt eine Definition aus dem Katalog', () => {
+    const namen = Object.keys(LISTEN)
+    const seiten = tsx(join(WURZEL, 'src/app')).filter((d) => /<Filterleiste\b/.test(readFileSync(d, 'utf8')))
+    assert.ok(seiten.length >= 1, 'mindestens /versand')
+    for (const datei of seiten) {
+      const text = readFileSync(datei, 'utf8')
+      for (const m of text.matchAll(/<Filterleiste\b[\s\S]*?\/>/g)) {
+        const def = /definition=\{(\w+)\}/.exec(m[0])?.[1]
+        assert.ok(def && namen.includes(def), `${relative(WURZEL, datei)}: <Filterleiste definition={…}> aus src/modules/listen/katalog.ts`)
       }
     }
   })

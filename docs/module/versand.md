@@ -475,7 +475,14 @@ Format des abholenden Druckers; Kopien stecken als Seiten im PDF.
 
 Die Versandbereit-Liste ist filterbar (nur Einzelpositions-Aufträge, SKU,
 Zielland, DHL-Produkt laut Regel) — „alle Single-Line mit SKU KC-*" ist ein
-Filter plus ein Klick. Der Massendruck erstellt Labels für die gefilterte
+Filter plus ein Klick. Mit eingeschalteter **Filterleiste** (seit
+2026-12-06, Einstellungen → Versand, Standard aus;
+[filterleiste.md](filterleiste.md)) kommen Ansichten, Schnellsuche und 16
+Felder dazu (Produkt als Baum, Versandmethode, Versandgewicht, SKU,
+Lieferland, Versandzone, Einzelposition, Positionen, Stück,
+Kunde/Empfänger, Lieferung, Auftrag, Label vorhanden, Kommissionier-Stand,
+Kartonage, Dringend); der Massendruck nimmt die angezeigten Lieferungen
+(höchstens 200 gerendert, davon die ersten 25 ohne Label). Der Massendruck erstellt Labels für die gefilterte
 Liste nach Regelvorschlag (bis 25 je Lauf, `MASSENDRUCK_LIMIT`) und druckt sie am Labeldrucker
 des Arbeitsplatzes (im Format dieses Druckers); ohne Drucker liefert er ein
 **Sammel-PDF** über `/api/label/sammel?ids=…`. Jede Lieferung wird dabei
@@ -791,6 +798,7 @@ Fehlermeldung nennt die gesendete ID.
 
 - **Versandbereit-Liste**: alle reservierten, unversandten Lieferungen (Auftrag, Kunde, Shopify-Name, Fertigungsstatus) — die Packstation-Arbeitsliste, mit Auswahl für den Packzettel-Druck und den Kommissionier-Marken; je Zeile ohne Label „Adresse prüfen" unter dem Ziel. Darüber steht live, wie viele Lieferungen noch auf Ware warten; sie rücken von selbst nach, sobald Bestand gebucht ist (Live-Reservierung, [lager.md](lager.md)).
   Seit 2026-12-06 lädt die Liste **alle** versandbereiten Lieferungen (ohne „Adresse klären", wie der Navi-Zähler) bis zu einem Sicherheitsdeckel von 2.000 und filtert danach im Speicher (`versandbereitListe` in `modules/versand/regeln.ts`); vorher waren es still die 200 frühesten, gefiltert erst danach — Treffer jenseits davon fehlten. Die Karte zeigt ungefiltert dieselbe Zahl wie die Navigation, gefiltert „12 von 89". Ist der Deckel erreicht, steht ein sichtbarer Hinweis in der Karte und am Massendruck. Reihenfolge: Termin, dann Lieferungsnummer. Der Kommissionier-Vorrat (`sammelVorrat`, höchstens 200) filtert in der Abfrage vor dem Limit und sortiert offene nach Priorität zuerst — dort fehlt nichts Wesentliches, er bleibt unverändert.
+  **Filterleiste (seit 2026-12-06, per Einstellung, Standard aus):** statt des Formulars mit vier Feldern Ansichten (Alle, Einzelpositionen, Kleinpaket, Welt (zollpflichtig), Am Packtisch), Schnellsuche über alle Textspalten samt Artikel und SKU, Chips je Feld und Sortieren per Spaltenkopf; zwei neue Spalten „Positionen" (Menge × Artikel · SKU) und „Versandmethode" (wirksames DHL-Produkt), damit jeder Filter in der Liste nachprüfbar ist. Lieferland und die Rückfallebene der Versandmethode folgen derselben Formel wie das Label (`lieferland` in `dhl-codes.ts`: Auftragsland, sonst Land des Kunden, sonst DE; Alpha-3 → Alpha-2). Gerendert werden höchstens 200 Zeilen („200 von N angezeigt — Filter eingrenzen"), gezählt und gefiltert über alle geladenen. Die Packzettel-Auswahl leert sich bei jedem Filterwechsel. Alte Links (`?einzel=on&sku=…&land=…&produkt=V53WPAK`) behalten ihre Bedeutung. Bedienung und Adress-Grammatik: [filterleiste.md](filterleiste.md). Die DHL-Produktliste (Label-Formular, Filter, Regel-Formular) ist eine (`dhl-produkte.ts`, jetzt mit V66WPI auf der Versandseite).
 - **Lieferungs-Formular**: Abschnitt „Versand" mit Paketgewicht, DHL-Produkt, Buttons „Label erstellen"/„Label drucken"/„Sendung stornieren", Tracking-Status-Badge + Link, Shopify-Rückmeldestatus.
 - **Sendungsliste**: alle Sendungen mit Status-Filter; Fehler-Feed (fehlgeschlagene Fulfillment-Jobs, DHL-Warnings).
 - **Querverweise (2026-10-01)**: Kunde → Kontakt in Versandbereit-, Sendungs-, Retouren- und Kommissionierliste; Auftrag → Verkauf, Lieferung → Transfer, Reparatur → Reparaturauftrag; die Hinweisleiste „gelabelt, nicht ausgebucht" verlinkt die Lieferungen, „Gewichte fehlen" die Varianten. Wartet eine Lieferung beim Kommissionieren auf die Fertigung, führen die MO-Nummern zu `/fertigung?auftrag=<id>`.

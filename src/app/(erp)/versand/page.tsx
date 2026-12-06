@@ -4,8 +4,8 @@ import { BereichsLink } from '@/components/bereichs-link'
 import Link from 'next/link'
 import { sql } from '@/db/client'
 import { ActionButton, ActionForm } from '@/components/action-button'
-import { Badge, Card, Empty, PageHeader, TableWrap, Zustand } from '@/components/ui'
-import { dateTime, money, plural, qty } from '@/modules/shared/format'
+import { Badge, Card, Empty, PageHeader, TableWrap } from '@/components/ui'
+import { dateTime, plural } from '@/modules/shared/format'
 import { dhlConfigured, productForCountry } from '@/modules/versand/dhl'
 import { bekannteLaender, brauchtZoll, istBekanntesLand } from '@/modules/versand/dhl-codes'
 import { hatLuecke, hsVorschlag, lueckenText, zollLuecken } from '@/modules/versand/zoll-vorschlag'
@@ -13,12 +13,20 @@ import { sammelMarken } from '@/modules/versand/kommissionieren'
 import { gelabeltNichtAusgebucht } from '@/modules/versand/gelabelt'
 import { angehalteneLieferungen } from '@/modules/versand/angehalten'
 import { adressAenderungenNachLabel, adressKlaerfaelle } from '@/modules/versand/adress-eingang'
-import { VERSANDBEREIT_DECKEL, versandbereitListe } from '@/modules/versand/regeln'
+import { VERSANDBEREIT_DECKEL, type VersandbereitListe, versandbereitGeladen, versandbereitListe } from '@/modules/versand/regeln'
+import { produktBaum, versandbereitEintraege } from '@/modules/versand/versandbereit-eintraege'
+import { VERSANDBEREIT } from '@/modules/versand/versandbereit-definition'
+import { DHL_PRODUKTE } from '@/modules/versand/dhl-produkte'
+import { fremdeAus, leseAdresse, mitFilter, schreibeAdresse } from '@/modules/listen/adresse'
+import { filtere, sortiere } from '@/modules/listen/auswerten'
+import { schemaVon } from '@/modules/listen/typen'
+import { istGefiltert } from '@/modules/listen/zustand'
+import { einstellung } from '@/modules/einstellungen/lesen'
+import { Filterleiste, SortKopf, SortWahl } from '@/components/filterleiste'
 import { MASSENDRUCK_LIMIT } from '@/modules/versand/massendruck-logik'
 import {
   adresseFreigeben,
   adresseHinweisErledigt,
-  adressePruefen,
   artikelgewichtSetzen,
   cancelLabel,
   createLabel,
@@ -28,24 +36,29 @@ import {
   refreshTracking,
   zolldatenSetzen,
 } from './actions'
-import { AuswahlAlle, AuswahlBereich, AuswahlBox, PackzettelLeiste } from './packzettel-auswahl'
+import { AuswahlAlle, AuswahlBereich, PackzettelLeiste } from './packzettel-auswahl'
+import { VersandbereitZeileZellen } from './versandbereit-zeile'
 import { Auswahl } from '@/components/auswahl'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
 
 export const dynamic = 'force-dynamic'
 
-const PRODUCTS = [
-  { code: 'V01PAK', label: 'DHL Paket (national)' },
-  { code: 'V62KP', label: 'DHL Kleinpaket (bis 1 kg)' },
-  { code: 'V54EPAK', label: 'DHL Europaket' },
-  { code: 'V53WPAK', label: 'DHL Paket International' },
-]
+/**
+ * Filterleiste (2026-12-06): gerendert werden höchstens so viele Zeilen —
+ * jede trägt ein Label-Formular. Zähler und Filter rechnen über alle
+ * geladenen; darüber steht ein Hinweis. Keine eigene Blätterei (`seite`
+ * gehört den Sendungen).
+ */
+const ANZEIGE_GRENZE = 200
+
+/** Erster Wert eines Adressparameters (doppelte Parameter brachen früher die Seite). */
+const eins = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? ''
 
 export default async function VersandPage({
   searchParams,
 }: {
-  searchParams: Promise<{ einzel?: string; sku?: string; land?: string; produkt?: string; seite?: string; pro?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const user = await requireArea('versand')
   // Werker-Sicht (2026-11-29): Links und Beträge nur, wo die Rolle das Ziel sehen darf.
@@ -53,17 +66,29 @@ export default async function VersandPage({
   const siehtKosten = canAccess(user.rollen, 'kosten', user.befugnisse)
   const siehtProdukte = canAccess(user.rollen, 'produkte', user.befugnisse)
   const params = await searchParams
+  // Filterleiste (Entscheidungslog 2026-12-06): per Einstellung, Standard aus.
+  // Aus = die Seite wie bisher (GET-Formular mit vier Feldern).
+  const leisteAn = (await einstellung<{ versand?: boolean }>('filterleiste')).versand === true
   const filter = {
-    nurEinzelposition: params.einzel === 'on',
-    sku: params.sku ?? '',
-    land: params.land ?? '',
-    produkt: params.produkt ?? '',
+    nurEinzelposition: eins(params.einzel) === 'on',
+    sku: eins(params.sku),
+    land: eins(params.land),
+    produkt: eins(params.produkt),
   }
-  const gefiltert = Object.values(filter).some(Boolean)
+  let gefiltert = Object.values(filter).some(Boolean)
   // Alle versandbereiten Lieferungen bis zum Deckel (2026-12-06) — früher
   // still die 200 frühesten, gefiltert erst danach.
-  const liste = await versandbereitListe(filter)
+  let liste: VersandbereitListe
+  let leiste: Awaited<ReturnType<typeof filterleisteLaden>> | null = null
+  if (leisteAn) {
+    leiste = await filterleisteLaden(params)
+    liste = leiste.geladen
+    gefiltert = istGefiltert(leiste.zustand)
+  } else {
+    liste = await versandbereitListe(filter)
+  }
   const ready = liste.zeilen
+  const eintragJe = new Map((leiste?.angezeigt ?? []).map((e) => [e.id, e]))
   // Massendruck (2026-12-06): genau die angezeigten ohne Label, in
   // Anzeige-Reihenfolge — die IDs gehen mit, der Server prüft jede neu.
   const ohneLabel = ready.filter((r) => Number(r.shipment_count) === 0)
@@ -515,8 +540,17 @@ export default async function VersandPage({
         </div>
       )}
 
-      <AuswahlBereich ids={ready.map((r) => r.picking_id)}>
-      <Card title={gefiltert ? `Versandbereit (${ready.length} von ${liste.gesamt})` : `Versandbereit (${liste.gesamt})`} tight>
+      {/* Der Schlüssel leert die Packzettel-Auswahl bei jeder Filteränderung —
+          sonst blieben Haken an Zeilen, die nicht mehr angezeigt werden. */}
+      <AuswahlBereich schluessel={leiste ? `leiste?${leiste.abfrage}` : ''} ids={ready.map((r) => r.picking_id)}>
+      <Card
+        title={
+          gefiltert
+            ? `Versandbereit (${leiste ? leiste.treffer : ready.length} von ${liste.gesamt})`
+            : `Versandbereit (${liste.gesamt})`
+        }
+        tight
+      >
         {liste.gekappt && (
           <div className="notice warn" role="status" style={{ margin: '10px 12px 0' }}>
             Es sind {liste.gesamt.toLocaleString('de-DE')} Lieferungen versandbereit — angezeigt und gefiltert werden nur
@@ -524,242 +558,129 @@ export default async function VersandPage({
             und im Massendruck, bis die vorderen versandt sind.
           </div>
         )}
-        {/* Filter als GET-Formular: die Adresszeile IST der Filterzustand,
-            und der Massendruck druckt exakt diese Liste. */}
-        <form method="get" className="row" style={{ padding: '10px 12px 0', alignItems: 'flex-end' }}>
-          <label title="Zeigt nur Lieferungen mit genau einer Position." className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <input type="checkbox" name="einzel" defaultChecked={filter.nurEinzelposition} />
-            <span>nur Einzelposition</span>
-          </label>
-          <label className="field shrink">
-            <span>SKU enthält</span>
-            <input className="mono" name="sku" defaultValue={filter.sku} placeholder="z. B. KC-" style={{ width: 120 }} />
-          </label>
-          <label className="field shrink">
-            <span>Land</span>
-            <input className="mono" name="land" defaultValue={filter.land} placeholder="DE" maxLength={2} style={{ width: 60 }} />
-          </label>
-          <label className="field shrink">
-            <span>Produkt (laut Regel)</span>
-            <Auswahl name="produkt" className="mono" defaultValue={filter.produkt} style={{ width: 130 }}>
-              <option value="">alle</option>
-              {PRODUCTS.map((p) => (
-                <option key={p.code} value={p.code}>{p.code}</option>
-              ))}
-            </Auswahl>
-          </label>
-          <div className="shrink field">
-            <button title="Filtert die Liste nach diesen Angaben." className="small" type="submit">Filtern</button>
-          </div>
-          {gefiltert && (
+        {leiste ? (
+          <Filterleiste
+            definition={VERSANDBEREIT}
+            pfad="/versand"
+            zeilen={leiste.eintraege}
+            treffer={leiste.treffer}
+            zustand={leiste.zustand}
+            fremde={leiste.fremde}
+            ignoriert={leiste.ignoriert}
+            produktBaum={leiste.baum}
+            einheit={['Lieferung', 'Lieferungen']}
+          />
+        ) : (
+          // Filter als GET-Formular: die Adresszeile IST der Filterzustand,
+          // und der Massendruck druckt exakt diese Liste.
+          <form method="get" className="row" style={{ padding: '10px 12px 0', alignItems: 'flex-end' }}>
+            <label title="Zeigt nur Lieferungen mit genau einer Position." className="field shrink" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <input type="checkbox" name="einzel" defaultChecked={filter.nurEinzelposition} />
+              <span>nur Einzelposition</span>
+            </label>
+            <label className="field shrink">
+              <span>SKU enthält</span>
+              <input className="mono" name="sku" defaultValue={filter.sku} placeholder="z. B. KC-" style={{ width: 120 }} />
+            </label>
+            <label className="field shrink">
+              <span>Land</span>
+              <input className="mono" name="land" defaultValue={filter.land} placeholder="DE" maxLength={2} style={{ width: 60 }} />
+            </label>
+            <label className="field shrink">
+              <span>Produkt (laut Regel)</span>
+              <Auswahl name="produkt" className="mono" defaultValue={filter.produkt} style={{ width: 130 }}>
+                <option value="">alle</option>
+                {DHL_PRODUKTE.map((p) => (
+                  <option key={p.code} value={p.code}>{p.code}</option>
+                ))}
+              </Auswahl>
+            </label>
             <div className="shrink field">
-              <Link title="Hebt alle Filter auf und zeigt wieder die ganze Liste." className="btn small" href="/versand">Zurücksetzen</Link>
+              <button title="Filtert die Liste nach diesen Angaben." className="small" type="submit">Filtern</button>
             </div>
-          )}
-        </form>
+            {gefiltert && (
+              <div className="shrink field">
+                <Link title="Hebt alle Filter auf und zeigt wieder die ganze Liste." className="btn small" href="/versand">Zurücksetzen</Link>
+              </div>
+            )}
+          </form>
+        )}
+        {leiste && leiste.treffer > ANZEIGE_GRENZE && (
+          <div className="notice warn" role="status" style={{ margin: '10px 12px 0' }}>
+            {ANZEIGE_GRENZE} von {leiste.treffer.toLocaleString('de-DE')} angezeigt — Filter eingrenzen. Massendruck und
+            Packzettel nehmen nur die angezeigten.
+          </div>
+        )}
         {ready.length === 0 ? (
           <Empty>
-            {gefiltert
-              ? 'Kein Treffer für diese Filter.'
-              : 'Nichts versandbereit. Lieferungen erscheinen hier, sobald sie reserviert sind und keine Fertigungsaufträge mehr offen sind.'}
+            {leiste && gefiltert
+              ? 'Keine Lieferung passt. Filter lockern oder „Filter zurücksetzen".'
+              : gefiltert
+                ? 'Kein Treffer für diese Filter.'
+                : 'Nichts versandbereit. Lieferungen erscheinen hier, sobald sie reserviert sind und keine Fertigungsaufträge mehr offen sind.'}
           </Empty>
         ) : (
           <>
           <PackzettelLeiste />
-          <TableWrap>
+          {leiste && <SortWahl definition={VERSANDBEREIT} pfad="/versand" zustand={leiste.zustand} fremde={leiste.fremde} />}
+          <TableWrap karten={!!leiste}>
             <table>
               <thead>
-                <tr>
-                  <th style={{ width: 28 }}>
-                    <AuswahlAlle />
-                  </th>
-                  <th>Lieferung</th>
-                  <th>Auftrag</th>
-                  <th>Kunde</th>
-                  <th>Ziel</th>
-                  <th className="num">Gewicht</th>
-                  <th style={{ width: 360 }}>Label</th>
-                </tr>
+                {leiste ? (
+                  <tr>
+                    <th style={{ width: 28 }}>
+                      <AuswahlAlle />
+                    </th>
+                    {(
+                      [
+                        ['lieferung', 'Lieferung', ''],
+                        ['auftrag', 'Auftrag', ''],
+                        ['kunde', 'Kunde', ''],
+                        ['positionen', 'Positionen', ''],
+                        ['ziel', 'Ziel', ''],
+                        ['gewicht', 'Versandgewicht', 'num'],
+                        ['methode', 'Versandmethode', ''],
+                      ] as const
+                    ).map(([k, label, klasse]) => (
+                      <th key={k} className={klasse || undefined}>
+                        <SortKopf definition={VERSANDBEREIT} pfad="/versand" zustand={leiste.zustand} fremde={leiste.fremde} schluessel={k}>
+                          {label}
+                        </SortKopf>
+                      </th>
+                    ))}
+                    <th style={{ width: 360 }}>Label</th>
+                  </tr>
+                ) : (
+                  <tr>
+                    <th style={{ width: 28 }}>
+                      <AuswahlAlle />
+                    </th>
+                    <th>Lieferung</th>
+                    <th>Auftrag</th>
+                    <th>Kunde</th>
+                    <th>Ziel</th>
+                    <th className="num">Gewicht</th>
+                    <th style={{ width: 360 }}>Label</th>
+                  </tr>
+                )}
               </thead>
               <tbody>
                 {ready.map((r) => {
-                  const vorschlag = r.vorschlag
-                  const produktVorschlag =
-                    vorschlag?.product ?? productForCountry(r.ship_country_code)
-                  const marke = marken.get(r.picking_id)
+                  const eintrag = eintragJe.get(r.picking_id)
                   return (
-                  <tr key={r.picking_id}>
-                    <td>
-                      <AuswahlBox id={r.picking_id} label={r.picking_number} />
-                    </td>
-                    <td className="mono">
-                      <Link href={`/lager/${r.picking_id}`}>{r.picking_number}</Link>{' '}
-                      <a
-                        className="small"
-                        href={`/lager/${r.picking_id}/druck`}
-                        target="_blank"
-                        rel="noopener"
-                        title="Packzettel drucken (Versand-Barcode + Positionen)"
-                      >
-                        🖨
-                      </a>
-                      {marke && (marke.packzettelGedrucktAm || marke.sammler || marke.kommissioniertAm) && (
-                        <div className="actions" style={{ gap: 6, marginTop: 2 }}>
-                          {marke.kommissioniertAm ? (
-                            <Zustand ton="ok">kommissioniert</Zustand>
-                          ) : marke.sammler ? (
-                            <Zustand ton="on">sammelt: {marke.sammler}</Zustand>
-                          ) : null}
-                          {marke.packzettelGedrucktAm && <Zustand ton="off">Zettel gedruckt</Zustand>}
-                        </div>
-                      )}
-                    </td>
-                    <td className="mono small">
-                      {r.sales_order_id ? (
-                        <Link href={`/verkauf/${r.sales_order_id}`}>
-                          {r.shopify_order_name ?? r.sales_order_number}
-                        </Link>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td>
-                      {r.customer_name && partnerJeLieferung.get(r.picking_id) ? (
-                        <Link href={`/kontakte/${partnerJeLieferung.get(r.picking_id)}`}>
-                          {r.customer_name}
-                        </Link>
-                      ) : (
-                        (r.customer_name ?? '—')
-                      )}
-                    </td>
-                    <td className="small">
-                      {/* PLZ und Ländercode sind Codes, der Ort bleibt Fließtext. */}
-                      <span className="mono">{r.ship_zip}</span> {r.ship_city}{' '}
-                      <span className="mono">{r.ship_country_code}</span>
-                      {/* Vor dem Label (2026-10-01): DHL prüft denselben Request
-                          mit validate=true — kein Label, keine Buchung. */}
-                      {configured && Number(r.shipment_count) === 0 && (
-                        <div style={{ marginTop: 4 }}>
-                          <ActionButton
-                            className="small"
-                            action={adressePruefen.bind(null, r.picking_id)}
-                            title="DHL prüft die Sendung samt Adresse, ohne ein Label zu erstellen"
-                          >
-                            Adresse prüfen
-                          </ActionButton>
-                        </div>
-                      )}
-                    </td>
-                    <td className="num nowrap">
-                      {qty((vorschlag?.versandgewichtG ?? Number(r.weight_g)) / 1000)} kg
-                      {vorschlag?.kartonage && (
-                        <div className="muted small">
-                          inkl. {vorschlag.kartonage.name}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      {Number(r.shipment_count) > 0 ? (
-                        <div className="actions" style={{ gap: 6 }}>
-                          {/* Direkt zum PDF — die Route löst die jüngste Sendung
-                              dieser Lieferung mit Label auf. */}
-                          <a
-                            className="badge success"
-                            href={`/api/label/lieferung/${r.picking_id}`}
-                            target="_blank"
-                            rel="noopener"
-                            title="Label-PDF öffnen"
-                          >
-                            Label öffnen
-                          </a>
-                          {gelabeltIds.has(r.picking_id) && (
-                            <ActionForm action={gelabelteAusbuchen}>
-                              <input type="hidden" name="ids" value={r.picking_id} />
-                              <button
-                                className="small"
-                                type="submit"
-                                title="Warenausgang buchen, Kartonage verbrauchen, Sendung an Shopify melden"
-                              >
-                                Ausbuchen
-                              </button>
-                            </ActionForm>
-                          )}
-                        </div>
-                      ) : (
-                        <ActionForm action={createLabel.bind(null, r.picking_id)}>
-                          <div className="row" style={{ gap: 6 }}>
-                            {/* Einheit sichtbar machen statt nur im title-Attribut. */}
-                            <div
-                              className="shrink"
-                              style={{ display: 'flex', alignItems: 'center', gap: 4 }}
-                            >
-                              <input
-                                type="number"
-                                name="weight_g"
-                                aria-label="Gewicht in Gramm"
-                                defaultValue={Math.max(
-                                  vorschlag?.versandgewichtG ?? Number(r.weight_g),
-                                  1,
-                                )}
-                                min={1}
-                                style={{ width: 84 }}
-                              />
-                              <span className="mono-label">g</span>
-                            </div>
-                            <div className="shrink">
-                              <Auswahl
-                                name="dhl_product"
-                                className="mono"
-                                aria-label="DHL-Produkt"
-                                defaultValue=""
-                                style={{ width: 132 }}
-                              >
-                                <option value="">{`Regel: ${produktVorschlag}`}</option>
-                                {PRODUCTS.map((p) => (
-                                  <option key={p.code} value={p.code}>{p.code} — {p.label}</option>
-                                ))}
-                              </Auswahl>
-                            </div>
-                            <div className="shrink">
-                              {/* Zeilenaktion bleibt neutral — Orange ist der Kopfzeile vorbehalten. */}
-                              <button
-                                className="small"
-                                type="submit"
-                                disabled={!configured}
-                                title="Label erstellen und ausbuchen: Warenausgang, Kartonage, Shopify-Meldung"
-                              >
-                                Label erstellen
-                              </button>
-                            </div>
-                            {/* Das Label bucht aus (2026-10-01) — der Haken ist die Ausnahme. */}
-                            <label
-                              className="shrink small muted"
-                              style={{ display: 'flex', alignItems: 'center', gap: 4 }}
-                              title="Nur das Label drucken — Warenausgang und Shopify-Meldung später über „Ausbuchen“"
-                            >
-                              <input type="checkbox" name="nicht_ausbuchen" />
-                              <span>nur Label</span>
-                            </label>
-                          </div>
-                          {(vorschlag?.productRegel || vorschlag?.insuredValue || vorschlag?.kartonage) && (
-                            <div className="muted small" style={{ marginTop: 4 }}>
-                              {[
-                                vorschlag.productRegel && `Regel: ${vorschlag.productRegel}`,
-                                vorschlag.kartonage && `Kartonage: ${vorschlag.kartonage.name}`,
-                                // Der Warenwert ist ein Betrag — Werker sehen nur, DASS versichert wird.
-                                vorschlag.insuredValue &&
-                                  (siehtKosten
-                                    ? `Versicherung ${money(vorschlag.insuredValue)} (${vorschlag.insuranceRegel})`
-                                    : `Versicherung (${vorschlag.insuranceRegel})`),
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </div>
-                          )}
-                        </ActionForm>
-                      )}
-                    </td>
-                  </tr>
+                    <VersandbereitZeileZellen
+                      key={r.picking_id}
+                      r={r}
+                      eintrag={eintrag}
+                      // Ohne Regel die Rückfallebene — mit der Filterleiste nach
+                      // derselben Länderformel wie das Label.
+                      produktVorschlag={eintrag ? eintrag.methode : (r.vorschlag?.product ?? productForCountry(r.ship_country_code))}
+                      marke={marken.get(r.picking_id)}
+                      partnerId={partnerJeLieferung.get(r.picking_id)}
+                      configured={configured}
+                      ausbuchbar={gelabeltIds.has(r.picking_id)}
+                      siehtKosten={siehtKosten}
+                    />
                   )
                 })}
               </tbody>
@@ -917,4 +838,55 @@ export default async function VersandPage({
       </Card>
     </>
   )
+}
+
+/**
+ * Filterleiste „Versandbereit" (Entscheidungslog 2026-12-06): alle geladenen
+ * Lieferungen anreichern, Adresse lesen, im Speicher filtern und sortieren.
+ * Gerendert werden höchstens {@link ANZEIGE_GRENZE}; `geladen.zeilen` sind
+ * genau die angezeigten (Massendruck und Packzettel nehmen diese).
+ */
+async function filterleisteLaden(params: Record<string, string | string[] | undefined>) {
+  const alle = await versandbereitGeladen()
+  const eintraege = await versandbereitEintraege(alle.zeilen)
+  const gelesen = leseAdresse(VERSANDBEREIT, params)
+  let zustand = gelesen.zustand
+  const ignoriert = [...gelesen.ignoriert]
+
+  // Produktbaum: Artikel der geladenen Lieferungen und alles Gewählte.
+  const gewaehlt = zustand.filter.produkt?.typ === 'produkt' ? zustand.filter.produkt : null
+  const inLieferungen = new Set(eintraege.flatMap((e) => e.positionen.map((p) => p.variante)))
+  const artikelDa = [...new Set(eintraege.flatMap((e) => e.positionen.map((p) => p.artikel)))]
+  const baum = await produktBaum(
+    [...new Set([...artikelDa, ...(gewaehlt?.artikel ?? [])])],
+    gewaehlt?.varianten ?? [],
+    inLieferungen,
+  )
+  // Unbekannte Artikel/Varianten in der Adresse: sichtbar ignorieren, nie 500.
+  if (gewaehlt) {
+    const artikelIds = new Set(baum.map((a) => a.id))
+    const variantenIds = new Set(baum.flatMap((a) => a.varianten.map((v) => v.id)))
+    const artikel = gewaehlt.artikel.filter((a) => artikelIds.has(a))
+    const varianten = gewaehlt.varianten.filter((v) => variantenIds.has(v))
+    const fehlen = gewaehlt.artikel.length - artikel.length + gewaehlt.varianten.length - varianten.length
+    if (fehlen > 0) {
+      ignoriert.push(`Filter Produkt: ${fehlen === 1 ? 'ein unbekannter Artikel' : `${fehlen} unbekannte Artikel`} ignoriert.`)
+      zustand = mitFilter(zustand, 'produkt', { ...gewaehlt, artikel, varianten })
+    }
+  }
+
+  const treffer = sortiere(VERSANDBEREIT, filtere(VERSANDBEREIT, eintraege, zustand), zustand)
+  const angezeigt = treffer.slice(0, ANZEIGE_GRENZE)
+  const fremde = fremdeAus(schemaVon(VERSANDBEREIT), params)
+  return {
+    zustand,
+    ignoriert,
+    eintraege,
+    treffer: treffer.length,
+    angezeigt,
+    baum,
+    fremde,
+    abfrage: schreibeAdresse(schemaVon(VERSANDBEREIT), zustand),
+    geladen: { zeilen: angezeigt.map((e) => e.zeile), gesamt: alle.gesamt, gekappt: alle.gekappt } satisfies VersandbereitListe,
+  }
 }

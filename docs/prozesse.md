@@ -288,6 +288,12 @@ start → ereignis „Bestellung eingegangen" (shop:bestellung_eingegangen, conf
   Aktion verarbeitet nur diese und prüft jede neu; Abweichungen werden
   übersprungen und genannt. Das Filter-Schema bleibt als Rückfall
   (Expand-Contract, [module/versand.md](module/versand.md)).
+- **Filterleiste** (2026-12-06): die Karte „Versandbereit" ist die erste
+  Liste mit dem gemeinsamen Baustein ([module/filterleiste.md](module/filterleiste.md)).
+  Lesend — sie filtert nur die Anzeige; der Zustand steht in der Adresse.
+  Einziger Schreibweg ist der Umschalter `einstellungen.filterleiste_setzen`
+  (prozessfrei, Torwächter, Admin; Standard aus). Massendruck und
+  Packzettel bekommen weiter die angezeigten IDs.
 - **Versand in der Registry** (`versand.*`): label_erstellen (im Prozess),
   massendruck/label_stornieren/tracking_aktualisieren/retourenlabel als
   prozessfreie Werkzeuge; versand/actions.ts sind Dreizeiler um
