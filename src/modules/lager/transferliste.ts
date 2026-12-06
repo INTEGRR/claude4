@@ -23,6 +23,8 @@ export interface TransferZeile {
   origin_label: string | null
   scheduled_date: string
   lines: number
+  /** Offene Lieferung zu einem im Shop angehaltenen Auftrag: Grund/Notiz — null, wenn frei. */
+  halt: string | null
   gesamt: number
 }
 
@@ -37,6 +39,13 @@ export async function lagerTransfers(
     select count(*) over ()::int as gesamt, p.id, p.number, ot.kind, ot.name as type_name, p.state,
            part.name as partner, p.partner_id, p.origin_model, p.origin_id, p.origin_label,
            p.scheduled_date,
+           -- Im Shop angehalten (0134, Entscheidungslog 2026-12-06): offene Lieferung zu angehaltenem,
+           -- nicht storniertem Auftrag — Grund und Notiz für die rote Marke.
+           (select coalesce(nullif(concat_ws(': ', hso.shopify_halt_grund, hso.shopify_halt_notiz), ''), 'ohne Angabe')
+              from sales_orders hso
+             where p.origin_model = 'sales_order' and hso.id = p.origin_id
+               and hso.shopify_halt and hso.state <> 'cancel'
+               and ot.kind = 'delivery' and p.state not in ('done', 'cancel')) as halt,
            (select count(*) from stock_moves m where m.picking_id = p.id)::int as lines
     from ${LAGER_TRANSFERS.von(t)}
     where ${bedingungen(t, LAGER_TRANSFERS, zustand, { kontext })}

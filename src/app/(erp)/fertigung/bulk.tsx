@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { bulkEtiketten, bulkStart, bulkZettel } from './actions'
 import { isActionError } from '@/modules/shared/action'
-import { Badge, Ueberfaellig } from '@/components/ui'
+import { Badge, HaltMarke, Ueberfaellig } from '@/components/ui'
 import { date, qty } from '@/modules/shared/format'
 
 /**
@@ -36,6 +36,9 @@ export interface BulkZeile {
   /** Im Shop angehalten (2026-11-29): Grund und Notiz — null, wenn frei. Angehaltenes wird weder gedruckt noch gestartet. */
   halt?: string | null
 }
+
+/** Grund des Halts, solange der Fertigungsauftrag offen ist — sonst null (keine Marke). */
+const haltVon = (r: BulkZeile) => (r.halt && r.state !== 'done' && r.state !== 'cancel' ? r.halt : null)
 
 type Stufe = 'auswahl' | 'gedruckt' | 'startet'
 
@@ -285,14 +288,15 @@ export function FertigungBulk({ rows, siehtProdukte = true, schluessel, koepfe }
               <td>
                 {siehtProdukte ? <Link href={`/produkte/${r.template_id}`}>{r.product}</Link> : r.product}
                 {r.auflage && <> <span className="badge info">{r.auflage}</span></>}
-                {r.halt && r.state !== 'done' && r.state !== 'cancel' && (
-                  <> <span className="badge danger" title={`In Shopify angehalten: ${r.halt}`}>angehalten · {r.halt}</span></>
-                )}
               </td>
               <td className="num mono">
                 {qty(r.qty_produced)} / {qty(r.qty_to_produce)}
               </td>
-              <td><Badge state={r.state} kind="mo" href={`/fertigung/${r.id}`} /></td>
+              <td>
+                {/* Im Shop angehalten (Entscheidungslog 2026-12-06): rote Marke bei der Statusmarke, die dann neutral wird. */}
+                <Badge state={r.state} kind="mo" href={`/fertigung/${r.id}`} neutral={!!haltVon(r)} />
+                <HaltMarke grund={haltVon(r)} />
+              </td>
               <td>
                 {r.state === 'done' || r.state === 'cancel' ? (
                   <span className="muted small">—</span>

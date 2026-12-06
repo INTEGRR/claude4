@@ -25,6 +25,8 @@ export interface VerkaufZeile {
   lieferungen: number
   lieferungen_offen: number
   lieferung_id: string | null
+  /** Im Shop angehalten (nicht storniert): Grund/Notiz — null, wenn frei. */
+  halt: string | null
   gesamt: number
 }
 
@@ -43,7 +45,10 @@ export async function verkaufAuftraege(
              where mo.sales_order_id = so.id and mo.state not in ('done','cancel'))::int as open_mos,
            coalesce(lf.anzahl, 0) as lieferungen,
            coalesce(lf.offen, 0) as lieferungen_offen,
-           lf.ziel as lieferung_id
+           lf.ziel as lieferung_id,
+           -- Im Shop angehalten (0134, Entscheidungslog 2026-12-06): Grund und Notiz für die rote Marke.
+           case when so.shopify_halt and so.state <> 'cancel'
+                then coalesce(nullif(concat_ws(': ', so.shopify_halt_grund, so.shopify_halt_notiz), ''), 'ohne Angabe') end as halt
     from ${def.von(t)}
     left join lateral (
       select count(*)::int as anzahl,

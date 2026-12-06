@@ -2,7 +2,7 @@ import { requireArea } from '@/modules/auth'
 import { canAccess } from '@/modules/auth/permissions'
 import Link from 'next/link'
 import { sql } from '@/db/client'
-import { Badge, Card, Empty, PageHeader, TableWrap, Ueberfaellig } from '@/components/ui'
+import { Badge, Card, Empty, HaltMarke, PageHeader, TableWrap, Ueberfaellig } from '@/components/ui'
 import { date } from '@/modules/shared/format'
 import { UUID, herkunftHref } from './herkunft'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
@@ -68,11 +68,19 @@ export default async function LagerPage({
       origin_label: string | null
       scheduled_date: string
       lines: number
+      halt: string | null
     }[]
   >`
     select count(*) over () as gesamt, p.id, p.number, ot.kind, ot.name as type_name, p.state,
            part.name as partner, p.partner_id, p.origin_model, p.origin_id, p.origin_label,
            p.scheduled_date,
+           -- Im Shop angehalten (0134, Entscheidungslog 2026-12-06): offene Lieferung zu angehaltenem,
+           -- nicht storniertem Auftrag — Grund und Notiz für die rote Marke.
+           (select coalesce(nullif(concat_ws(': ', hso.shopify_halt_grund, hso.shopify_halt_notiz), ''), 'ohne Angabe')
+              from sales_orders hso
+             where p.origin_model = 'sales_order' and hso.id = p.origin_id
+               and hso.shopify_halt and hso.state <> 'cancel'
+               and ot.kind = 'delivery' and p.state not in ('done', 'cancel')) as halt,
            (select count(*) from stock_moves m where m.picking_id = p.id)::int as lines
     from stock_pickings p
     join operation_types ot on ot.id = p.operation_type_id
@@ -204,7 +212,11 @@ export default async function LagerPage({
                         )}
                       </td>
                       <td className="num">{r.lines}</td>
-                      <td><Badge state={r.state} kind="picking" href={`/lager/${r.id}`} /></td>
+                      <td>
+                        {/* Im Shop angehalten (Entscheidungslog 2026-12-06): rote Marke, Statusmarke neutral. */}
+                        <Badge state={r.state} kind="picking" href={`/lager/${r.id}`} neutral={!!r.halt} />
+                        <HaltMarke grund={r.halt} />
+                      </td>
                       <td className="nowrap mono small">
                         {date(r.scheduled_date)}{' '}
                         <Ueberfaellig termin={r.scheduled_date} erledigt={r.state === 'done' || r.state === 'cancel'} />
@@ -330,7 +342,11 @@ async function TransfersMitLeiste({
                           {r.origin_label && quelle ? <Link href={quelle}>{r.origin_label}</Link> : (r.origin_label ?? '—')}
                         </td>
                         <td className="num">{r.lines}</td>
-                        <td><Badge state={r.state} kind="picking" href={`/lager/${r.id}`} /></td>
+                        <td>
+                          {/* Im Shop angehalten (Entscheidungslog 2026-12-06): rote Marke, Statusmarke neutral. */}
+                          <Badge state={r.state} kind="picking" href={`/lager/${r.id}`} neutral={!!r.halt} />
+                          <HaltMarke grund={r.halt} />
+                        </td>
                         <td className="nowrap mono small">
                           {date(r.scheduled_date)}{' '}
                           <Ueberfaellig termin={r.scheduled_date} erledigt={r.state === 'done' || r.state === 'cancel'} />

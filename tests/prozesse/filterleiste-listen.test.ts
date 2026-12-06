@@ -11,6 +11,7 @@
 import './spur.ts'
 import test, { after, before, describe } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import type postgres from 'postgres'
 import { type Harness, harnessEnde, harnessStart } from './harness.ts'
 import { aktionAusfuehrenGeprueft } from '../../src/modules/prozesse/torwaechter.ts'
@@ -354,6 +355,72 @@ describe('Transfers', () => {
     assert.equal(z.gesamt, (await h.sql`select 1 from stock_pickings`).length)
     const offen = await sqlZaehlung(LAGER_TRANSFERS, OHNE_FILTER, {})
     assert.equal(offen.gesamt, (await h.sql`select 1 from stock_pickings where state not in ('done', 'cancel')`).length, 'Grundmenge nur offene')
+  })
+})
+
+/**
+ * Marke „angehalten · Grund" (Entscheidungslog 2026-12-06): beide Listenpfade
+ * je Seite liefern den Shop-Halt — die neue Abfrage über das Modul, die alte
+ * über den Ausdruck, der wörtlich aus der Seite gelesen und hier ausgeführt
+ * wird (so kann der alte Pfad nicht still auseinanderlaufen).
+ */
+describe('Halt-Marke in Verkauf und Transfers (alt und neu)', () => {
+  const seite = (pfad: string) => readFileSync(new URL(`../../src/app/(erp)/${pfad}`, import.meta.url), 'utf8')
+
+  test('Daten: drei Aufträge im Shop angehalten (einer storniert), einer frei', async () => {
+    await h.sql`update sales_orders set shopify_halt = true, shopify_halt_grund = 'Sonstiges', shopify_halt_notiz = 'Kabel beilegen' where id = ${v.soEinzel}`
+    await h.sql`update sales_orders set shopify_halt = true, shopify_halt_grund = null, shopify_halt_notiz = null where id = ${v.soBlau}`
+    await h.sql`update sales_orders set shopify_halt = true, shopify_halt_grund = 'Adresse falsch' where id = ${v.so3}`
+    await h.sql`update sales_orders set shopify_halt = true, shopify_halt_grund = 'Storniert' where id = ${v.soLeer}`
+  })
+
+  test('/verkauf: Halt am Auftrag, nicht am stornierten — neue und alte Abfrage gleich', async () => {
+    const { verkaufAuftraege } = await import('../../src/modules/verkauf/auftragsliste.ts')
+    const erwartet: Record<string, string | null> = {
+      [v.soEinzel]: 'Sonstiges: Kabel beilegen',
+      [v.soBlau]: 'ohne Angabe',
+      [v.so3]: 'Adresse falsch',
+      [v.soLeer]: null,
+      [v.soMix]: null,
+    }
+    const neu = new Map((await verkaufAuftraege(h.sql, OHNE_FILTER, { limit: 1000, offset: 0 })).map((r) => [r.id, r.halt]))
+    const ausdruck = seite('verkauf/page.tsx').match(/case when so\.shopify_halt[\s\S]*?end as halt/)?.[0]
+    assert.ok(ausdruck, 'alter Pfad von /verkauf liest den Halt')
+    const alt = new Map(
+      (await h.sql.unsafe<{ id: string; halt: string | null }[]>(`select so.id, ${ausdruck} from sales_orders so`)).map((r) => [r.id, r.halt]),
+    )
+    for (const [id, halt] of Object.entries(erwartet)) {
+      assert.equal(neu.get(id), halt, `neu ${id}`)
+      assert.equal(alt.get(id), halt, `alt ${id}`)
+    }
+  })
+
+  test('/lager: Halt nur an offenen Lieferungen — neue und alte Abfrage gleich', async () => {
+    const { lagerTransfers } = await import('../../src/modules/lager/transferliste.ts')
+    const erwartet: Record<string, string | null> = {
+      [v.l1]: 'Sonstiges: Kabel beilegen',
+      [v.l2]: 'ohne Angabe',
+      [v.l3]: null, // Lieferung storniert, Auftrag angehalten
+      [v.l4]: null, // Wareneingang
+      [v.l5]: null, // interner Transfer
+    }
+    const neu = new Map(
+      (await lagerTransfers(h.sql, OHNE_FILTER, { limit: 1000, offset: 0 }, { umschalter: { offen: '0' } })).map((r) => [r.id, r.halt]),
+    )
+    const ausdruck = seite('lager/page.tsx').match(/\(select coalesce\(nullif\(concat_ws\(': ', hso\.[\s\S]*?\) as halt/)?.[0]
+    assert.ok(ausdruck, 'alter Pfad von /lager liest den Halt')
+    const alt = new Map(
+      (
+        await h.sql.unsafe<{ id: string; halt: string | null }[]>(
+          `select p.id, ${ausdruck} from stock_pickings p join operation_types ot on ot.id = p.operation_type_id`,
+        )
+      ).map((r) => [r.id, r.halt]),
+    )
+    for (const [id, halt] of Object.entries(erwartet)) {
+      assert.equal(neu.get(id), halt, `neu ${id}`)
+      assert.equal(alt.get(id), halt, `alt ${id}`)
+    }
+    await h.sql`update sales_orders set shopify_halt = false where shopify_halt`
   })
 })
 

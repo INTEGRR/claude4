@@ -187,6 +187,13 @@ auf `ON_HOLD` steht — auch ein Teil-Halt sperrt die ganze Lieferung.
   „Versandbereit", im Massendruck und in den Zählern. Versand zeigt sie in
   der Karte **„In Shopify angehalten"** mit Grund, Notiz und Beginn.
 - Packtisch und Label verweigern mit Grund und Notiz.
+- **Sichtbar in den Listen** (seit 2026-12-06): `/verkauf` (Auftrag nicht
+  storniert), `/lager` (offene Lieferungen) und `/fertigung` (offene
+  Fertigungsaufträge) tragen in der Statusspalte die rote Marke
+  „angehalten · Grund" (`HaltMarke`, Tooltip mit Grund und Notiz); die
+  Statusmarke derselben Zeile ist dann neutral statt grün — der Text bleibt
+  der Belegstatus. Gilt im alten Listenpfad und mit Filterleiste, am Handy
+  in der Karte. `/kommissionieren` braucht sie nicht: angehaltene fehlen dort.
 - Letzte Sicherung in der Datenbank: ein Trigger an `stock_pickings` lässt
   das Ausbuchen der Lieferung auf keinem Weg zu.
 - Die Reservierung läuft weiter — die Ware bleibt der Bestellung
@@ -201,8 +208,8 @@ auf `ON_HOLD` steht — auch ein Teil-Halt sperrt die ganze Lieferung.
     nennt Halt, Grund und Notiz.
   - „Fertigung starten" verweigert; „Produktion starten (Auswahl)",
     „Etiketten drucken" und „Zettel drucken" lassen Angehaltenes aus und
-    sagen es. In der Auftragsliste trägt die Zeile „angehalten · Grund" und
-    ist nicht wählbar; der Fertigungsauftrag zeigt den Halt rot.
+    sagen es. In der Auftragsliste ist die Zeile nicht wählbar; der
+    Fertigungsauftrag zeigt den Halt rot.
   - Die Montage-Übersicht zählt Angehaltenes nicht mit und nennt die
     Stückzahl daneben („+ 3 angehalten im Shop").
   - Regel und Texte: `fertigung/bestellaenderung.ts` (`fertigungHalt`).

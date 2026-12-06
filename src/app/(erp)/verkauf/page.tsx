@@ -2,7 +2,7 @@ import { requireArea } from '@/modules/auth'
 import { canAccess } from '@/modules/auth/permissions'
 import Link from 'next/link'
 import { sql } from '@/db/client'
-import { Badge, Card, Empty, PageHeader, TableWrap } from '@/components/ui'
+import { Badge, Card, Empty, HaltMarke, PageHeader, TableWrap } from '@/components/ui'
 import { date, money } from '@/modules/shared/format'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { GroesseBehalten, Seiten } from '@/components/seiten'
@@ -32,6 +32,7 @@ interface Row {
   lieferungen: number
   lieferungen_offen: number
   lieferung_id: string | null
+  halt: string | null
 }
 
 /**
@@ -70,7 +71,10 @@ export default async function VerkaufPage({
              where mo.sales_order_id = so.id and mo.state not in ('done','cancel'))::int as open_mos,
            coalesce(lf.anzahl, 0) as lieferungen,
            coalesce(lf.offen, 0) as lieferungen_offen,
-           lf.ziel as lieferung_id
+           lf.ziel as lieferung_id,
+           -- Im Shop angehalten (0134, Entscheidungslog 2026-12-06): Grund und Notiz für die rote Marke.
+           case when so.shopify_halt and so.state <> 'cancel'
+                then coalesce(nullif(concat_ws(': ', so.shopify_halt_grund, so.shopify_halt_notiz), ''), 'ohne Angabe') end as halt
     from sales_orders so
     join partners p on p.id = so.partner_id
     -- Warenausgänge des Auftrags (Index origin_model/origin_id): Anzahl,
@@ -183,7 +187,11 @@ export default async function VerkaufPage({
                     </td>
                     <td><Link href={`/kontakte/${r.partner_id}`}>{r.partner_name}</Link></td>
                     <td className="mono nowrap">{date(r.order_date)}</td>
-                    <td><Badge state={r.state} kind="sale" href={`/verkauf/${r.id}`} /></td>
+                    <td>
+                      {/* Im Shop angehalten (Entscheidungslog 2026-12-06): rote Marke, Statusmarke neutral. */}
+                      <Badge state={r.state} kind="sale" href={`/verkauf/${r.id}`} neutral={!!r.halt} />
+                      <HaltMarke grund={r.halt} />
+                    </td>
                     <td>
                       <Badge
                         state={r.delivery_status}
@@ -311,7 +319,11 @@ async function VerkaufMitLeiste({
                       </td>
                       <td><Link href={`/kontakte/${r.partner_id}`}>{r.partner_name}</Link></td>
                       <td className="mono nowrap">{date(r.order_date)}</td>
-                      <td><Badge state={r.state} kind="sale" href={`/verkauf/${r.id}`} /></td>
+                      <td>
+                        {/* Im Shop angehalten (Entscheidungslog 2026-12-06): rote Marke, Statusmarke neutral. */}
+                        <Badge state={r.state} kind="sale" href={`/verkauf/${r.id}`} neutral={!!r.halt} />
+                        <HaltMarke grund={r.halt} />
+                      </td>
                       <td>
                         <Badge
                           state={r.delivery_status}

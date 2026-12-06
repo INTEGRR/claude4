@@ -31,15 +31,22 @@ export function Badge({
   led,
   href,
   title,
+  neutral,
 }: {
   state: string
   kind: keyof typeof LABELS
   led?: boolean
   href?: string
   title?: string
+  /**
+   * Ton neutral statt der Farbe aus der Zustandstabelle — z. B. wenn die
+   * Zeile im Shop angehalten ist (Entscheidungslog 2026-12-06): dann soll
+   * nichts „grün" aussehen. Der Text bleibt der Belegstatus.
+   */
+  neutral?: boolean
 }) {
   const labels = LABELS[kind] as Record<string, string>
-  const t = tone(state, kind)
+  const t = neutral ? 'neutral' : tone(state, kind)
   const text = labels[state] ?? state
   const badge = href ? (
     <Link className={`badge badge-link ${t}`} href={href} title={title}>
@@ -55,6 +62,23 @@ export function Badge({
       <span className={lamp.cls} style={lamp.color ? { background: lamp.color } : undefined} />
       {badge}
     </span>
+  )
+}
+
+/**
+ * Rote Marke „angehalten · Grund" für Listenzeilen, deren Bestellung in
+ * Shopify angehalten ist (0134, Entscheidungslog 2026-12-06) — EINE Quelle
+ * für Verkauf, Transfers und Fertigung. Steht bei der Statusmarke; die
+ * Statusmarke derselben Zeile wird dann neutral (`<Badge neutral>`).
+ * `grund` = Grund/Notiz aus der Abfrage (null = nicht angehalten → nichts).
+ */
+export function HaltMarke({ grund }: { grund: string | null | undefined }) {
+  if (!grund) return null
+  return (
+    <>
+      {' '}
+      <span className="badge danger" title={`In Shopify angehalten: ${grund}`}>angehalten · {grund}</span>
+    </>
   )
 }
 

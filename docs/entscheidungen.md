@@ -9,6 +9,35 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Marke „angehalten" in den Listen, Statusmarke dann neutral
+
+Betreiber: in den Listen muss man sofort sehen, dass ein Element in Shopify
+angehalten ist (0134) — und es darf dabei nicht „grün" aussehen (z. B. ein
+grünes „Verkaufsauftrag" bei angehaltener Bestellung).
+
+- **Eine Marke für alle Listen**: `HaltMarke` in `src/components/ui.tsx`
+  (rot, „angehalten · Grund", Tooltip „In Shopify angehalten: …") — vorher
+  nur in der Fertigung von Hand gebaut, jetzt von dort mitgenutzt.
+- **Bei der Statusmarke**: Ist die Zeile angehalten, steht die Marke in der
+  Statusspalte und die Statusmarke wird neutral (`<Badge neutral>`). Der
+  Text bleibt der Belegstatus aus `LABELS` — kein neuer Status, keine
+  eigene Beschriftung, die Zustandstabelle bleibt unverändert; nur der Ton
+  wird für diese Zeile überschrieben.
+- **Wo**: `/verkauf` (Auftrag angehalten, nicht storniert), `/lager`
+  (offene Lieferung — nicht erledigt/storniert — zu angehaltenem,
+  nicht storniertem Auftrag), `/fertigung` (offener Fertigungsauftrag; die
+  Marke wandert aus der Produktspalte zur Statusmarke) — jeweils im alten
+  Listenpfad und mit Filterleiste; am Handy steht sie in der Karte bei
+  „Status".
+- **Nicht in `/kommissionieren`**: der Vorrat kommt aus `shipping_ready`,
+  das angehaltene Bestellungen ausschließt (0134) — dort kann keine stehen.
+  Die Karte „Sendungen" bleibt unverändert.
+- Filter, Zähler und die Logik des Halts bleiben wie sie sind.
+- Tests: `tests/halt-marke.test.ts` (Wächter: beide Pfade je Seite, eine
+  Quelle der Marke), `tests/prozesse/filterleiste-listen.test.ts` (alte und
+  neue Abfrage liefern denselben Halt). Doku:
+  [module/integrationen.md](module/integrationen.md).
+
 ## 2026-12-06 — Einheitliche Schnellsuche für die übrigen Listen
 
 Schritt 5 des Plans: vierzehn Listen ohne Filterleiste suchen mit EINER
