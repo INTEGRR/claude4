@@ -205,10 +205,10 @@ export async function kommissionierenSetzen(
 
 /** Filterleiste (Entscheidungslog 2026-12-06): je Liste bewusst vom Betreiber eingeschaltet, Standard aus. */
 export async function filterleisteSetzen(
-  p: { versand?: boolean; fertigung?: boolean },
+  p: { versand?: boolean; kommissionieren?: boolean; fertigung?: boolean },
   _ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
-  const namen = { versand: '/versand', fertigung: '/fertigung' } as const
+  const namen = { versand: '/versand', kommissionieren: '/kommissionieren', fertigung: '/fertigung' } as const
   const neu: Record<string, boolean> = {}
   for (const k of Object.keys(namen) as (keyof typeof namen)[]) if (typeof p[k] === 'boolean') neu[k] = p[k] as boolean
   await einstellungMergen('filterleiste', neu)

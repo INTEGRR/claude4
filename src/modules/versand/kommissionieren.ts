@@ -1,5 +1,9 @@
 import { sql } from '@/db/client'
+import { bedingungen, ordnung, type SqlKontext } from '@/modules/listen/sql'
+import { sqlTag } from '@/modules/listen/sql-laden'
+import type { FilterZustand } from '@/modules/listen/zustand'
 import { SPERRE_MINUTEN, type SammelPosition, sammelReihenfolge } from './kommissionier-logik.ts'
+import { KOMMISSIONIEREN } from './kommissionieren-definition'
 
 /**
  * Lesende Seite des Kommissionierens (0091): Arbeitsvorrat, Sammelbeleg
@@ -59,6 +63,70 @@ export async function sammelVorrat(): Promise<VorratZeile[]> {
     order by (p.kommissioniert_am is not null), p.priority desc,
              r.scheduled_date nulls last, r.picking_number
     limit 200`
+}
+
+/** Spalten einer Vorratszeile — dieselben für sammelVorrat und die Filterleiste. */
+const vorratSpalten = (sammlerMinuten: number) => sql`
+  r.picking_id as "pickingId", r.picking_number as number,
+  r.sales_order_number as auftrag, r.shopify_order_name as shopify,
+  r.customer_name as kunde,
+  (select count(distinct m.variant_id)::int from stock_moves m
+    where m.picking_id = p.id and m.state <> 'cancel') as positionen,
+  (select coalesce(sum(m.qty), 0)::float from stock_moves m
+    where m.picking_id = p.id and m.state <> 'cancel') as stueck,
+  (select coalesce(sum(m.qty_kommissioniert), 0)::float from stock_moves m
+    where m.picking_id = p.id and m.state <> 'cancel') as "gesammeltStueck",
+  (p.priority = '1') as priority, r.scheduled_date::text as geplant,
+  case when p.kommissionierung_seit > now() - make_interval(mins => ${sammlerMinuten})
+       then p.kommissionierung_von end as sammler,
+  p.kommissioniert_am::text as "kommissioniertAm",
+  p.kommissioniert_von as "kommissioniertVon",
+  p.packzettel_gedruckt_am::text as "packzettelGedrucktAm"`
+
+/** So viele Zeilen zeigt der Vorrat — mit der Filterleiste nach dem Filter, nicht davor. */
+export const VORRAT_GRENZE = 200
+
+/**
+ * Sammelvorrat mit der Filterleiste (Entscheidungslog 2026-12-06): dieselbe
+ * Grundmenge und Standardreihenfolge wie {@link sammelVorrat}, gefiltert und
+ * sortiert in der Datenbank VOR der Grenze; `treffer` zählt alle Treffer.
+ */
+export async function sammelVorratGefiltert(
+  zustand: FilterZustand,
+  kontext: SqlKontext,
+): Promise<{ zeilen: VorratZeile[]; treffer: number }> {
+  const t = sqlTag
+  const rows = await sql<(VorratZeile & { treffer: number })[]>`
+    select count(*) over ()::int as treffer, ${vorratSpalten(SPERRE_MINUTEN)}
+    from ${KOMMISSIONIEREN.von(t)}
+    where ${bedingungen(t, KOMMISSIONIEREN, zustand, { kontext })}
+    order by ${ordnung(t, KOMMISSIONIEREN, zustand)}
+    limit ${VORRAT_GRENZE}`
+  return { zeilen: rows.map(({ treffer: _t, ...z }) => z), treffer: Number(rows[0]?.treffer ?? 0) }
+}
+
+/**
+ * „Nächste Bestellung" aus der gefilterten Menge — wie {@link naechsteFuer}:
+ * die eigene offene zuerst, sonst die erste freie, in der Standardreihenfolge
+ * (eine gewählte Sortierung ändert nur die Anzeige). Sperre und Reservierung
+ * bleiben bei lager.kommissionierung_starten.
+ */
+export async function naechsteImFilter(zustand: FilterZustand, wer: string): Promise<VorratZeile | null> {
+  const t = sqlTag
+  const [z] = await sql<(VorratZeile & { rang: string })[]>`
+    select * from (
+      select ${vorratSpalten(SPERRE_MINUTEN)},
+             row_number() over (order by ${KOMMISSIONIEREN.standardOrdnung(t)}, ${KOMMISSIONIEREN.idSpalte(t)}) as rang
+      from ${KOMMISSIONIEREN.von(t)}
+      where ${bedingungen(t, KOMMISSIONIEREN, zustand, { kontext: { benutzer: wer } })}
+        and p.kommissioniert_am is null
+    ) v
+    where v.sammler is null or v.sammler = ${wer}
+    order by (v.sammler is not distinct from ${wer}) desc, v.rang
+    limit 1`
+  if (!z) return null
+  const { rang: _rang, ...zeile } = z
+  return zeile
 }
 
 /** Die nächste Bestellung für diesen Sammler: seine eigene offene, sonst die erste freie. */

@@ -1,11 +1,13 @@
 /**
  * Filterleiste, SQL-Baustein gegen eine echte Datenbank (Schritt 3,
  * Entscheidungslog 2026-12-06):
- * - jede Feld×Bedienung-Kombination läuft fehlerfrei
+ * - jede Feld×Bedienung-Kombination beider SQL-Listen läuft fehlerfrei
  *   (Bedingung, Zähler je Haken, Produktzähler, jede Sortierung);
  * - /fertigung: die heutigen Parameter (status, produkt, material, auftrag,
  *   seite/pro) liefern dieselben Aufträge in derselben Reihenfolge wie die
  *   alte Abfrage (alt gegen neu);
+ * - /kommissionieren: ohne Filter derselbe Vorrat und dieselbe „Nächste
+ *   Bestellung" wie bisher, mit Filter zieht „Nächste" aus der Menge;
  * - Datum mit deutschen Tagesgrenzen; Umschalter je Liste.
  */
 import './spur.ts'
@@ -25,6 +27,7 @@ import {
 } from '../../src/modules/listen/sql.ts'
 import { DATUM_SCHNELL, type FeldFilter, type FilterZustand, OHNE_FILTER, TEXT_OPS } from '../../src/modules/listen/zustand.ts'
 import { FERTIGUNG_AUFTRAEGE } from '../../src/modules/fertigung/auftraege-definition.ts'
+import { KOMMISSIONIEREN } from '../../src/modules/versand/kommissionieren-definition.ts'
 
 const DATENBANK = 'erp_filterleiste_sql_check'
 const ADMIN = { name: 'filter-sql', role: 'admin' as const }
@@ -282,6 +285,63 @@ describe('Fertigungsaufträge', () => {
   })
 })
 
+describe('Kommissionieren', () => {
+  test('Daten: versandbereite Lieferungen DE/CH, Einzel und mehrere Positionen, dringend', async () => {
+    const a = await ware('SQLK-ROT')
+    const b = await ware('SQLK-BLAU')
+    v.kArtikelA = a.artikel
+    v.kVarianteB = b.variante
+    v.l1 = await lieferungZu(await verkauf([{ variante: a.variante, qty: 1 }], { land: 'DE', kunde: 'Erika Muster', bestaetigen: true }))
+    v.l2 = await lieferungZu(await verkauf([{ variante: a.variante, qty: 2 }, { variante: b.variante, qty: 1 }], { land: 'CHE', bestaetigen: true }))
+    v.l3 = await lieferungZu(await verkauf([{ variante: b.variante, qty: 3 }], { land: null, kundenLand: 'CH', shop: '#900', bestaetigen: true }))
+    await h.sql`update stock_pickings set priority = '1' where id = ${v.l3}`
+    const [{ n }] = await h.sql<{ n: number }[]>`select count(*)::int as n from shipping_ready where picking_id = any(${[v.l1, v.l2, v.l3]}::uuid[])`
+    assert.equal(n, 3, 'alle drei versandbereit')
+  })
+
+  test('jedes Feld × jede Bedienung läuft fehlerfrei (Bedingung, Zähler, Sortierung)', async () => {
+    const save = { artikelA: v.artikelA, varianteB: v.varianteB }
+    v.artikelA = v.kArtikelA
+    v.varianteB = v.kVarianteB
+    const n = await alleKombinationen(KOMMISSIONIEREN)
+    Object.assign(v, save)
+    assert.ok(n > 40, `${n} Kombinationen`)
+  })
+
+  test('ohne Filter: derselbe Vorrat und dieselbe „Nächste Bestellung" wie bisher', async () => {
+    const k = await import('../../src/modules/versand/kommissionieren.ts')
+    const alt = await k.sammelVorrat()
+    const neu = await k.sammelVorratGefiltert(OHNE_FILTER, { benutzer: 'anna' })
+    assert.deepEqual(neu.zeilen, [...alt])
+    assert.equal(neu.treffer, alt.length)
+    assert.deepEqual(await k.naechsteImFilter(OHNE_FILTER, 'anna'), k.naechsteFuer(alt, 'anna'))
+  })
+
+  test('mit Filter: Treffer und „Nächste Bestellung" aus der gefilterten Menge', async () => {
+    const k = await import('../../src/modules/versand/kommissionieren.ts')
+    const ids = async (a: string) => (await k.sammelVorratGefiltert(leseAdresse(KOMMISSIONIEREN, a).zustand, { benutzer: 'anna' })).zeilen.map((z) => z.pickingId)
+    assert.deepEqual(await ids('einzel=ja'), [v.l3, v.l1], 'dringend zuerst')
+    assert.deepEqual([...(await ids('land=CH'))].sort(), [v.l2, v.l3].sort(), 'CHE am Auftrag und CH am Kunden')
+    assert.deepEqual(await ids('sku.beginnt=sqlk-b&einzel=nein'), [v.l2])
+    assert.deepEqual(await ids(`produkt.nur=t:${v.kArtikelA}`), [v.l1])
+    assert.deepEqual(await ids(`produkt=t:${v.kArtikelA}`), [v.l1, v.l2])
+    assert.deepEqual(await ids('auftrag=%23900'), [v.l3])
+    assert.deepEqual(await ids('stueck.ab=3'), [v.l3, v.l2], 'dringend zuerst')
+    assert.deepEqual(await ids('kunde=erika'), [v.l1])
+    const naechste = await k.naechsteImFilter(leseAdresse(KOMMISSIONIEREN, 'land=DE').zustand, 'anna')
+    assert.equal(naechste?.pickingId, v.l1, 'nicht die dringende CH-Lieferung')
+    // Sammelt Anna die DE-Lieferung, ist sie für Anna „Weiter sammeln" und unter „Meine".
+    await aktionAusfuehrenGeprueft('lager.kommissionierung_starten', { recordId: v.l1 }, { name: 'anna', role: 'lager' as never })
+    assert.deepEqual(await ids('sammler=ich'), [v.l1])
+    assert.equal((await k.naechsteImFilter(OHNE_FILTER, 'anna'))?.pickingId, v.l1, 'die eigene zuerst')
+    assert.equal((await k.naechsteImFilter(leseAdresse(KOMMISSIONIEREN, 'land=DE').zustand, 'bert')), null, 'gesperrt für andere')
+    const { sqlZaehlung } = await import('../../src/modules/listen/sql-laden.ts')
+    const z = await sqlZaehlung(KOMMISSIONIEREN, OHNE_FILTER, { benutzer: 'anna' })
+    assert.equal(z.optionen.sammler.find((o) => o.wert === 'ich')?.anzahl, 1)
+    assert.equal(z.optionen.kommissionierung.find((o) => o.wert === 'offen')?.anzahl, 3)
+  })
+})
+
 describe('Umschalter je Liste', () => {
   test('Standard aus; nur die genannte Liste ändert sich', async () => {
     const lesen = async () =>
@@ -290,8 +350,8 @@ describe('Umschalter je Liste', () => {
     await aktionAusfuehrenGeprueft('einstellungen.filterleiste_setzen', { parameter: { versand: true } }, ADMIN)
     await aktionAusfuehrenGeprueft('einstellungen.filterleiste_setzen', { parameter: { fertigung: true } }, ADMIN)
     assert.deepEqual(await lesen(), { versand: true, fertigung: true })
-    await aktionAusfuehrenGeprueft('einstellungen.filterleiste_setzen', { parameter: { versand: false } }, ADMIN)
-    assert.deepEqual(await lesen(), { versand: false, fertigung: true })
+    await aktionAusfuehrenGeprueft('einstellungen.filterleiste_setzen', { parameter: { kommissionieren: true, versand: false } }, ADMIN)
+    assert.deepEqual(await lesen(), { versand: false, fertigung: true, kommissionieren: true })
     await assert.rejects(aktionAusfuehrenGeprueft('einstellungen.filterleiste_setzen', { parameter: {} }, ADMIN))
   })
 })

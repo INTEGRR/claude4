@@ -438,6 +438,10 @@ const SCHNAPPSCHUSS: Record<string, string[]> = {
     'kunde', 'lieferung', 'auftrag', 'label', 'kommissionierung', 'kartonage', 'dringend',
   ],
   // Schritt 3 (2026-12-06): Listen mit dem SQL-Baustein.
+  kommissionieren: [
+    'produkt', 'sku', 'einzel', 'dringend', 'sammler', 'positionen', 'stueck', 'kommissionierung',
+    'land', 'kunde', 'lieferung', 'auftrag', 'zettel', 'termin',
+  ],
   'fertigung-auftraege': [
     'produkt', 'status', 'termin', 'material', 'auftrag', 'ueberfaellig', 'startbar', 'kunde', 'land',
     'dringend', 'verantwortlich', 'sku', 'angehalten', 'menge', 'bestelldatum', 'verkauf', 'lieferung',
@@ -447,6 +451,7 @@ const SCHNAPPSCHUSS: Record<string, string[]> = {
 /** Standardfelder je Liste, wie beschlossen. */
 const STANDARD: Record<string, string[]> = {
   'versand-bereit': ['produkt', 'methode', 'gewicht', 'sku', 'land'],
+  kommissionieren: ['produkt', 'sku', 'einzel', 'dringend', 'sammler'],
   'fertigung-auftraege': ['produkt', 'status', 'termin', 'material', 'auftrag'],
 }
 

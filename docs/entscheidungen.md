@@ -9,6 +9,33 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Kommissionieren mit Filterleiste; „Nächste Bestellung" aus der gefilterten Menge
+
+Schritt 3 des Plans, Teil 3: `/kommissionieren` bekommt die Filterleiste,
+eingeschaltet über `settings.filterleiste.kommissionieren` (Standard aus;
+aus = die Seite wie bisher).
+
+- **In der Datenbank vor der Grenze von 200** (SQL-Baustein) — an
+  Release-Tagen fehlten sonst Treffer; darüber ein Hinweis.
+- **Felder**: Produkt (mit „nur Gewähltes"), SKU, Einzelposition,
+  Dringend, Sammler (Standard); Positionen, Stück, Kommissionier-Stand,
+  Lieferland, Kunde/Empfänger, Lieferung, Auftrag, Packzettel gedruckt,
+  Termin. Schlüssel wie bei Versandbereit, wo die Bedeutung gleich ist.
+  Keine Betragsfelder.
+- **„Nächste Bestellung" zieht aus der gefilterten Menge** (Wellen
+  sammeln) — eigene angefangene zuerst, sonst die erste freie in der
+  Standardreihenfolge; eine gewählte Sortierung ändert nur die Anzeige.
+  Die Chips stehen direkt über dem Knopf. Sperre und Reservierung
+  (`lager.kommissionierung_starten`) sind unverändert. Ohne Filter liefert
+  die neue Abfrage denselben Vorrat und dieselbe nächste Bestellung wie
+  bisher (Prozesstest).
+- „Sammler = ich" ersetzt der Baustein durch den Namen des Benutzers (als
+  Parameter); „niemand" = frei.
+- Am Handy Karten wie bisher, Trefferflächen 44 px, Sortieren als Zeile;
+  keine Scanfelder auf dieser Seite, nichts daran geändert.
+- Doku: [module/versand.md](module/versand.md),
+  [module/filterleiste.md](module/filterleiste.md), [prozesse.md](prozesse.md).
+
 ## 2026-12-06 — Fertigungsaufträge mit Filterleiste, per Schalter (Standard aus)
 
 Schritt 3 des Plans, Teil 2: `/fertigung` bekommt die Filterleiste,

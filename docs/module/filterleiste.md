@@ -1,14 +1,15 @@
 # Filterleiste — ein Baustein für Listen
 
 Stand 2026-12-06 (Entscheidungslog „Filterleiste: ein Baustein für alle
-Listen", „… SQL-Baustein und Datumsfeld", „Fertigungsaufträge …").
-Angeschlossene Listen, je per Einstellung
+Listen", „… SQL-Baustein und Datumsfeld", „Fertigungsaufträge …",
+„Kommissionieren …"). Angeschlossene Listen, je per Einstellung
 eingeschaltet (Standard aus, siehe [Umschalter](#umschalter)):
 
 | Liste | Seite | ausgewertet |
 |---|---|---|
 | **Versandbereit** (`versand-bereit`) | `/versand` | im Speicher (der Regelvorschlag entsteht in TypeScript) |
-| **Fertigungsaufträge** (`fertigung-auftraege`) | `/fertigung` | in der Datenbank ([SQL-Baustein](#sql-baustein)), vor `limit/offset` (die Liste blättert) |
+| **Kommissionieren** (`kommissionieren`) | `/kommissionieren` | in der Datenbank ([SQL-Baustein](#sql-baustein)), vor der Grenze von 200 |
+| **Fertigungsaufträge** (`fertigung-auftraege`) | `/fertigung` | in der Datenbank, vor `limit/offset` (die Liste blättert) |
 
 ## Bedienung
 
@@ -16,7 +17,8 @@ Von oben nach unten:
 
 1. **Ansichten** als Schilder — fertige Filter der Liste (Versandbereit:
    Alle, Einzelpositionen, Kleinpaket, Welt (zollpflichtig), Am Packtisch;
-   Fertigung: Alle, Bestätigt, In Bearbeitung, Startbar, Material
+   Kommissionieren: Alle, Meine, Einzelpositionen, Dringend, Papierweg
+   offen; Fertigung: Alle, Bestätigt, In Bearbeitung, Startbar, Material
    fehlt, Überfällig, Erledigt).
    Die aktive ist dunkel gefüllt. Eine Ansicht ersetzt Filter und Suche;
    die Sortierung bleibt. Gespeicherte eigene Ansichten kommen in Phase 2.
@@ -44,7 +46,7 @@ Editor je Feldtyp — überall gleich:
 | Gewicht (`gewicht`) | wie Zahl, Eingabe in g oder kg, deutsches Komma („1,5" kg). In der Adresse immer Gramm. |
 | Datum (`datum`) | Schnellwahl als Knöpfe — heute · gestern · diese Woche (Montag bis Sonntag) · letzte 7 Tage (heute und die sechs davor) · dieser Monat · letzter Monat; wirkt sofort, nochmal klicken hebt auf. Oder „von … bis …" (ein Tag reicht, beide Tage zählen mit), „Übernehmen". Tage immer nach deutscher Zeit (Europe/Berlin). |
 | Text (`text`) | Nur hier eine Bedingung: enthält · beginnt mit · endet mit · ist genau · enthält nicht · ist leer · ist nicht leer. Felder mit mehreren Werten (SKU je Position, Kunde/Empfänger/Firma): positive Bedingungen genügen mit einem Treffer, „enthält nicht" verlangt, dass keiner passt. „ist leer" bei der SKU = mindestens eine Position ohne SKU. |
-| Produkt (`produkt`) | Baum Eltern-Artikel → Varianten. Haken am Artikel = alle Varianten, auch archivierte und künftige (über die Artikel-ID); aufklappen für einzelne Varianten. Sind alle aktiven Varianten einzeln gewählt, wird daraus der Artikel. Zusatzhaken „nur Lieferungen, die ausschließlich Gewähltes enthalten" — nur, wo eine Zeile mehrere Positionen hat (Versandbereit; nicht bei den Fertigungsaufträgen, dort ist es genau ein Erzeugnis je Zeile). Suchfeld über Name, Merkmal und SKU. Merkmal-Filter über alle Artikel: Phase 2. |
+| Produkt (`produkt`) | Baum Eltern-Artikel → Varianten. Haken am Artikel = alle Varianten, auch archivierte und künftige (über die Artikel-ID); aufklappen für einzelne Varianten. Sind alle aktiven Varianten einzeln gewählt, wird daraus der Artikel. Zusatzhaken „nur Lieferungen, die ausschließlich Gewähltes enthalten" — nur, wo eine Zeile mehrere Positionen hat (Versandbereit, Kommissionieren; nicht bei den Fertigungsaufträgen, dort ist es genau ein Erzeugnis je Zeile). Suchfeld über Name, Merkmal und SKU. Merkmal-Filter über alle Artikel: Phase 2. |
 
 Jede Änderung ist eine Navigation auf die neue Adresse — die Zurück-Taste
 nimmt sie zurück, der Link lässt sich teilen. Kein Scan-Sonderverhalten,
@@ -195,8 +197,8 @@ Zustand parametrisierte Fragmente; `sql-laden.ts` führt die Zähler aus.
   SQL-Text steht; der Prozesstest
   `tests/prozesse/filterleiste-sql.test.ts` lässt jede Kombination gegen
   eine echte Datenbank laufen.
-- **Kontext**: Werte wie „ich" ersetzt `imKontext` durch den Namen des
-  Benutzers — als Parameter.
+- **Kontext**: Werte wie „ich" beim Sammler ersetzt `imKontext` durch den
+  Namen des Benutzers — als Parameter.
 - **Lieferland in SQL** (`src/modules/versand/lieferland-sql.ts`):
   dieselbe Formel wie `lieferland()` und das Label (Auftragsland, sonst
   Partnerland, sonst DE; Alpha-3 → Alpha-2 über die eine Ländertabelle
@@ -204,11 +206,18 @@ Zustand parametrisierte Fragmente; `sql-laden.ts` führt die Zähler aus.
 
 ## Umschalter
 
-`settings.filterleiste.versand`, `.fertigung` (je
+`settings.filterleiste.versand`, `.kommissionieren`, `.fertigung` (je
 Standard aus), geschrieben über die Registry-Aktion
 `einstellungen.filterleiste_setzen` (Torwächter, Admin; nur die
 übergebenen Listen ändern sich), bedienbar unter Einstellungen → Versand →
 „Filterleiste (Listen)". Aus verhält sich jede Seite wie vorher.
+
+**Kommissionieren** ein: Leiste über „Nächste Bestellung" (die Chips
+bleiben dort sichtbar), Sortieren als Zeile; gefiltert vor der Grenze von
+200 („200 von N angezeigt — Filter eingrenzen"). „Nächste Bestellung"
+zieht aus der gefilterten Menge (eigene angefangene zuerst, sonst die
+erste freie in der Standardreihenfolge, `naechsteImFilter`); Sperre und
+Reservierung (`lager.kommissionierung_starten`) sind unverändert.
 
 **Fertigung** ein: Leiste statt Status-Schildern, Produkt-Auswahl und
 „nur startbare"; Spaltenköpfe sortieren, Karten am Handy; gefiltert in
@@ -237,5 +246,7 @@ Lieferungen.
   Client-Insel (Chips, Feldwahl, Editoren, Produktbaum).
 - `src/modules/versand/versandbereit-definition.ts`,
   `versandbereit-eintraege.ts` (Zeilen und Produktbaum aus der Datenbank),
-  `dhl-produkte.ts` (die eine DHL-Produktliste), `lieferland-sql.ts`.
+  `dhl-produkte.ts` (die eine DHL-Produktliste),
+  `kommissionieren-definition.ts`, `kommissionieren.ts`
+  (`sammelVorratGefiltert`, `naechsteImFilter`), `lieferland-sql.ts`.
 - `src/modules/fertigung/auftraege-definition.ts`, `auftragsliste.ts`.

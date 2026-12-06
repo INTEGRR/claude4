@@ -269,20 +269,21 @@ export const EINSTELLUNGEN = {
     prozessfrei: true,
     beschreibung:
       'Schaltet die neue Filterleiste je Liste ein oder aus (settings.filterleiste): „Versandbereit" auf ' +
-      '/versand und die Fertigungsaufträge auf /fertigung — ' +
+      '/versand, der Sammelvorrat auf /kommissionieren und die Fertigungsaufträge auf /fertigung — ' +
       'Ansichten, Schnellsuche, Filter je Feld, alles in der Adresse. Aus (Standard): die Seite wie bisher. ' +
       'Nur die übergebenen Listen werden geändert. Alte Links wirken in beiden Stellungen.',
     bindung: 'frei',
     schema: z
       .object({
         versand: z.boolean().optional().describe('Filterleiste auf /versand (Versandbereit)'),
+        kommissionieren: z.boolean().optional().describe('Filterleiste auf /kommissionieren (Sammelvorrat)'),
         fertigung: z.boolean().optional().describe('Filterleiste auf /fertigung (Fertigungsaufträge)'),
       })
-      .refine((p) => p.versand !== undefined || p.fertigung !== undefined, {
+      .refine((p) => p.versand !== undefined || p.kommissionieren !== undefined || p.fertigung !== undefined, {
         message: 'Mindestens eine Liste angeben.',
       }),
     zusammenfassung: (p) =>
-      `Filterleiste ${(['versand', 'fertigung'] as const)
+      `Filterleiste ${(['versand', 'kommissionieren', 'fertigung'] as const)
         .filter((k) => p[k] !== undefined)
         .map((k) => `${k} ${p[k] ? 'ein' : 'aus'}`)
         .join(', ')}`,
@@ -290,11 +291,11 @@ export const EINSTELLUNGEN = {
     // ein fehlender Haken heißt dann „aus". Ohne `listen`: nur Versand (alte Form).
     formdata: (fd) => {
       const listen = fd.getAll('listen').map(String)
-      const je = (k: 'versand' | 'fertigung') =>
+      const je = (k: 'versand' | 'kommissionieren' | 'fertigung') =>
         listen.length === 0 ? (k === 'versand' ? fd.get(k) === 'on' : undefined) : listen.includes(k) ? fd.get(k) === 'on' : undefined
-      return { versand: je('versand'), fertigung: je('fertigung') }
+      return { versand: je('versand'), kommissionieren: je('kommissionieren'), fertigung: je('fertigung') }
     },
-    revalidate: ['/einstellungen/versand', '/versand', '/fertigung'],
+    revalidate: ['/einstellungen/versand', '/versand', '/kommissionieren', '/fertigung'],
   },
 
   'einstellungen.belegverhalten_setzen': {

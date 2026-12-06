@@ -294,10 +294,12 @@ start → ereignis „Bestellung eingegangen" (shop:bestellung_eingegangen, conf
   Einziger Schreibweg ist der Umschalter `einstellungen.filterleiste_setzen`
   (prozessfrei, Torwächter, Admin; Standard aus). Massendruck und
   Packzettel bekommen weiter die angezeigten IDs.
-  Seit Schritt 3 auch `/fertigung`, mit eigenem Schalter
-  (`settings.filterleiste.fertigung`) und in der Datenbank gefiltert
-  (SQL-Baustein `src/modules/listen/sql.ts`). Auch dort nur lesend: die
-  Sammelaktionen der Fertigung (`fertigung.zettel_drucken`, `.etikett_drucken`,
+  Seit Schritt 3 auch `/kommissionieren` und `/fertigung`, je mit eigenem
+  Schalter (`settings.filterleiste.kommissionieren/.fertigung`) und in der
+  Datenbank gefiltert (SQL-Baustein `src/modules/listen/sql.ts`). Auch
+  dort nur lesend: „Nächste Bestellung" ruft weiter
+  `lager.kommissionierung_starten` (Sperre unverändert), die Sammelaktionen
+  der Fertigung (`fertigung.zettel_drucken`, `.etikett_drucken`,
   `.massenstart`) bekommen weiter die ausdrücklich angehakten IDs. Der
   Status der Fertigungsaufträge wird nur gelesen (Belegstatus bleibt die
   einzige Zustandswahrheit).

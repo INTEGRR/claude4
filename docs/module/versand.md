@@ -213,6 +213,23 @@ Kontrolle; Kommissionieren bucht nichts.
   **„Nächste Bestellung"** beansprucht die nächste freie (oder die eigene
   angefangene) und öffnet sie. Bereits kommissionierte stehen darunter
   („wartet am Packtisch").
+- **Filterleiste (seit 2026-12-06, per Einstellung, Standard aus):** mit
+  `settings.filterleiste.kommissionieren` steht über dem Vorrat die
+  gemeinsame Filterleiste ([filterleiste.md](filterleiste.md)) — Ansichten
+  (Alle, Meine, Einzelpositionen, Dringend, Papierweg offen),
+  Schnellsuche (Lieferung, Auftrag, Shop-Nummer, Kunde, Ort, Artikel, SKU)
+  und 14 Felder: Produkt (Baum, mit „nur Gewähltes"), SKU, Einzelposition,
+  Dringend, Sammler („ich", „niemand", Namen; Sperre jünger als 30 Minuten)
+  als Standard; Positionen, Stück, Kommissionier-Stand, Lieferland
+  (Label-Formel), Kunde/Empfänger, Lieferung, Auftrag, Packzettel gedruckt,
+  Termin. Schlüssel wie bei Versandbereit, wo die Bedeutung gleich ist.
+  Gefiltert wird in der Datenbank **vor** der Grenze von 200 (darüber
+  „200 von N angezeigt — Filter eingrenzen"). **„Nächste Bestellung"**
+  zieht aus der gefilterten Menge — eigene angefangene zuerst, sonst die
+  erste freie in der Standardreihenfolge (eine gewählte Sortierung ändert
+  nur die Anzeige); die Chips stehen direkt darüber. Sperre und
+  Reservierung des Sammelns sind unverändert; Scanfelder gibt es auf dieser
+  Seite nicht. Aus: der Vorrat wie bisher.
 - **Sperre:** `lager.kommissionierung_starten` setzt
   `kommissionierung_von/_seit`. Solange jemand sammelt (bis 30 Minuten
   ohne Abschluss), wird ein Zweiter mit Namen abgewiesen — auch beim
@@ -797,7 +814,7 @@ Fehlermeldung nennt die gesendete ID.
 ## UI
 
 - **Versandbereit-Liste**: alle reservierten, unversandten Lieferungen (Auftrag, Kunde, Shopify-Name, Fertigungsstatus) — die Packstation-Arbeitsliste, mit Auswahl für den Packzettel-Druck und den Kommissionier-Marken; je Zeile ohne Label „Adresse prüfen" unter dem Ziel. Darüber steht live, wie viele Lieferungen noch auf Ware warten; sie rücken von selbst nach, sobald Bestand gebucht ist (Live-Reservierung, [lager.md](lager.md)).
-  Seit 2026-12-06 lädt die Liste **alle** versandbereiten Lieferungen (ohne „Adresse klären", wie der Navi-Zähler) bis zu einem Sicherheitsdeckel von 2.000 und filtert danach im Speicher (`versandbereitListe` in `modules/versand/regeln.ts`); vorher waren es still die 200 frühesten, gefiltert erst danach — Treffer jenseits davon fehlten. Die Karte zeigt ungefiltert dieselbe Zahl wie die Navigation, gefiltert „12 von 89". Ist der Deckel erreicht, steht ein sichtbarer Hinweis in der Karte und am Massendruck. Reihenfolge: Termin, dann Lieferungsnummer. Der Kommissionier-Vorrat (`sammelVorrat`, höchstens 200) filtert in der Abfrage vor dem Limit und sortiert offene nach Priorität zuerst — dort fehlt nichts Wesentliches, er bleibt unverändert.
+  Seit 2026-12-06 lädt die Liste **alle** versandbereiten Lieferungen (ohne „Adresse klären", wie der Navi-Zähler) bis zu einem Sicherheitsdeckel von 2.000 und filtert danach im Speicher (`versandbereitListe` in `modules/versand/regeln.ts`); vorher waren es still die 200 frühesten, gefiltert erst danach — Treffer jenseits davon fehlten. Die Karte zeigt ungefiltert dieselbe Zahl wie die Navigation, gefiltert „12 von 89". Ist der Deckel erreicht, steht ein sichtbarer Hinweis in der Karte und am Massendruck. Reihenfolge: Termin, dann Lieferungsnummer. Der Kommissionier-Vorrat (`sammelVorrat`, höchstens 200) filtert in der Abfrage vor dem Limit und sortiert offene nach Priorität zuerst — dort fehlt nichts Wesentliches, er bleibt unverändert (mit Filterleiste seit 2026-12-06: gefiltert vor dem Limit, siehe Kommissionieren).
   **Filterleiste (seit 2026-12-06, per Einstellung, Standard aus):** statt des Formulars mit vier Feldern Ansichten (Alle, Einzelpositionen, Kleinpaket, Welt (zollpflichtig), Am Packtisch), Schnellsuche über alle Textspalten samt Artikel und SKU, Chips je Feld und Sortieren per Spaltenkopf; zwei neue Spalten „Positionen" (Menge × Artikel · SKU) und „Versandmethode" (wirksames DHL-Produkt), damit jeder Filter in der Liste nachprüfbar ist. Lieferland und die Rückfallebene der Versandmethode folgen derselben Formel wie das Label (`lieferland` in `dhl-codes.ts`: Auftragsland, sonst Land des Kunden, sonst DE; Alpha-3 → Alpha-2). Gerendert werden höchstens 200 Zeilen („200 von N angezeigt — Filter eingrenzen"), gezählt und gefiltert über alle geladenen. Die Packzettel-Auswahl leert sich bei jedem Filterwechsel. Alte Links (`?einzel=on&sku=…&land=…&produkt=V53WPAK`) behalten ihre Bedeutung. Bedienung und Adress-Grammatik: [filterleiste.md](filterleiste.md). Die DHL-Produktliste (Label-Formular, Filter, Regel-Formular) ist eine (`dhl-produkte.ts`, jetzt mit V66WPI auf der Versandseite).
 - **Lieferungs-Formular**: Abschnitt „Versand" mit Paketgewicht, DHL-Produkt, Buttons „Label erstellen"/„Label drucken"/„Sendung stornieren", Tracking-Status-Badge + Link, Shopify-Rückmeldestatus.
 - **Sendungsliste**: alle Sendungen mit Status-Filter; Fehler-Feed (fehlgeschlagene Fulfillment-Jobs, DHL-Warnings).

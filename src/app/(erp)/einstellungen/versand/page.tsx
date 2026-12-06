@@ -39,7 +39,7 @@ export default async function VersandPage() {
   const dhl = await einstellung<{ print_format: string }>('dhl')
   const druck = await einstellung<{ modus: string; token: string; agenten: Record<string, string> }>('druckbruecke')
   const kommi = await einstellung<{ manuell_bestaetigen: boolean }>('kommissionieren')
-  const leiste = await einstellung<{ versand: boolean; fertigung: boolean }>('filterleiste')
+  const leiste = await einstellung<{ versand: boolean; kommissionieren: boolean; fertigung: boolean }>('filterleiste')
   const leisteListen = [
     {
       k: 'versand' as const,
@@ -47,6 +47,13 @@ export default async function VersandPage() {
       titel: 'Versandbereit auf /versand',
       text: 'Ansichten (Einzelpositionen, Kleinpaket, Welt …), Schnellsuche über alle Spalten, Filter je Feld als Chips, Produkt als Baum, Sortieren per Spaltenkopf.',
       tip: 'Zeigt auf /versand die neue Filterleiste statt des Formulars mit vier Feldern.',
+    },
+    {
+      k: 'kommissionieren' as const,
+      an: Boolean(leiste.kommissionieren),
+      titel: 'Sammelvorrat auf /kommissionieren',
+      text: 'Wellen sammeln: Produkt, SKU, Einzelposition, Dringend, Sammler … — „Nächste Bestellung" zieht dann aus der gefilterten Menge.',
+      tip: 'Zeigt auf /kommissionieren die Filterleiste über dem Sammelvorrat.',
     },
     {
       k: 'fertigung' as const,
@@ -120,7 +127,7 @@ export default async function VersandPage() {
 
       <Card
         title="Filterleiste (Listen)"
-        actions={<Zustand ton={leisteZahl > 0 ? 'ok' : 'off'}>{leisteZahl > 0 ? `${leisteZahl} von 2 eingeschaltet` : 'aus'}</Zustand>}
+        actions={<Zustand ton={leisteZahl > 0 ? 'ok' : 'off'}>{leisteZahl > 0 ? `${leisteZahl} von 3 eingeschaltet` : 'aus'}</Zustand>}
       >
         <ActionForm action={filterleisteSpeichern}>
           {leisteListen.map((l) => (
