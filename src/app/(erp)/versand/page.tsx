@@ -14,6 +14,7 @@ import { gelabeltNichtAusgebucht } from '@/modules/versand/gelabelt'
 import { angehalteneLieferungen } from '@/modules/versand/angehalten'
 import { adressAenderungenNachLabel, adressKlaerfaelle } from '@/modules/versand/adress-eingang'
 import { VERSANDBEREIT_DECKEL, versandbereitListe } from '@/modules/versand/regeln'
+import { MASSENDRUCK_LIMIT } from '@/modules/versand/massendruck-logik'
 import {
   adresseFreigeben,
   adresseHinweisErledigt,
@@ -63,6 +64,10 @@ export default async function VersandPage({
   // still die 200 frühesten, gefiltert erst danach.
   const liste = await versandbereitListe(filter)
   const ready = liste.zeilen
+  // Massendruck (2026-12-06): genau die angezeigten ohne Label, in
+  // Anzeige-Reihenfolge — die IDs gehen mit, der Server prüft jede neu.
+  const ohneLabel = ready.filter((r) => Number(r.shipment_count) === 0)
+  const fuerMassendruck = ohneLabel.slice(0, MASSENDRUCK_LIMIT)
   // Kommissionier-Marken (0091): Zettel gedruckt, wird gesammelt, kommissioniert.
   const marken = await sammelMarken(ready.map((r) => r.picking_id))
   // Kunde als Weg zum Kontakt (Betreiber 2026-10-01): die Sicht
@@ -762,21 +767,31 @@ export default async function VersandPage({
           </TableWrap>
           </>
         )}
-        {ready.some((r) => Number(r.shipment_count) === 0) && (
+        {fuerMassendruck.length > 0 && (
           <div style={{ padding: '0 12px 12px' }}>
-            {/* Der Massendruck übernimmt die Filter als versteckte Felder —
-                gedruckt wird exakt die Liste oben, nach Regelvorschlag. */}
+            {/* Der Massendruck schickt die IDs der angezeigten Lieferungen ohne
+                Label mit (2026-12-06) — gedruckt wird nur, was hier steht; was
+                inzwischen nicht mehr passt, überspringt der Server und nennt es. */}
             <ActionForm action={massLabels}>
-              <input type="hidden" name="einzel" value={filter.nurEinzelposition ? 'on' : ''} />
-              <input type="hidden" name="sku" value={filter.sku} />
-              <input type="hidden" name="land" value={filter.land} />
-              <input type="hidden" name="produkt" value={filter.produkt} />
+              {fuerMassendruck.map((r) => (
+                <input key={r.picking_id} type="hidden" name="ids" value={r.picking_id} />
+              ))}
               <div className="row" style={{ alignItems: 'center', gap: 12 }}>
                 <div className="shrink">
-                  <button title="Erstellt DHL-Labels für die Liste (max. 25), bucht aus und meldet an Shopify." className="primary" type="submit" disabled={!configured}>
-                    Massendruck: {Math.min(ready.filter((r) => Number(r.shipment_count) === 0).length, 25)} Labels nach Regeln
+                  <button
+                    title={`Erstellt DHL-Labels für die angezeigten Lieferungen ohne Label (von oben, höchstens ${MASSENDRUCK_LIMIT}), bucht aus und meldet an Shopify.`}
+                    className="primary"
+                    type="submit"
+                    disabled={!configured}
+                  >
+                    Massendruck: {fuerMassendruck.length} Labels nach Regeln
                   </button>
                 </div>
+                {ohneLabel.length > fuerMassendruck.length && (
+                  <div className="shrink small muted">
+                    die ersten {MASSENDRUCK_LIMIT} von {ohneLabel.length} — der Rest im nächsten Lauf.
+                  </div>
+                )}
                 {liste.gekappt && (
                   <div className="shrink small muted">
                     Liste bei {VERSANDBEREIT_DECKEL.toLocaleString('de-DE')} gekappt — der Massendruck sieht nur diese.

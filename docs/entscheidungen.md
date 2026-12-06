@@ -9,6 +9,31 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Massendruck verarbeitet genau die angezeigten Lieferungen
+
+Der Massendruck filterte beim Klick neu und nahm die ersten 25 nach Termin:
+was zwischen Anzeigen und Klick versandbereit wurde, konnte mitgedruckt
+werden, die Reihenfolge auf dem Bildschirm spielte keine Rolle. Ein Label
+kostet Geld und bucht aus — gedruckt werden darf nur, was der Werker gesehen
+hat. Vom Betreiber freigegeben (Vorab-Korrektur b).
+
+- **Die Seite schickt die IDs mit** (`ids`, die angezeigten ohne Label, in
+  Anzeige-Reihenfolge, höchstens `MASSENDRUCK_LIMIT` = 25). Die Aktion
+  verarbeitet nur diese und prüft jede serverseitig neu: noch versandbereit,
+  kein gültiges Label, nicht „Adresse klären", nicht im Shop angehalten
+  (`modules/versand/massendruck-logik.ts`). Was nicht mehr passt, wird
+  übersprungen und im Ergebnis genannt; passt keine, druckt er nichts.
+- **Expand-Contract:** ohne `ids` gilt das alte Schema (einzel/sku/land/
+  produkt, beim Klick neu gefiltert) weiter — bestehende Aufrufer und Tests
+  bleiben gültig; wegräumen frühestens Releases später.
+- **Packzettel unverändert:** `versand.packzettel_drucken` arbeitet schon
+  mit den ausdrücklich angehakten IDs; ein Packzettel kostet nichts und
+  bucht nichts, deshalb keine Neuprüfung.
+- Tests: `tests/massendruck.test.ts` (Auswahllogik),
+  `tests/prozesse/label-ausbuchen.test.ts` (neu versandbereit → nicht
+  gedruckt; inzwischen gelabelt → übersprungen). Doku:
+  [module/versand.md](module/versand.md).
+
 ## 2026-12-06 — Versandbereit ohne 200er-Grenze
 
 Die Versandbereit-Liste lud die 200 Lieferungen mit dem frühesten Termin

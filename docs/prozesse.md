@@ -283,6 +283,11 @@ start → ereignis „Bestellung eingegangen" (shop:bestellung_eingegangen, conf
   ein Prüfwerkzeug neben dem Label-Schritt, ohne Zustandswechsel — DHL
   prüft denselben Request mit `validate=true`; nur ein Protokolleintrag an
   der Lieferung ([module/versand.md](module/versand.md)).
+- **Massendruck mit IDs** (2026-12-06, `versand.massendruck`): die
+  Versandseite schickt die angezeigten Lieferungen ohne Label mit, die
+  Aktion verarbeitet nur diese und prüft jede neu; Abweichungen werden
+  übersprungen und genannt. Das Filter-Schema bleibt als Rückfall
+  (Expand-Contract, [module/versand.md](module/versand.md)).
 - **Versand in der Registry** (`versand.*`): label_erstellen (im Prozess),
   massendruck/label_stornieren/tracking_aktualisieren/retourenlabel als
   prozessfreie Werkzeuge; versand/actions.ts sind Dreizeiler um

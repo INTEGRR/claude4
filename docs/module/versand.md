@@ -166,7 +166,9 @@ Versand-Liste: Zeilen anhaken (oder „Alle auswählen") → **„Packzettel
 drucken (N)"** führt `versand.packzettel_drucken` aus — auf dem
 A4-Drucker des Arbeitsplatzes (Druckart `packzettel`, sonst Ersatz),
 ohne Drucker öffnet der Sammeldruck im Browser. Die Lieferung merkt sich
-`packzettel_gedruckt_am` (Marke „Zettel gedruckt").
+`packzettel_gedruckt_am` (Marke „Zettel gedruckt"). Der Packzettel-Druck arbeitet
+schon immer mit **ausdrücklichen IDs** (genau die angehakten Zeilen, kein
+Neufiltern beim Klick) — anders als der Massendruck bis 2026-12-06.
 
 ## Artikelbilder (seit 2026-11-29, Migration 0149)
 
@@ -474,12 +476,25 @@ Format des abholenden Druckers; Kopien stecken als Seiten im PDF.
 Die Versandbereit-Liste ist filterbar (nur Einzelpositions-Aufträge, SKU,
 Zielland, DHL-Produkt laut Regel) — „alle Single-Line mit SKU KC-*" ist ein
 Filter plus ein Klick. Der Massendruck erstellt Labels für die gefilterte
-Liste nach Regelvorschlag (bis 25 je Lauf) und druckt sie am Labeldrucker
+Liste nach Regelvorschlag (bis 25 je Lauf, `MASSENDRUCK_LIMIT`) und druckt sie am Labeldrucker
 des Arbeitsplatzes (im Format dieses Druckers); ohne Drucker liefert er ein
 **Sammel-PDF** über `/api/label/sammel?ids=…`. Jede Lieferung wird dabei
 ausgebucht (Warenausgang + Shopify-Fulfillment, 0103); nur mit dem Haken
 „nicht ausbuchen" bleibt es bei den Labels. Fehler einzelner Lieferungen
 brechen den Lauf nicht ab und stehen am jeweiligen Beleg.
+
+**Genau die angezeigten Lieferungen (seit 2026-12-06):** Die Versandseite
+schickt die IDs mit, die der Knopf verarbeiten würde — die angezeigten ohne
+Label, in Anzeige-Reihenfolge, höchstens 25 (der Knopf nennt die Zahl; sind
+es mehr, steht „die ersten 25 von N" daneben). `versand.massendruck`
+verarbeitet nur diese IDs und prüft jede frisch (`massendruck-logik.ts`):
+noch versandbereit (`shipping_ready`), kein gültiges Label, nicht „Adresse
+klären", nicht im Shop angehalten. Was nicht mehr passt, wird übersprungen
+und im Ergebnis genannt („2 übersprungen: WH/OUT/00012 (hat schon ein
+Label) | …"); passt keine mehr, druckt er nichts. Was zwischen Anzeige und
+Klick versandbereit wurde, wird nie mitgedruckt. Ohne IDs gilt das alte
+Schema (Filterfelder, beim Klick neu gefiltert, die ersten 25 nach Termin)
+weiter als Rückfall für bestehende Aufrufer (Expand-Contract).
 
 ## Zolldaten (Drittland)
 

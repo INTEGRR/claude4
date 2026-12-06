@@ -182,3 +182,49 @@ describe('Versandbereit ohne 200er-Grenze (2026-12-06)', () => {
     assert.equal(treffer.gesamt, alle.gesamt)
   })
 })
+
+describe('Massendruck verarbeitet genau die angezeigten Lieferungen (2026-12-06)', () => {
+  const sendungen = async (picking: string) =>
+    (await h.sql<{ n: number }[]>`select count(*)::int as n from shipments where picking_id = ${picking}`)[0].n
+
+  test('Neues wird nicht mitgedruckt, inzwischen Gelabeltes übersprungen und genannt', async () => {
+    const a = await lieferung('MD-IDS-A')
+    const b = await lieferung('MD-IDS-B')
+    // Anzeige: genau das schickt die Versandseite mit (ohne Label, Anzeige-Reihenfolge).
+    const { versandbereitListe } = await import('../../src/modules/versand/regeln.ts')
+    const angezeigt = (await versandbereitListe({ sku: 'MD-IDS-' })).zeilen
+      .filter((r) => Number(r.shipment_count) === 0)
+      .map((r) => r.picking_id)
+    assert.deepEqual(angezeigt, [a, b])
+
+    // Zwischen Anzeige und Klick: c wird versandbereit, b bekommt ein Label.
+    const c = await lieferung('MD-IDS-C')
+    const nurLabel = new FormData()
+    nurLabel.set('nicht_ausbuchen', 'on')
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: b, formData: nurLabel }, ADMIN)
+
+    const formular = new FormData()
+    for (const id of angezeigt) formular.append('ids', id)
+    formular.set('sku', 'MD-IDS-') // wird bei mitgeschickten IDs nicht neu ausgewertet
+    const r = await aktionAusfuehrenGeprueft('versand.massendruck', { formData: formular }, ADMIN)
+    assert.match(r.text ?? '', /1 Label erstellt — 1 ausgebucht/)
+    assert.match(r.text ?? '', /1 übersprungen: \S+ \(hat schon ein Label\)/)
+    assert.equal(await zustand(a), 'done')
+    assert.equal(await sendungen(b), 1, 'kein zweites Label für b')
+    assert.equal(await sendungen(c), 0, 'c war nicht angezeigt und wird nie gedruckt')
+    assert.equal(await zustand(c), 'assigned')
+  })
+
+  test('passt nichts mehr, druckt er nichts und sagt warum', async () => {
+    const d = await lieferung('MD-IDS-D')
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: d }, ADMIN)
+    await assert.rejects(
+      aktionAusfuehrenGeprueft(
+        'versand.massendruck',
+        { parameter: { ids: [d, '00000000-0000-4000-8000-000000000000'] } },
+        ADMIN,
+      ),
+      /Nichts zu drucken — 2 übersprungen: .*\(hat schon ein Label\).*\(nicht gefunden\)/,
+    )
+  })
+})

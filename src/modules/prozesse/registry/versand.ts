@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { RegistrierteAktion } from './typen.ts'
 import { plural } from '../../shared/format.ts'
+import { MASSENDRUCK_LIMIT } from '../../versand/massendruck-logik.ts'
 
 /**
  * Aktionen des Versands. Kern für den Shopify-Prozess (P4) ist
@@ -143,12 +144,22 @@ export const VERSAND = {
     label: 'Massendruck',
     bereich: 'versand',
     beschreibung:
-      'Labels für alle gefilterten versandbereiten Lieferungen nach Regelvorschlag — jede ' +
-      'wird dabei ausgebucht (Warenausgang + Shopify-Rückmeldung); nur mit „nicht ' +
-      'ausbuchen" bleibt es bei den Labels.',
+      'Labels für die angezeigten versandbereiten Lieferungen nach Regelvorschlag — mit ' +
+      '`ids` genau diese, jede frisch geprüft (was inzwischen ein Label hat, nicht mehr ' +
+      'versandbereit oder angehalten ist, wird übersprungen und genannt); ohne `ids` die ' +
+      'gefilterte Liste. Jede wird dabei ausgebucht (Warenausgang + Shopify-Rückmeldung); ' +
+      'nur mit „nicht ausbuchen" bleibt es bei den Labels.',
     bindung: 'frei',
     prozessfrei: true,
     schema: z.object({
+      // Expand-Contract (2026-12-06): mit ids genau die angezeigten
+      // Lieferungen; die Filterfelder bleiben als Rückfall gültig.
+      ids: z
+        .array(z.string().guid())
+        .min(1)
+        .max(MASSENDRUCK_LIMIT, `Höchstens ${MASSENDRUCK_LIMIT} Lieferungen je Lauf`)
+        .optional()
+        .describe('Angezeigte Lieferungen in Anzeige-Reihenfolge; leer = Filter'),
       einzel: z.boolean().default(false).describe('Nur Ein-Positions-Lieferungen'),
       sku: z.string().max(60).default(''),
       land: z.string().max(8).default(''),
@@ -156,6 +167,9 @@ export const VERSAND = {
       nicht_ausbuchen: z.boolean().default(false).describe('Nur Labels, nicht ausbuchen'),
     }),
     formdata: (fd) => ({
+      ids: fd.getAll('ids').map(String).filter(Boolean).length
+        ? fd.getAll('ids').map(String).filter(Boolean)
+        : undefined,
       einzel: fd.get('einzel') === 'on',
       sku: String(fd.get('sku') ?? ''),
       land: String(fd.get('land') ?? ''),

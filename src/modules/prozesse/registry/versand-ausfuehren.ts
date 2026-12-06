@@ -15,6 +15,12 @@ import { packtischAbgleich } from '@/modules/versand/packtisch-logik'
 import { gelabeltNichtAusgebucht } from '@/modules/versand/gelabelt'
 import { gewichteAusShopify } from '@/modules/integrationen/gewichte'
 import { versandbereitMitVorschlag } from '@/modules/versand/regeln'
+import {
+  MASSENDRUCK_LIMIT,
+  type MassendruckBefund,
+  massendruckAuswahl,
+  sprungText,
+} from '@/modules/versand/massendruck-logik'
 import type { AktionsErgebnis, AktionsKontext } from './typen.ts'
 import { plural } from '@/modules/shared/format'
 
@@ -279,11 +285,17 @@ export async function trackingAktualisieren(): Promise<AktionsErgebnis> {
   return { text: r.fehler ? `${text} Abbruch: ${r.fehler}` : text }
 }
 
-/** Höchstzahl je Massendruck-Lauf — DHL-Aufrufe laufen nacheinander. */
-const MASSENDRUCK_LIMIT = 25
-
+/**
+ * Massendruck. Mit `ids` (Versandseite, seit 2026-12-06) verarbeitet er
+ * GENAU diese Lieferungen in dieser Reihenfolge — jede frisch geprüft
+ * (versandbereit, kein gültiges Label, nicht „Adresse klären"/angehalten);
+ * was nicht mehr passt, wird übersprungen und im Ergebnis genannt. Ohne
+ * `ids` gilt das alte Schema (Filter beim Klick neu, die ersten 25 nach
+ * Termin) als Rückfall für bestehende Aufrufer (Expand-Contract).
+ */
 export async function massendruck(
   p: {
+    ids?: string[]
     einzel: boolean
     sku: string
     land: string
@@ -292,16 +304,40 @@ export async function massendruck(
   },
   ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
-  const rows = await versandbereitMitVorschlag({
-    nurEinzelposition: p.einzel,
-    sku: p.sku,
-    land: p.land,
-    produkt: p.produkt,
-  })
-  const offen = rows.filter((r) => Number(r.shipment_count) === 0)
-  if (offen.length === 0) throw new Error('Kein Treffer ohne vorhandenes Label.')
+  let stapel: { picking_id: string; picking_number: string }[]
+  let rest = 0
+  let sprung: string | null = null
 
-  const stapel = offen.slice(0, MASSENDRUCK_LIMIT)
+  if (p.ids && p.ids.length > 0) {
+    const befunde = await sql<MassendruckBefund[]>`
+      select p.id, p.number,
+             exists (select 1 from shipping_ready r where r.picking_id = p.id) as versandbereit,
+             exists (select 1 from shipments s where s.picking_id = p.id
+                       and s.state not in ('cancelled', 'failure')) as label,
+             coalesce(so.adresse_mangel is not null and so.adresse_freigabe_at is null, false) as klaeren,
+             coalesce(so.shopify_halt, false) as halt
+      from stock_pickings p
+      left join sales_orders so on so.id = p.origin_id and p.origin_model = 'sales_order'
+      where p.id = any(${p.ids}::uuid[])`
+    const auswahl = massendruckAuswahl(p.ids, befunde)
+    sprung = sprungText(auswahl.uebersprungen)
+    if (auswahl.stapel.length === 0) {
+      throw new Error(`Nichts zu drucken — ${sprung ?? 'keine Lieferung angegeben'}.`)
+    }
+    stapel = auswahl.stapel.map((s) => ({ picking_id: s.id, picking_number: s.number }))
+  } else {
+    const rows = await versandbereitMitVorschlag({
+      nurEinzelposition: p.einzel,
+      sku: p.sku,
+      land: p.land,
+      produkt: p.produkt,
+    })
+    const offen = rows.filter((r) => Number(r.shipment_count) === 0)
+    if (offen.length === 0) throw new Error('Kein Treffer ohne vorhandenes Label.')
+    stapel = offen.slice(0, MASSENDRUCK_LIMIT)
+    rest = offen.length - stapel.length
+  }
+
   const shipmentIds: string[] = []
   const fehler: string[] = []
   const ziel = await zielDrucker(ctx.arbeitsplatzId, 'versandlabel')
@@ -336,11 +372,11 @@ export async function massendruck(
     }
   }
 
-  const rest = offen.length - stapel.length
   const teile = [
     `${shipmentIds.length} Label${shipmentIds.length === 1 ? '' : 's'} erstellt`,
     p.nicht_ausbuchen ? 'nicht ausgebucht (nur Labels)' : `${ausgebucht} ausgebucht`,
     rest > 0 ? `${rest} weitere warten (Grenze ${MASSENDRUCK_LIMIT} je Lauf)` : null,
+    sprung,
     fehler.length ? `${fehler.length} Fehler: ${fehler.slice(0, 3).join(' | ')}` : null,
     zollHinweise.length ? `Drittland — ${zollHinweise.join(' | ')}` : null,
   ].filter(Boolean)
