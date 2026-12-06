@@ -9,6 +9,33 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Versandbereit ohne 200er-Grenze
+
+Die Versandbereit-Liste lud die 200 Lieferungen mit dem frühesten Termin
+und filterte erst danach (SKU, Land, Einzelposition, Produkt, „Adresse
+klären"). Bei mehr als 200 versandbereiten (größter Bestelltag bisher: 210)
+fehlten Treffer, der Zähler der Karte stimmte nicht mit der Navigation, und
+der Massendruck wählte nur aus diesen 200. Vom Betreiber freigegeben
+(Vorab-Korrektur a).
+
+- **Alle laden, Deckel 2.000 mit Hinweis** (`versandbereitListe`,
+  `VERSANDBEREIT_DECKEL` in `modules/versand/regeln.ts`). „Adresse klären"
+  steht in der Abfrage vor dem Deckel — dieselbe Bedingung wie der
+  Navi-Zähler; ungefiltert zeigen Karte und Navigation dieselbe Zahl,
+  gefiltert „x von y". Ist der Deckel erreicht, sagt die Karte das sichtbar,
+  der Massendruck ebenfalls.
+- **Regeln weiter beim Anzeigen gerechnet**, keine gespeicherten
+  Regel-Ergebnisse (keine zweite Wahrheit, die veralten kann; gemessen rund
+  0,1 s je 1.000 Lieferungen). Die Zuordnung der Zeilen zu den Lieferungen
+  in `vorschlaegeFuerPickings` läuft über eine Map statt quadratisch.
+- Reihenfolge Termin, dann Lieferungsnummer (stabil bei gleichem Termin).
+- **Kommissionieren bleibt** (`sammelVorrat`, limit 200): dort steht
+  „Adresse klären" schon in der Abfrage vor dem Limit, es wird nichts
+  nachträglich gefiltert, und offene Lieferungen stehen nach Priorität
+  vorn — „Nächste Bestellung" findet immer die richtige.
+- Test: `tests/prozesse/label-ausbuchen.test.ts` (Deckel, Navi-Gleichheit,
+  Filter über die ganze Menge). Doku: [module/versand.md](module/versand.md).
+
 ## 2026-12-03 — Eingangsprüfung nach dem ersten Lauf berichtigt (Österreich, Zolltarifnummer)
 
 Der erste Lauf der Eingangsprüfung auf Prod hielt fünf Österreich-Aufträge

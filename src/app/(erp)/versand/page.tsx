@@ -13,7 +13,7 @@ import { sammelMarken } from '@/modules/versand/kommissionieren'
 import { gelabeltNichtAusgebucht } from '@/modules/versand/gelabelt'
 import { angehalteneLieferungen } from '@/modules/versand/angehalten'
 import { adressAenderungenNachLabel, adressKlaerfaelle } from '@/modules/versand/adress-eingang'
-import { versandbereitMitVorschlag } from '@/modules/versand/regeln'
+import { VERSANDBEREIT_DECKEL, versandbereitListe } from '@/modules/versand/regeln'
 import {
   adresseFreigeben,
   adresseHinweisErledigt,
@@ -59,7 +59,10 @@ export default async function VersandPage({
     produkt: params.produkt ?? '',
   }
   const gefiltert = Object.values(filter).some(Boolean)
-  const ready = await versandbereitMitVorschlag(filter)
+  // Alle versandbereiten Lieferungen bis zum Deckel (2026-12-06) — früher
+  // still die 200 frühesten, gefiltert erst danach.
+  const liste = await versandbereitListe(filter)
+  const ready = liste.zeilen
   // Kommissionier-Marken (0091): Zettel gedruckt, wird gesammelt, kommissioniert.
   const marken = await sammelMarken(ready.map((r) => r.picking_id))
   // Kunde als Weg zum Kontakt (Betreiber 2026-10-01): die Sicht
@@ -508,7 +511,14 @@ export default async function VersandPage({
       )}
 
       <AuswahlBereich ids={ready.map((r) => r.picking_id)}>
-      <Card title={`Versandbereit (${ready.length})`} tight>
+      <Card title={gefiltert ? `Versandbereit (${ready.length} von ${liste.gesamt})` : `Versandbereit (${liste.gesamt})`} tight>
+        {liste.gekappt && (
+          <div className="notice warn" role="status" style={{ margin: '10px 12px 0' }}>
+            Es sind {liste.gesamt.toLocaleString('de-DE')} Lieferungen versandbereit — angezeigt und gefiltert werden nur
+            die {VERSANDBEREIT_DECKEL.toLocaleString('de-DE')} mit dem frühesten Termin. Spätere fehlen in dieser Liste
+            und im Massendruck, bis die vorderen versandt sind.
+          </div>
+        )}
         {/* Filter als GET-Formular: die Adresszeile IST der Filterzustand,
             und der Massendruck druckt exakt diese Liste. */}
         <form method="get" className="row" style={{ padding: '10px 12px 0', alignItems: 'flex-end' }}>
@@ -767,6 +777,11 @@ export default async function VersandPage({
                     Massendruck: {Math.min(ready.filter((r) => Number(r.shipment_count) === 0).length, 25)} Labels nach Regeln
                   </button>
                 </div>
+                {liste.gekappt && (
+                  <div className="shrink small muted">
+                    Liste bei {VERSANDBEREIT_DECKEL.toLocaleString('de-DE')} gekappt — der Massendruck sieht nur diese.
+                  </div>
+                )}
                 {/* Jedes Label bucht aus (2026-10-01) — der Haken ist die Ausnahme. */}
                 <label title="Erstellt nur die Labels — ohne Warenausgang und Shopify-Meldung." className="shrink" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <input type="checkbox" name="nicht_ausbuchen" />

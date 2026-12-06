@@ -146,3 +146,39 @@ describe('Label bucht aus', () => {
     assert.equal(await zustand(l.eins), 'done')
   })
 })
+
+describe('Versandbereit ohne 200er-Grenze (2026-12-06)', () => {
+  test('alle versandbereiten Lieferungen geladen; der Deckel wird gemeldet, nie still', async () => {
+    await lieferung('VB-DECKEL-1')
+    await lieferung('VB-DECKEL-2')
+    const { versandbereitListe } = await import('../../src/modules/versand/regeln.ts')
+    const alle = await versandbereitListe()
+    assert.equal(alle.gekappt, false)
+    assert.equal(alle.zeilen.length, alle.gesamt)
+    assert.ok(alle.gesamt >= 2)
+
+    // Gleicher Zähler wie die Navigation (layout.tsx): shipping_ready ohne „Adresse klären".
+    const [{ navi }] = await h.sql<{ navi: number }[]>`
+      select count(*)::int as navi from shipping_ready r
+      where not exists (select 1 from sales_orders so where so.id = r.sales_order_id
+                          and so.adresse_mangel is not null and so.adresse_freigabe_at is null)`
+    assert.equal(alle.gesamt, navi, 'Karte und Navi-Zähler dürfen sich nicht widersprechen')
+
+    const gekappt = await versandbereitListe({}, alle.gesamt - 1)
+    assert.equal(gekappt.gekappt, true, 'erreichter Deckel muss sichtbar sein')
+    assert.equal(gekappt.gesamt, alle.gesamt, 'die Gesamtzahl zählt auch, was über dem Deckel liegt')
+    assert.deepEqual(
+      gekappt.zeilen.map((z) => z.picking_id),
+      alle.zeilen.slice(0, alle.gesamt - 1).map((z) => z.picking_id),
+      'gekappt wird hinten (späteste Termine), die Reihenfolge bleibt',
+    )
+    const genau = await versandbereitListe({}, alle.gesamt)
+    assert.equal(genau.gekappt, false)
+
+    // Filter laufen auf der ganzen Menge: die zuletzt angelegte steht hinten
+    // und wird trotzdem gefunden.
+    const treffer = await versandbereitListe({ sku: 'VB-DECKEL-2' })
+    assert.equal(treffer.zeilen.length, 1)
+    assert.equal(treffer.gesamt, alle.gesamt)
+  })
+})
