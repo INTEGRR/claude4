@@ -552,11 +552,36 @@ created ──(Storno, nur vor Manifest)──▶ cancelled                └�
 - `created` → `cancelled`: `DELETE /orders?shipment=…` — nur bis zur Manifestierung (automatisch ~17:45 Uhr); danach ist das Label verbraucht und eine neue Sendung nötig.
 - `transit`/`delivered`/`failure` kommen aus dem Tracking-Sync (DHL-`statusCode`: `pre-transit`, `transit`, `delivered`, `failure`, `unknown`).
 
+**Höchstens eine gültige Sendung je Lieferung (seit 2026-12-06, Migration
+0160):** ein eindeutiger Teil-Index `shipments_picking_gueltig_uq` auf
+`shipments(picking_id)` für alle Sendungen außer `cancelled`/`failure` —
+dieselbe Bedingung wie die Prüfung vor dem Label. Ein Ersatz-Label nach
+Storno bleibt möglich.
+
 ## Label-Erstellung (Detail)
 
 - **Auth:** OAuth2 ROPC (GKP-Systembenutzer + API-Key/Secret); Token-Refresh im DHL-Client gekapselt. Kein Basic Auth (deprecated).
 - **Request:** Empfängeradresse aus der Lieferung (Straße/Hausnummer getrennt — Feld-Splitting beim Shopify-Import), `country` als ISO-alpha-3, `refNo` = Auftragsnummer, `docFormat: PDF`, `printFormat` konfigurierbar (Default 910-300-700).
 - **Warnings** aus der DHL-Response (weiche Adressvalidierung) am Beleg anzeigen — nicht leitcodierbare Adressen kosten Nachcodierungs-Entgelt. Sie stehen lesbar an der Sendung (`dhl_warnings`, z. B. „Hausnummer fehlt") und als Protokolleintrag „DHL-Hinweise zur Adresse".
+- **Schutz gegen doppelte Labels (seit 2026-12-06, Migration 0160):**
+  `createLabelForPicking` nimmt vor der Prüfung „gibt es schon ein Label?"
+  eine **Sperre je Lieferung** (`label_sperren`, Primärschlüssel
+  `picking_id`: Einfügen = Sperre, Löschen im `finally` = Freigabe) und hält
+  sie über DHL-Aufruf und Speichern. Ein zweiter Aufruf (anderer
+  Arbeitsplatz, Massendruck, Doppelklick) bekommt sofort „Für diese
+  Lieferung wird gerade schon ein Label erstellt". Bewusst kein
+  Session-Lock und keine Transaktion über den DHL-Aufruf (bis 25 s): die App
+  läuft über einen Transaktions-Pooler mit höchstens 10 Verbindungen. Eine
+  Sperre älter als 5 Minuten gilt als verwaist und wird übernommen; freigegeben
+  wird nur die eigene. Als Rückhalt der eindeutige Index (siehe
+  [Sendungen](#sendungen-shipments)): scheitert das Speichern trotzdem, wird
+  das eben gekaufte Label sofort bei DHL storniert und der Fall laut gemeldet
+  (Fehler am Beleg); lässt es sich nicht stornieren, sagt die Meldung, dass
+  es im DHL-Portal storniert werden muss. Das Sperrmuster der Kommissionierung
+  (`kommissionierung_seit` an der Lieferung) ist hier ungeeignet: es prüft
+  und setzt in zwei Schritten (nicht atomar), und eine Spalte an
+  `stock_pickings` hätte bei ausgebuchten Lieferungen (Ersatz-Label) deren
+  Trigger berührt.
 - **Fehler:** DHL-Aufruf läuft als synchrone Aktion mit klarer Fehlermeldung (kein stiller Outbox-Retry — der Packer steht am Tisch und braucht das Label jetzt); bei Teilerfolgen im Batch einzelne Fehler anzeigen. Seit 2026-10-01 in Klartext: KRNL fragt DHL mit `Accept-Language: de-DE`, übersetzt Feldpfade und bekannte englische Texte (`dhl-validierung.ts`) — „DHL lehnt die Sendung ab: PLZ passt nicht zum Ort" statt „consignee.postalCode: …"; Meldungen zum Absender (Firmendaten) tragen „Absender:" davor. Eine unvollständige Lieferadresse nennt die fehlenden Felder, bevor DHL gefragt wird.
 
 ## Adresse prüfen (DHL validate, seit 2026-10-01)

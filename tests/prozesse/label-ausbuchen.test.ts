@@ -228,3 +228,62 @@ describe('Massendruck verarbeitet genau die angezeigten Lieferungen (2026-12-06)
     )
   })
 })
+
+describe('Schutz gegen doppelte Labels (0160)', () => {
+  const gueltige = async (picking: string) =>
+    (
+      await h.sql<{ n: number }[]>`
+        select count(*)::int as n from shipments
+        where picking_id = ${picking} and state not in ('cancelled', 'failure')`
+    )[0].n
+  const sperren = async (picking: string) =>
+    (await h.sql<{ n: number }[]>`select count(*)::int as n from label_sperren where picking_id = ${picking}`)[0].n
+  const nurLabel = () => {
+    const f = new FormData()
+    f.set('nicht_ausbuchen', 'on')
+    return f
+  }
+
+  test('zwei gleichzeitige Label-Aufrufe für dieselbe Lieferung → genau ein Label', async () => {
+    const p = await lieferung('DOPPEL-1')
+    const ergebnisse = await Promise.allSettled([
+      aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: p, formData: nurLabel() }, ADMIN),
+      aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: p, formData: nurLabel() }, ADMIN),
+    ])
+    assert.equal(ergebnisse.filter((e) => e.status === 'fulfilled').length, 1, 'genau ein Aufruf gelingt')
+    const abgelehnt = ergebnisse.find((e) => e.status === 'rejected') as PromiseRejectedResult
+    assert.match(String(abgelehnt.reason?.message), /gerade schon ein Label|existiert bereits ein Label/)
+    assert.equal(await gueltige(p), 1)
+    assert.equal(await sperren(p), 0, 'die Sperre wird freigegeben')
+  })
+
+  test('frische Sperre hält an, verwaiste wird übernommen', async () => {
+    const p = await lieferung('DOPPEL-2')
+    await h.sql`insert into label_sperren (picking_id) values (${p})`
+    await assert.rejects(
+      aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: p, formData: nurLabel() }, ADMIN),
+      /gerade schon ein Label erstellt/,
+    )
+    assert.equal(await gueltige(p), 0)
+    assert.equal(await sperren(p), 1, 'eine fremde Sperre bleibt stehen')
+
+    await h.sql`update label_sperren set seit = now() - interval '10 minutes' where picking_id = ${p}`
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: p, formData: nurLabel() }, ADMIN)
+    assert.equal(await gueltige(p), 1)
+    assert.equal(await sperren(p), 0)
+  })
+
+  test('Rückhalt: der eindeutige Index lässt keine zweite gültige Sendung zu', async () => {
+    const p = await lieferung('DOPPEL-3')
+    await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: p, formData: nurLabel() }, ADMIN)
+    await assert.rejects(
+      h.sql`insert into shipments (picking_id, billing_number, weight_g, shipment_number) values (${p}, '1', 500, 'DOPPEL-3-ZWEI')`,
+      (err: { code?: string; constraint_name?: string }) =>
+        err.code === '23505' && err.constraint_name === 'shipments_picking_gueltig_uq',
+    )
+    // Stornierte zählen nicht — ein Ersatz-Label nach Storno bleibt möglich.
+    await h.sql`update shipments set state = 'cancelled' where picking_id = ${p}`
+    await h.sql`insert into shipments (picking_id, billing_number, weight_g, shipment_number) values (${p}, '1', 500, 'DOPPEL-3-ERSATZ')`
+    assert.equal(await gueltige(p), 1)
+  })
+})

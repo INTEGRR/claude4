@@ -9,6 +9,43 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Schutz gegen doppelte Labels: Sperre je Lieferung und eindeutiger Index
+
+Vor dem Label prüfte `createLabelForPicking` nur per Zählung, ob schon eines
+existiert; es gab weder Sperre noch eindeutigen Index. Zwei Arbeitsplätze mit
+überlappender Auswahl konnten fast gleichzeitig zwei kostenpflichtige Labels
+erzeugen (im Test nachgestellt: ohne Sperre entstehen beide). Vom Betreiber
+freigegeben (Vorab-Korrektur c).
+
+- **Sperrtabelle `label_sperren`** (Migration 0160, `picking_id` als
+  Primärschlüssel, `seit`): Einfügen = Sperre nehmen, vor der Prüfung und
+  dem DHL-Aufruf; Freigabe im `finally`, nur die eigene (Vergleich über den
+  Zeitstempel). Verwaist nach 5 Minuten (DHL-Aufruf höchstens 25 s) →
+  übernehmbar. Kein Session-Lock, keine Transaktion über den DHL-Aufruf —
+  Transaktions-Pooler, Pool höchstens 10.
+- **Warum nicht das Muster `kommissionierung_seit`:** dort wird in zwei
+  Schritten gelesen und gesetzt (nicht atomar, für „wer sammelt gerade"
+  genügt das), und eine neue Spalte an `stock_pickings` würde bei
+  ausgebuchten Lieferungen (Ersatz-Label) deren Update-Trigger berühren. Das
+  Einfügen in eine eigene Tabelle entscheidet atomar über den
+  Primärschlüssel.
+- **Rückhalt: eindeutiger Teil-Index** `shipments_picking_gueltig_uq` auf
+  `shipments(picking_id) where picking_id is not null and state not in
+  ('cancelled','failure')` — rein additiv, in der Produktion keine
+  Dubletten (geprüft). Scheitert das Speichern der Sendung trotzdem (Index
+  oder anderer Fehler), ist das Label bei DHL schon gekauft: KRNL storniert
+  es sofort über den bestehenden Storno-Weg (`cancelShipment`) und meldet den
+  Fall als Fehler am Beleg; scheitert auch das Storno, nennt die Meldung die
+  Sendungsnummer und dass sie im DHL-Portal storniert werden muss.
+- `label_sperren` steht im KI-Schema (`schema-doku.ts`); `demodaten_loeschen`
+  leert sie von selbst (sie ist nicht in der Behalten-Liste).
+- Nicht angefasst: das Rückversand-Label einer Reparatur
+  (`createLabelForRepair`) prüft weiter nur per Zählung.
+- Tests: `tests/prozesse/label-ausbuchen.test.ts` (zwei gleichzeitige
+  Aufrufe → genau ein Label; frische Sperre hält an, verwaiste wird
+  übernommen; Index lässt keine zweite gültige Sendung zu). Doku:
+  [module/versand.md](module/versand.md).
+
 ## 2026-12-06 — Massendruck verarbeitet genau die angezeigten Lieferungen
 
 Der Massendruck filterte beim Klick neu und nahm die ersten 25 nach Termin:

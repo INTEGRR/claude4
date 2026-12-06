@@ -424,7 +424,58 @@ export async function createLabelForPicking(
       'DHL ist nicht konfiguriert — API-Key, GKP-Zugang und Abrechnungsnummer sind Umgebungsvariablen; was fehlt, zeigt Einstellungen → Schnittstellen.',
     )
   }
+  // Schutz gegen doppelte Labels (0160): die Sperre deckt Prüfung, DHL-Aufruf
+  // und Speichern ab — zwei Arbeitsplätze können nicht gleichzeitig für
+  // dieselbe Lieferung ein Label kaufen.
+  const sperre = await labelSperreNehmen(pickingId)
+  try {
+    return await labelFuerPickingUnterSperre(pickingId, opts)
+  } finally {
+    await labelSperreFreigeben(pickingId, sperre)
+  }
+}
 
+/** Nach so vielen Minuten gilt eine Label-Sperre als verwaist (Absturz im DHL-Aufruf, der höchstens 25 s dauert). */
+export const LABEL_SPERRE_MINUTEN = 5
+
+/**
+ * Label-Sperre nehmen (0160): Einfügen in label_sperren — der Primärschlüssel
+ * entscheidet atomar, auch über den Transaktions-Pooler (kein Session-Lock,
+ * keine Transaktion über den DHL-Aufruf). Eine verwaiste Sperre wird
+ * übernommen. Liefert den Zeitstempel, an dem die eigene Sperre erkannt wird.
+ */
+async function labelSperreNehmen(pickingId: string): Promise<string> {
+  const [neu] = await sql<{ seit: string }[]>`
+    insert into label_sperren (picking_id) values (${pickingId})
+    on conflict (picking_id) do update set seit = now()
+      where label_sperren.seit < now() - make_interval(mins => ${LABEL_SPERRE_MINUTEN})
+    returning seit::text as seit`
+  if (neu) return neu.seit
+  throw new Error(
+    'Für diese Lieferung wird gerade schon ein Label erstellt (anderer Arbeitsplatz oder doppelter Klick). ' +
+      'Bitte kurz warten und die Liste neu laden.',
+  )
+}
+
+/** Nur die EIGENE Sperre freigeben — eine inzwischen übernommene bleibt stehen. */
+async function labelSperreFreigeben(pickingId: string, seit: string): Promise<void> {
+  // Als Text vergleichen: ein Zeitstempel-Parameter verlöre in postgres.js
+  // die Mikrosekunden und träfe die eigene Sperre nie.
+  await sql`delete from label_sperren where picking_id = ${pickingId} and seit::text = ${seit}`.catch(
+    () => undefined,
+  )
+}
+
+/** Verstoß gegen den eindeutigen Teil-Index shipments_picking_gueltig_uq (0160)? */
+function istDoppelLabel(err: unknown): boolean {
+  const e = err as { code?: string; constraint_name?: string } | null
+  return e?.code === '23505' && e.constraint_name === 'shipments_picking_gueltig_uq'
+}
+
+async function labelFuerPickingUnterSperre(
+  pickingId: string,
+  opts: { weightG?: number; product?: string; printFormat?: string },
+): Promise<CreateLabelResult> {
   // Fulfillment-Halt (0134): frisch im Shop nachsehen, bevor ein Label Geld
   // kostet und ausbucht — angehaltene Bestellungen gehen nicht raus.
   const { versandHaltPruefen } = await import('@/modules/integrationen/shop-halt')
@@ -456,7 +507,9 @@ export async function createLabelForPicking(
   const { result, labelPath, printFormat } = await dhlLabelErzeugen(sendung)
 
   const warnings = [...result.warnings, ...sendung.zollHinweise]
-  const [shipment] = await sql<{ id: string }[]>`
+  let shipment: { id: string }
+  try {
+    const [neu] = await sql<{ id: string }[]>`
     insert into shipments (
       picking_id, sales_order_id, dhl_product, billing_number, weight_g,
       insured_value, rule_name, packaging_id,
@@ -470,6 +523,28 @@ export async function createLabelForPicking(
       ${warnings.length ? sql.json(warnings) : null},
       ${result.zollBase64 ? Buffer.from(result.zollBase64, 'base64') : null})
     returning id`
+    shipment = neu
+  } catch (err) {
+    // Das Label ist bei DHL schon gekauft, aber nicht in KRNL — es darf nicht
+    // unbemerkt bleiben: sofort stornieren, sonst laut melden (0160).
+    let storniert = false
+    try {
+      await cancelShipment(result.shipmentNumber)
+      storniert = true
+    } catch {
+      storniert = false
+    }
+    const grund = istDoppelLabel(err)
+      ? 'Für diese Lieferung gibt es inzwischen schon ein gültiges Label (doppeltes Label verhindert).'
+      : `Das Label ließ sich nicht speichern: ${err instanceof Error ? err.message : String(err)}.`
+    const folge = storniert
+      ? ` Das eben erzeugte DHL-Label ${result.shipmentNumber} wurde wieder storniert.`
+      : ` ACHTUNG: Das eben erzeugte DHL-Label ${result.shipmentNumber} ließ sich nicht stornieren — ` +
+        'bitte im DHL-Geschäftskundenportal stornieren, sonst wird es berechnet.'
+    await sql`select log_event('stock_picking', ${pickingId}, 'error',
+      ${`${grund}${folge}`.slice(0, 1000)}, 'system')`.catch(() => undefined)
+    throw new Error(`${grund}${folge}`)
+  }
 
   await sql`select log_event('stock_picking', ${pickingId}, 'note',
     ${`DHL-Label erstellt: ${result.shipmentNumber} (${product}` +
