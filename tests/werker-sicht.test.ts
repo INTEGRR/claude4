@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { AREA_LABELS, canAccess, canWrite, siehtVorgaenge } from '../src/modules/auth/permissions.ts'
 import { REGISTRY } from '../src/modules/prozesse/registry/index.ts'
 import { aktionErlaubt } from '../src/modules/prozesse/torwaechter.ts'
+import { partnerMitEmail } from '../src/modules/kontakte/partner-auswahl.ts'
 
 /**
  * Werker-Sicht (Entscheidungslog 2026-11-29): Lager- und
@@ -166,5 +167,31 @@ describe('Werker-Sicht: Aktionen der gesperrten Seiten', () => {
       assert.ok(r[name], `Aktion ${name} gibt es nicht mehr`)
       assert.equal(aktionErlaubt(r[name], 'fertigung'), true, `fertigung darf ${name} nicht mehr`)
     }
+  })
+})
+
+describe('Werker-Sicht: Kundensuche ohne E-Mail (2026-12-06)', () => {
+  test('E-Mail von Partnern nur mit dem Recht Kontakte', () => {
+    for (const rolle of WERKER) assert.equal(partnerMitEmail(rolle), false, String(rolle))
+    assert.equal(partnerMitEmail('admin'), true)
+    // Gleiche Antwort wie die Rollenmatrix — eine Wahrheit, kein zweiter Schalter.
+    for (const rolle of ['admin', 'verwaltung', 'mitarbeiter', 'lager', 'fertigung'] as const) {
+      assert.equal(partnerMitEmail(rolle), canAccess(rolle, 'kontakte'), rolle)
+    }
+    assert.equal(partnerMitEmail('lager', ['kontakte']), canAccess('lager', 'kontakte', ['kontakte']))
+  })
+
+  test('der Endpunkt sucht Partner nur über partnerSuche, mit dem Recht des Benutzers', () => {
+    const route = lies('src/app/api/auswahl/route.ts')
+    assert.match(route, /partnerSuche\(sql, [^)]*partnerMitEmail\(user\.rollen, user\.befugnisse\)\)/)
+    assert.doesNotMatch(route, /\.email\b/, 'keine eigene E-Mail-Abfrage im Endpunkt — nur über partnerSuche')
+  })
+
+  test('jede E-Mail-Stelle der Partnersuche hängt am Recht', () => {
+    const quelle = lies('src/modules/kontakte/partner-auswahl.ts')
+    const sqlTeil = quelle.slice(quelle.indexOf('return db<'))
+    const stellen = sqlTeil.split('\n').filter((z) => z.includes('p.email'))
+    assert.ok(stellen.length >= 2, 'Ausgabe und Suche')
+    for (const z of stellen) assert.match(z, /when \$\{mitEmail\}::boolean then/, z.trim())
   })
 })

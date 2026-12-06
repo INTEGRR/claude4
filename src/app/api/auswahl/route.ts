@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { sql } from '@/db/client'
 import { currentUser } from '@/modules/auth'
 import { type NachladeArt, NACHLADE_ARTEN, suchWoerter } from '@/modules/shared/auswahl-suche'
+import { type PartnerArt, partnerMitEmail, partnerSuche } from '@/modules/kontakte/partner-auswahl'
 
 /**
  * Serversuche für Auswahlfelder (A2, Entscheidungslog 2026-11-27).
@@ -10,7 +11,8 @@ import { type NachladeArt, NACHLADE_ARTEN, suchWoerter } from '@/modules/shared/
  * 557 Varianten und 2 561 Kunden fehlte, was dahinter liegt. Dieses
  * Endpunkt sucht in ALLEN Einträgen: jedes Wort muss vorkommen (Name,
  * Artikelnummer, Barcode bzw. Name, Ort, E-Mail), höchstens 40 Treffer.
- * Nur lesend, nur für angemeldete Benutzer.
+ * Nur lesend, nur für angemeldete Benutzer. Die E-Mail von Partnern nur mit
+ * dem Recht 'kontakte' (2026-12-06) — Werker suchen nach Name und Ort.
  */
 export async function GET(request: Request) {
   const user = await currentUser()
@@ -39,14 +41,6 @@ export async function GET(request: Request) {
       order by 2 limit 40`
     return NextResponse.json({ treffer })
   }
-  const treffer = await sql<{ wert: string; text: string; suche: string }[]>`
-    select p.id as wert, p.name || coalesce(' · ' || nullif(p.city, ''), '') as text, coalesce(p.email, '') as suche
-    from partners p
-    where p.active
-      and (${art} <> 'kunde' or p.is_customer)
-      and (${art} <> 'lieferant' or p.is_vendor)
-      and (select bool_and(lower(p.name || ' ' || coalesce(p.city, '') || ' ' || coalesce(p.email, '')) like m)
-           from unnest(${muster}::text[]) m)
-    order by lower(p.name) limit 40`
+  const treffer = await partnerSuche(sql, art as PartnerArt, muster, partnerMitEmail(user.rollen, user.befugnisse))
   return NextResponse.json({ treffer })
 }

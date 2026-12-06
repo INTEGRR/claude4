@@ -9,6 +9,28 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Kundensuche der Auswahlfelder ohne E-Mail für Werker
+
+`/api/auswahl` prüfte nur die Anmeldung und lieferte bei Kunden,
+Lieferanten und Partnern die E-Mail im Feld `suche` — jeder Nutzer, auch
+Lager und Fertigung, konnte so Kontakte samt E-Mail abrufen (40 je Suche,
+rund 2.780 Kontakte), obwohl Werker die Kontakte sonst nicht sehen
+(Werker-Sicht, 2026-11-29). Vom Betreiber freigegeben (Vorab-Korrektur d).
+
+- **E-Mail nur mit dem Recht `kontakte`** (`canAccess`): ausgegeben UND
+  durchsucht. Ohne das Recht sucht das Feld weiter in Name und Ort — die
+  Werker-Formulare „Neue Reparatur" und „Retoure anlegen" (Kundenfeld mit
+  `nachladen="kunde"`) funktionieren unverändert.
+- Die Partnersuche ist aus dem Endpunkt geschnitten
+  (`partnerSuche`/`partnerMitEmail` in
+  `src/modules/kontakte/partner-auswahl.ts`), damit sie testbar ist.
+- Wächter `tests/werker-sicht.test.ts`: Werker bekommen keine E-Mail, die
+  Antwort folgt der Rollenmatrix, der Endpunkt fragt keine E-Mail selbst ab
+  und jede E-Mail-Stelle der Abfrage hängt am Recht. Logiktest gegen echte
+  Datenbank: `tests/prozesse/partner-auswahl.test.ts`.
+- Doku: [prozesse.md](prozesse.md) (Werker-Sicht),
+  [module/stammdaten.md](module/stammdaten.md).
+
 ## 2026-12-06 — Schutz gegen doppelte Labels: Sperre je Lieferung und eindeutiger Index
 
 Vor dem Label prüfte `createLabelForPicking` nur per Zählung, ob schon eines

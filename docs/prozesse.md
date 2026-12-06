@@ -712,6 +712,11 @@ Reparaturen.
 - **Links:** Artikel-, Kontakt-, Los- und Anfragenamen bleiben als Text
   stehen, sind aber nur für die Rollen ein Link, die das Ziel sehen
   (`BereichsLink`).
+- **Kundensuche in Auswahlfeldern** (seit 2026-12-06): `GET /api/auswahl`
+  gibt die E-Mail eines Partners nur mit dem Recht `kontakte` aus und
+  durchsucht sie nur dann (`partnerSuche` in
+  `src/modules/kontakte/partner-auswahl.ts`). Werker finden Kunden für
+  „Neue Reparatur" und „Retoure anlegen" weiter über Name und Ort.
 
 Folge im Ablauf: eine **Reparaturanfrage nimmt das Büro an**; Lager und
 Fertigung sehen erst den Reparaturauftrag (RMA-Nummer, Retourenlabel).
