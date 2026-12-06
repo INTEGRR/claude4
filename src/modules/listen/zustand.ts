@@ -18,11 +18,25 @@ export const TEXT_OPS: readonly { op: TextOp; label: string; endung: string; ohn
 
 export const brauchtText = (op: TextOp): boolean => !TEXT_OPS.find((t) => t.op === op)?.ohneText
 
+/** Schnellwahl des Datumsfelds — Tage nach deutscher Zeit, Woche Montag bis Sonntag. */
+export type DatumSchnell = 'heute' | 'gestern' | 'woche' | '7tage' | 'monat' | 'vormonat'
+
+export const DATUM_SCHNELL: readonly { wert: DatumSchnell; label: string }[] = [
+  { wert: 'heute', label: 'heute' },
+  { wert: 'gestern', label: 'gestern' },
+  { wert: 'woche', label: 'diese Woche' },
+  { wert: '7tage', label: 'letzte 7 Tage' },
+  { wert: 'monat', label: 'dieser Monat' },
+  { wert: 'vormonat', label: 'letzter Monat' },
+]
+
 export type FeldFilter =
   | { typ: 'auswahl'; werte: string[] }
   | { typ: 'janein'; wert: boolean }
   /** Grenzen inklusive; beim Gewicht in Gramm. */
   | { typ: 'bereich'; ab: number | null; bis: number | null }
+  /** Schnellwahl ODER von–bis (ISO-Tage `JJJJ-MM-TT`, beide inklusive). */
+  | { typ: 'datum'; schnell: DatumSchnell | null; ab: string | null; bis: string | null }
   | { typ: 'text'; op: TextOp; text: string }
   /** Artikel-IDs (alle Varianten) und einzelne Varianten-IDs. */
   | { typ: 'produkt'; artikel: string[]; varianten: string[]; nur: boolean }
@@ -51,6 +65,8 @@ export function filterWirkt(f: FeldFilter): boolean {
       return true
     case 'bereich':
       return f.ab !== null || f.bis !== null
+    case 'datum':
+      return f.schnell !== null || f.ab !== null || f.bis !== null
     case 'text':
       return !brauchtText(f.op) || f.text.trim() !== ''
     case 'produkt':

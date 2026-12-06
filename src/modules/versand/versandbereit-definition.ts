@@ -94,6 +94,7 @@ export const VERSANDBEREIT: ListenDefinition<VersandbereitEintrag> = {
       typ: 'produkt',
       standard: true,
       hinweis: 'Haken am Artikel = alle Varianten (auch künftige); aufklappen für einzelne Varianten.',
+      nurText: 'nur Lieferungen, die ausschließlich Gewähltes enthalten',
       positionen: (z) => z.positionen.map((p) => ({ variante: p.variante, artikel: p.artikel })),
     },
     {

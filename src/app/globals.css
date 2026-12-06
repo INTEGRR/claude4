@@ -2724,7 +2724,9 @@ label.field > span.auswahl {
 .fl-sort { color: inherit; white-space: nowrap; }
 .fl-sort:hover { color: var(--text); }
 .fl-sortwahl { display: none; flex-wrap: wrap; gap: 6px 12px; padding: 8px 12px 0; }
+.fl-bereich input[type='date'] { width: 160px; }
 @media (max-width: 560px) {
+  .fl-janein button { min-height: 44px; }
   .filterleiste { padding: 10px 12px 2px; }
   .fl-chip, .fl-opt, .fl-suche button, .fl-ansichten .btn { min-height: 44px; }
   .fl-chip-text { min-height: 42px; }

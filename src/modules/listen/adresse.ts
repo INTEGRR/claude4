@@ -7,19 +7,30 @@
  *   feld=wert1,wert2               Haken (nur Codes/IDs)
  *   feld=ja | feld=nein            Ja/Nein (gelesen auch on/1/true, off/0/false)
  *   feld.ab=1 & feld.bis=3         Zahl/Gewicht (Gewicht in g), eine Grenze reicht
+ *   feld=heute|gestern|woche|7tage|monat|vormonat   Datum: Schnellwahl
+ *   feld.ab=2026-12-01 & feld.bis=2026-12-06        Datum: von–bis (Tage inklusive)
  *   feld=text                      Text enthält
  *   feld.beginnt= .endet= .genau= .ohne=    weitere Bedingungen
  *   feld.leer=1 | feld.gesetzt=1   ist leer / ist nicht leer
  *   produkt=t:<artikel>,v:<variante>   Artikel (alle Varianten) bzw. Varianten
- *   produkt.nur=…                  nur Lieferungen, die ausschließlich Gewähltes enthalten
+ *   produkt.nur=…                  nur Zeilen, die ausschließlich Gewähltes enthalten (wo die Liste das kennt)
  *   sort=feld | sort=-feld         Sortierung (− = absteigend)
  *
  * Unbekanntes und Ungültiges wirft nie: es fällt weg und wird als Hinweis
  * gemeldet („Filter … ignoriert"). Leere Werte (alte GET-Formulare schicken
  * `sku=`) fallen still weg.
  */
-import type { ListenDefinition, ListenFeld, ListenSchema } from './typen.ts'
-import { type FeldFilter, type FilterZustand, TEXT_OPS, type TextOp, brauchtText, filterWirkt } from './zustand.ts'
+import type { FeldBeschreibung, ListenBeschreibung, ListenSchema } from './typen.ts'
+import {
+  DATUM_SCHNELL,
+  type DatumSchnell,
+  type FeldFilter,
+  type FilterZustand,
+  TEXT_OPS,
+  type TextOp,
+  brauchtText,
+  filterWirkt,
+} from './zustand.ts'
 
 export type AdressParameter =
   /** Abfrage ohne `?`, z. B. die einer Ansicht. */
@@ -72,15 +83,28 @@ export function grammAusEingabe(roh: string, einheit: 'g' | 'kg'): number | null
   return Math.round(einheit === 'kg' ? n * 1000 : n)
 }
 
+/** ISO-Tag `JJJJ-MM-TT` prüfen (echter Kalendertag, Jahr 1900–2999); sonst null. */
+export function isoTag(roh: string): string | null {
+  const s = roh.trim()
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s)
+  if (!m) return null
+  const [j, mo, t] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  if (j < 1900 || j > 2999) return null
+  const d = new Date(Date.UTC(j, mo - 1, t))
+  return d.getUTCFullYear() === j && d.getUTCMonth() === mo - 1 && d.getUTCDate() === t ? s : null
+}
+
+const SCHNELL = new Set<string>(DATUM_SCHNELL.map((d) => d.wert))
+
 const JA = new Set(['ja', '1', 'on', 'true'])
 const NEIN = new Set(['nein', '0', 'off', 'false'])
 
-function feldVon<Z>(def: ListenDefinition<Z>, schluessel: string): ListenFeld<Z> | undefined {
+function feldVon(def: ListenBeschreibung, schluessel: string): FeldBeschreibung | undefined {
   return def.felder.find((f) => f.schluessel === schluessel)
 }
 
 /** Haken-Wert prüfen: feste Option oder die Prüffunktion des Feldes. */
-function hakenWert<Z>(feld: Extract<ListenFeld<Z>, { typ: 'auswahl' }>, roh: string): string | null {
+export function hakenWert(feld: Extract<FeldBeschreibung, { typ: 'auswahl' }>, roh: string): string | null {
   const w = roh.trim()
   if (!w) return null
   if (feld.pruefe) {
@@ -94,7 +118,7 @@ function hakenWert<Z>(feld: Extract<ListenFeld<Z>, { typ: 'auswahl' }>, roh: str
 }
 
 /** Liest die Adresse. Wirft nie — Unsinn wird zum Hinweis. */
-export function leseAdresse<Z>(def: ListenDefinition<Z>, params: AdressParameter): GeleseneAdresse {
+export function leseAdresse(def: ListenBeschreibung, params: AdressParameter): GeleseneAdresse {
   const zustand: FilterZustand = { q: '', filter: {}, sort: null }
   const ignoriert: string[] = []
   let roh: [string, string][]
@@ -130,15 +154,19 @@ export function leseAdresse<Z>(def: ListenDefinition<Z>, params: AdressParameter
       const punkt = k.indexOf('.')
       let basis = punkt < 0 ? k : k.slice(0, punkt)
       const endung = punkt < 0 ? '' : k.slice(punkt + 1)
+      let wertGelesen = wert
       const alias = def.aliase?.find((a) => a.von === basis && (!a.wenn || a.wenn(wert)))
-      if (alias) basis = alias.nach
+      if (alias) {
+        basis = alias.nach
+        if (alias.umschreiben) wertGelesen = alias.umschreiben(wert)
+      }
       const feld = feldVon(def, basis)
       if (!feld) {
         melde(k, wert, 'unbekanntes Feld')
         continue
       }
       const vorhanden = zustand.filter[feld.schluessel]
-      const fehler = feldLesen(feld, endung, wert, vorhanden, (f) => {
+      const fehler = feldLesen(feld, endung, wertGelesen, vorhanden, (f) => {
         zustand.filter[feld.schluessel] = f
       })
       if (fehler) melde(k, wert, fehler)
@@ -152,8 +180,8 @@ export function leseAdresse<Z>(def: ListenDefinition<Z>, params: AdressParameter
 }
 
 /** Ein Parameter für ein Feld; liefert den Fehlergrund oder null. */
-function feldLesen<Z>(
-  feld: ListenFeld<Z>,
+function feldLesen(
+  feld: FeldBeschreibung,
   endung: string,
   wert: string,
   vorhanden: FeldFilter | undefined,
@@ -198,6 +226,23 @@ function feldLesen<Z>(
       setze(b)
       return null
     }
+    case 'datum': {
+      const d =
+        vorhanden?.typ === 'datum' ? { ...vorhanden } : { typ: 'datum' as const, schnell: null as DatumSchnell | null, ab: null as string | null, bis: null as string | null }
+      const w = wert.trim().toLowerCase()
+      if (endung === '' && SCHNELL.has(w)) {
+        setze({ typ: 'datum', schnell: w as DatumSchnell, ab: null, bis: null })
+        return null
+      }
+      if (endung !== '' && endung !== 'ab' && endung !== 'bis') return `${feld.label} kennt „.${kurz(endung)}" nicht (ab, bis)`
+      const tag = isoTag(wert)
+      if (!tag) return `${feld.label}: kein Datum (JJJJ-MM-TT oder heute, gestern, woche, 7tage, monat, vormonat)`
+      d.schnell = null
+      if (endung === 'ab' || endung === '') d.ab = tag
+      if (endung === 'bis' || endung === '') d.bis = tag
+      setze(d)
+      return null
+    }
     case 'text': {
       const op = TEXT_OPS.find((t) => t.endung === endung)?.op as TextOp | undefined
       if (!op) return `${feld.label} kennt „.${kurz(endung)}" nicht`
@@ -211,6 +256,7 @@ function feldLesen<Z>(
       return null
     }
     case 'produkt': {
+      if (endung === 'nur' && !feld.nurText) return `${feld.label} kennt „.nur" nicht — eine Zeile hat hier genau ein Produkt`
       if (endung !== '' && endung !== 'nur') return `${feld.label} kennt „.${kurz(endung)}" nicht (nur)`
       const b =
         vorhanden?.typ === 'produkt'
@@ -264,6 +310,12 @@ export function schreibeAdresse(
     } else if (f.typ === 'bereich' && (typ === 'zahl' || typ === 'gewicht')) {
       if (f.ab !== null) teile.push(`${k}.ab=${zahlText(f.ab)}`)
       if (f.bis !== null) teile.push(`${k}.bis=${zahlText(f.bis)}`)
+    } else if (f.typ === 'datum' && typ === 'datum') {
+      if (f.schnell) teile.push(`${k}=${f.schnell}`)
+      else {
+        if (f.ab !== null) teile.push(`${k}.ab=${f.ab}`)
+        if (f.bis !== null) teile.push(`${k}.bis=${f.bis}`)
+      }
     } else if (f.typ === 'text' && typ === 'text') {
       const t = TEXT_OPS.find((x) => x.op === f.op)
       if (!t) continue

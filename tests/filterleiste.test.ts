@@ -439,6 +439,11 @@ const SCHNAPPSCHUSS: Record<string, string[]> = {
   ],
 }
 
+/** Standardfelder je Liste, wie beschlossen. */
+const STANDARD: Record<string, string[]> = {
+  'versand-bereit': ['produkt', 'methode', 'gewicht', 'sku', 'land'],
+}
+
 describe('Filterleiste: Wächter', () => {
   const listen = Object.values(LISTEN)
 
@@ -470,9 +475,19 @@ describe('Filterleiste: Wächter', () => {
   })
 
   test('höchstens Standardfelder plus zwölf; Standardfelder wie beschlossen', () => {
-    const std = D.felder.filter((f) => f.standard).map((f) => f.schluessel)
-    assert.deepEqual(std, ['produkt', 'methode', 'gewicht', 'sku', 'land'])
-    assert.ok(D.felder.length - std.length <= 12)
+    for (const def of listen) {
+      const std = def.felder.filter((f) => f.standard).map((f) => f.schluessel)
+      assert.deepEqual(std, STANDARD[def.id], def.id)
+      assert.ok(def.felder.length - std.length <= 12, `${def.id}: höchstens zwölf weitere Felder`)
+    }
+  })
+
+  test('keine Betragsfelder (Werker-Sicht ohne Recht „kosten")', () => {
+    for (const def of listen) {
+      for (const f of def.felder) {
+        assert.doesNotMatch(`${f.schluessel} ${f.label}`, /preis|betrag|kosten|wert\b|summe|umsatz|€/i, `${def.id}: ${f.schluessel}`)
+      }
+    }
   })
 
   test('Ansichten stehen in kanonischer Form und haben einen Satz', () => {

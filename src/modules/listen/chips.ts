@@ -3,8 +3,8 @@
  * aktivem Feld: Beschriftung, Bedingung (nur bei Text und „nur" beim
  * Produkt) und Wert — z. B. „Produkt · NATIVE 1800 HE · 3 von 6 Varianten".
  */
-import type { ListenDefinition, ListenFeld } from './typen.ts'
-import { type FeldFilter, type FilterZustand, TEXT_OPS, filterWirkt } from './zustand.ts'
+import type { FeldBeschreibung, ListenBeschreibung } from './typen.ts'
+import { DATUM_SCHNELL, type FeldFilter, type FilterZustand, TEXT_OPS, filterWirkt } from './zustand.ts'
 
 export interface Chip {
   schluessel: string
@@ -32,7 +32,13 @@ const varianten = (n: number) => `${n} ${n === 1 ? 'Variante' : 'Varianten'}`
 /** Beschriftungen je Feld und Wert, z. B. aus {@link optionenFuer} (Name zur Kartonage-ID). */
 export type WertLabels = ReadonlyMap<string, ReadonlyMap<string, string>>
 
-export function auswahlLabel<Z>(feld: Extract<ListenFeld<Z>, { typ: 'auswahl' }>, wert: string, labels?: WertLabels): string {
+/** `2026-12-01` → `1.12.2026`. */
+export function tagText(tag: string): string {
+  const [j, m, t] = tag.split('-')
+  return `${Number(t)}.${Number(m)}.${j}`
+}
+
+export function auswahlLabel(feld: Extract<FeldBeschreibung, { typ: 'auswahl' }>, wert: string, labels?: WertLabels): string {
   const o = feld.optionen?.find((x) => x.wert === wert)
   if (o) return o.label
   const l = labels?.get(feld.schluessel)?.get(wert)
@@ -42,7 +48,7 @@ export function auswahlLabel<Z>(feld: Extract<ListenFeld<Z>, { typ: 'auswahl' }>
 }
 
 /** Text eines Feldfilters — leer, wenn er nicht wirkt. */
-export function chipFuer<Z>(feld: ListenFeld<Z>, f: FeldFilter, namen?: ProduktNamen, wertLabels?: WertLabels): Chip | null {
+export function chipFuer(feld: FeldBeschreibung, f: FeldFilter, namen?: ProduktNamen, wertLabels?: WertLabels): Chip | null {
   if (!filterWirkt(f)) return null
   const basis = { schluessel: feld.schluessel, label: feld.label }
   if (feld.typ === 'auswahl' && f.typ === 'auswahl') {
@@ -57,6 +63,14 @@ export function chipFuer<Z>(feld: ListenFeld<Z>, f: FeldFilter, namen?: ProduktN
     if (f.ab !== null && f.bis !== null) wert = f.ab === f.bis ? t(f.ab) : `${t(f.ab)} – ${t(f.bis)}`
     else if (f.ab !== null) wert = `ab ${t(f.ab)}`
     else if (f.bis !== null) wert = `bis ${t(f.bis)}`
+    return { ...basis, op: '', wert }
+  }
+  if (feld.typ === 'datum' && f.typ === 'datum') {
+    let wert = ''
+    if (f.schnell) wert = DATUM_SCHNELL.find((d) => d.wert === f.schnell)?.label ?? f.schnell
+    else if (f.ab !== null && f.bis !== null) wert = f.ab === f.bis ? tagText(f.ab) : `${tagText(f.ab)} – ${tagText(f.bis)}`
+    else if (f.ab !== null) wert = `ab ${tagText(f.ab)}`
+    else if (f.bis !== null) wert = `bis ${tagText(f.bis)}`
     return { ...basis, op: '', wert }
   }
   if (feld.typ === 'text' && f.typ === 'text') {
@@ -92,7 +106,7 @@ export function chipFuer<Z>(feld: ListenFeld<Z>, f: FeldFilter, namen?: ProduktN
 }
 
 /** Chips aller wirksamen Filter in Definitionsreihenfolge. */
-export function chips<Z>(def: ListenDefinition<Z>, zustand: FilterZustand, namen?: ProduktNamen, wertLabels?: WertLabels): Chip[] {
+export function chips(def: ListenBeschreibung, zustand: FilterZustand, namen?: ProduktNamen, wertLabels?: WertLabels): Chip[] {
   const liste: Chip[] = []
   for (const feld of def.felder) {
     const f = zustand.filter[feld.schluessel]

@@ -6,7 +6,52 @@
  * Adresse und Zustand sind dieselben.
  */
 import type { ListenDefinition, ListenFeld, ProduktPosition } from './typen.ts'
-import { type FeldFilter, type FilterZustand, type TextOp, filterWirkt } from './zustand.ts'
+import { type DatumSchnell, type FeldFilter, type FilterZustand, type TextOp, filterWirkt } from './zustand.ts'
+
+const BERLIN = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' })
+
+/** Kalendertag eines Zeitpunkts nach deutscher Zeit (`JJJJ-MM-TT`); ein reines Datum bleibt, wie es ist. */
+export function berlinTag(wert: string | Date): string | null {
+  if (typeof wert === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(wert)) return wert
+  const d = typeof wert === 'string' ? new Date(wert) : wert
+  return Number.isNaN(d.getTime()) ? null : BERLIN.format(d)
+}
+
+const tagPlus = (tag: string, tage: number) => {
+  const d = new Date(`${tag}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + tage)
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Tage einer Schnellwahl (beide inklusive) relativ zu `heute` (deutscher
+ * Kalendertag) — dieselben Grenzen wie die festen SQL-Fragmente in
+ * src/modules/listen/sql.ts (Woche Montag bis Sonntag).
+ */
+export function schnellTage(schnell: DatumSchnell, heute: string): { ab: string; bis: string } {
+  const d = new Date(`${heute}T00:00:00Z`)
+  switch (schnell) {
+    case 'heute':
+      return { ab: heute, bis: heute }
+    case 'gestern':
+      return { ab: tagPlus(heute, -1), bis: tagPlus(heute, -1) }
+    case 'woche': {
+      const montag = tagPlus(heute, -((d.getUTCDay() + 6) % 7))
+      return { ab: montag, bis: tagPlus(montag, 6) }
+    }
+    case '7tage':
+      return { ab: tagPlus(heute, -6), bis: heute }
+    case 'monat': {
+      const erster = `${heute.slice(0, 7)}-01`
+      const naechster = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10)
+      return { ab: erster, bis: tagPlus(naechster, -1) }
+    }
+    case 'vormonat': {
+      const erster = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 10)
+      return { ab: erster, bis: tagPlus(`${heute.slice(0, 7)}-01`, -1) }
+    }
+  }
+}
 
 /** Suchtext normalisieren: klein, ohne Akzente, ß → ss. */
 export function normalisiere(s: string): string {
@@ -74,6 +119,14 @@ export function feldPasst<Z>(feld: ListenFeld<Z>, f: FeldFilter, zeile: Z): bool
       const n = feld.wert(zeile)
       if (n === null || !Number.isFinite(n)) return false
       return (f.ab === null || n >= f.ab) && (f.bis === null || n <= f.bis)
+    }
+    case 'datum': {
+      if (f.typ !== 'datum') return true
+      const roh = feld.wert(zeile)
+      const tag = roh ? berlinTag(roh) : null
+      if (!tag) return false
+      const g = f.schnell ? schnellTage(f.schnell, berlinTag(new Date()) ?? tag) : f
+      return (g.ab === null || tag >= g.ab) && (g.bis === null || tag <= g.bis)
     }
     case 'text': {
       if (f.typ !== 'text') return true

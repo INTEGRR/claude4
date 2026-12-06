@@ -1,9 +1,12 @@
 # Filterleiste — ein Baustein für Listen
 
-Stand 2026-12-06 (Entscheidungslog „Filterleiste: gemeinsamer Baustein,
-erste Liste Versandbereit"). Erste angeschlossene Liste: die Karte
-**Versandbereit** auf `/versand`, per Einstellung eingeschaltet (Standard
-aus, siehe [Umschalter](#umschalter)).
+Stand 2026-12-06 (Entscheidungslog „Filterleiste: ein Baustein für alle
+Listen", „Filterleiste: SQL-Baustein und Datumsfeld"). Angeschlossene Listen, je per Einstellung
+eingeschaltet (Standard aus, siehe [Umschalter](#umschalter)):
+
+| Liste | Seite | ausgewertet |
+|---|---|---|
+| **Versandbereit** (`versand-bereit`) | `/versand` | im Speicher (der Regelvorschlag entsteht in TypeScript) |
 
 ## Bedienung
 
@@ -35,8 +38,9 @@ Editor je Feldtyp — überall gleich:
 | Ja/Nein (`janein`) | Zwei Knöpfe; nochmal klicken hebt den Filter auf. Wirkt sofort. |
 | Zahl (`zahl`) | „von … bis …", ein Feld reicht, Grenzen inklusive. „Übernehmen". |
 | Gewicht (`gewicht`) | wie Zahl, Eingabe in g oder kg, deutsches Komma („1,5" kg). In der Adresse immer Gramm. |
+| Datum (`datum`) | Schnellwahl als Knöpfe — heute · gestern · diese Woche (Montag bis Sonntag) · letzte 7 Tage (heute und die sechs davor) · dieser Monat · letzter Monat; wirkt sofort, nochmal klicken hebt auf. Oder „von … bis …" (ein Tag reicht, beide Tage zählen mit), „Übernehmen". Tage immer nach deutscher Zeit (Europe/Berlin). |
 | Text (`text`) | Nur hier eine Bedingung: enthält · beginnt mit · endet mit · ist genau · enthält nicht · ist leer · ist nicht leer. Felder mit mehreren Werten (SKU je Position, Kunde/Empfänger/Firma): positive Bedingungen genügen mit einem Treffer, „enthält nicht" verlangt, dass keiner passt. „ist leer" bei der SKU = mindestens eine Position ohne SKU. |
-| Produkt (`produkt`) | Baum Eltern-Artikel → Varianten. Haken am Artikel = alle Varianten, auch archivierte und künftige (über die Artikel-ID); aufklappen für einzelne Varianten. Sind alle aktiven Varianten einzeln gewählt, wird daraus der Artikel. Zusatzhaken „nur Lieferungen, die ausschließlich Gewähltes enthalten". Suchfeld über Name, Merkmal und SKU. Merkmal-Filter über alle Artikel: Phase 2. |
+| Produkt (`produkt`) | Baum Eltern-Artikel → Varianten. Haken am Artikel = alle Varianten, auch archivierte und künftige (über die Artikel-ID); aufklappen für einzelne Varianten. Sind alle aktiven Varianten einzeln gewählt, wird daraus der Artikel. Zusatzhaken „nur Lieferungen, die ausschließlich Gewähltes enthalten" — nur, wo eine Zeile mehrere Positionen hat (`nurText` der Definition; Versandbereit ja — eine Liste mit genau einem Produkt je Zeile lässt ihn weg). Suchfeld über Name, Merkmal und SKU. Merkmal-Filter über alle Artikel: Phase 2. |
 
 Jede Änderung ist eine Navigation auf die neue Adresse — die Zurück-Taste
 nimmt sie zurück, der Link lässt sich teilen. Kein Scan-Sonderverhalten,
@@ -52,11 +56,13 @@ Der ganze Zustand steht in der Adresse (`src/modules/listen/adresse.ts`):
 | `feld=wert1,wert2` | Haken — nur Codes/IDs (`methode=V62KP,V66WPI`, `land=CH`) |
 | `feld=ja` / `feld=nein` | Ja/Nein (gelesen werden auch `on/1/true`, `off/0/false`) |
 | `feld.ab=1` · `feld.bis=3` | Zahl/Gewicht (Gewicht in g); `feld=1` heißt genau 1 |
+| `feld=heute` · `gestern` · `woche` · `7tage` · `monat` · `vormonat` | Datum: Schnellwahl |
+| `feld.ab=2026-12-01` · `feld.bis=2026-12-06` | Datum: von–bis (ISO-Tage, inklusive); `feld=2026-12-01` heißt genau dieser Tag |
 | `feld=text` | Text enthält |
 | `feld.beginnt=` · `.endet=` · `.genau=` · `.ohne=` | weitere Textbedingungen |
 | `feld.leer=1` · `feld.gesetzt=1` | ist leer / ist nicht leer |
 | `produkt=t:<artikel-id>,v:<varianten-id>` | Artikel (alle Varianten) bzw. einzelne Varianten |
-| `produkt.nur=…` | dasselbe, nur Lieferungen ausschließlich aus Gewähltem |
+| `produkt.nur=…` | dasselbe, nur Zeilen ausschließlich aus Gewähltem (wo die Liste das kennt; sonst Hinweis) |
 | `sort=feld` · `sort=-feld` | Sortierung (− = absteigend) |
 
 - Feldschlüssel: `^[a-z][a-z0-9_]*$`, eindeutig je Liste; `q`, `sort` und
@@ -85,6 +91,8 @@ Sie behalten ihre Bedeutung in beiden Stellungen des Umschalters:
 | `land=CH` | Lieferland = CH (auch `ch`, `CHE`) |
 | `produkt=V53WPAK` | Versandmethode = V53WPAK (Alias: ohne `t:`/`v:` und ein DHL-Code) |
 
+### Alte Adressen von /versand: Abgleich
+
 Der Prozesstest `tests/prozesse/filterleiste-versand.test.ts` gleicht für
 200 Kombinationen der vier alten Parameter die neue Auswertung gegen die
 alte Funktion ab. Zwei bewusste Unterschiede: das Lieferland folgt der
@@ -94,38 +102,83 @@ Kommissionieren; die alte Funktion zählte Gruppen gleicher SKU).
 
 ## Eine Liste anschließen
 
-1. **Definition** (rein, ohne Server) nach dem Muster
+1. **Definition** (rein, ohne Server). Im Speicher nach dem Muster
    `src/modules/versand/versandbereit-definition.ts`: `id`, Felder
    (`schluessel`, `label`, `typ`, `standard`, `hinweis`, Getter je Typ:
    `wert`/`werte`/`positionen`; Haken mit festen `optionen` oder `pruefe`),
    `sortierungen`, `ansichten` (kanonische Abfrage), `suchtext`,
-   `fremdeParameter`, ggf. `aliase`. Höchstens Standardfelder plus zwölf.
+   `fremdeParameter`, ggf. `aliase`. In der Datenbank als `SqlListe`
+   (`src/modules/listen/sql.ts`): dieselbe
+   Beschreibung, aber je Feld ein SQL-Ausdruck statt Getter, dazu `von`,
+   `basis`, `idSpalte`, `standardOrdnung`, `suchtext` als SQL
+   ([SQL-Baustein](#sql-baustein)). Höchstens Standardfelder plus zwölf.
 2. In `src/modules/listen/katalog.ts` eintragen und die Schlüssel in den
    Schnappschuss von `tests/filterleiste.test.ts`.
-3. Seite: `leseAdresse(def, searchParams)` → `filtere`/`sortiere`
-   (`src/modules/listen/auswerten.ts`) → `<Filterleiste definition={…}
-   zeilen={…} treffer={…} zustand={…} fremde={fremdeAus(…)}
-   ignoriert={…} />` und `SortKopf`/`SortWahl` für die Spaltenköpfe
+3. Seite: `leseAdresse(def, searchParams)`, dann im Speicher
+   `filtere`/`sortiere` (`src/modules/listen/auswerten.ts`) →
+   `<Filterleiste definition={…} zeilen={…} …/>`; in der Datenbank
+   `sqlZaehlung` (`src/modules/listen/sql-laden.ts`, Zähler, Produktbaum,
+   Gesamtzahl) und die eigene Zeilenabfrage mit `bedingungen`/`ordnung`
+   → `<Filterleiste definition={…} zaehlung={…} …/>`. Gemeinsam: `treffer`,
+   `zustand`, `fremde`, `ignoriert`, `SortKopf`/`SortWahl`
    (`src/components/filterleiste.tsx`). Tabelle mit `TableWrap karten`
-   und `data-label` je Zelle für das Handy.
+   (Handy: Karten, Beschriftung aus dem Spaltenkopf).
 4. Hängt an der Liste eine Client-Auswahl (Haken je Zeile), leert sie sich,
    sobald sich die kanonische Abfrage ändert (Versand: `AuswahlBereich
-   schluessel=…`) — sonst blieben bei einem Filterwechsel Haken an Zeilen
-   stehen, die nicht mehr angezeigt werden. Kein React-`key` um die Leiste:
-   der würde den offenen Editor bei jeder Änderung schließen.
+   schluessel=…`; bei einer blätternden Liste gehört die Seite mit in den
+   Schlüssel) — sonst blieben bei
+   einem Filterwechsel Haken an Zeilen stehen, die nicht mehr angezeigt
+   werden. Kein React-`key` um die Leiste: der würde den offenen Editor bei
+   jeder Änderung schließen.
 
-Heute rechnet die Auswertung im Speicher (Versandbereit braucht den
-Regelvorschlag aus TypeScript). **Schritt 3** ergänzt für Listen, die in
-der Datenbank filtern, einen SQL-Baustein: ein Feld bekommt dann einen
-SQL-Ausdruck, Adresse, Zustand, Chips und Editor bleiben dieselben (sie
-kennen nur das `ListenSchema`).
+## SQL-Baustein
+
+`src/modules/listen/sql.ts` (rein; der SQL-Tag wird hereingereicht —
+postgres.js `sql` oder im Test eine Attrappe) baut aus Definition und
+Zustand parametrisierte Fragmente; `sql-laden.ts` führt die Zähler aus.
+
+- **`bedingungen(t, def, zustand, { ohne, kontext })`** — `where`:
+  Grundmenge (`basis`), Schnellsuche (jedes Wort als `like` über
+  `suchtext`), alle Felder. `ohne` lässt ein Feld aus (Zähler).
+- **`ordnung(t, def, zustand)`** — `order by`: die gewählte Sortierung als
+  festes Fragment `asc nulls last`/`desc nulls last`, dann die
+  Standardreihenfolge, zuletzt die ID der Zeile (stabil beim Blättern).
+- **`zaehlAbfrage`/`produktZaehlAbfrage`** — Anzahl je Haken-Wert per
+  `group by` unter allen übrigen Bedingungen; je Artikel und Variante per
+  `grouping sets`, eine Zeile zählt je Artikel einmal.
+- **Geschlossene Tabelle Bedienung → SQL**:
+
+| Typ | SQL |
+|---|---|
+| Haken | `coalesce(ausdruck::text, '-') = any($werte::text[])` (`-` = „ohne") |
+| Ja/Nein | `coalesce(bedingung, false)` bzw. `not …` |
+| Zahl/Gewicht | `ausdruck >= $ab::numeric` / `<= $bis::numeric` |
+| Datum | `ausdruck >= (tag::timestamp at time zone 'Europe/Berlin')` und `< (folgetag …)` — Schnellwahl als feste Fragmente über `(now() at time zone 'Europe/Berlin')::date`, von–bis mit `$tag::date`; sommerzeitsicher |
+| Text | normalisiert (klein, Akzente weg, ß → ss — wie die Suche im Speicher) und `like $muster` mit Escaping wie `auswahl-suche.ts`; „ist genau" mit `=`; mehrere Spalten: positive Bedingungen mit `or`, „enthält nicht" als `not (… or …)`, „ist leer" = alle leer; je Position über `exists` auf eine Unterabfrage `wert` |
+| Produkt | `exists (select 1 from (positionen) pos where pos.artikel = any($t) or pos.variante = any($v))`; „nur" zusätzlich `not exists (… where not …)` |
+
+- **Nutzerwerte nur als Parameter**, vorher geprüft (`zustandPruefen`):
+  gültige Option oder Prüffunktion, UUID, endliche Zahl, echter ISO-Tag,
+  Text ≤ 100 Zeichen, Suche ≤ 200. Kein `.unsafe` unter
+  `src/modules/listen` (Wächter). Ein Test mit Attrappen-Tag
+  (`tests/filterleiste-sql.test.ts`) prüft für jede Feld×Bedienung einer
+  Testliste und jeder SQL-Liste des Katalogs, dass kein Nutzerwert im
+  SQL-Text steht. Der Prozesstest gegen eine echte Datenbank kommt mit der
+  ersten SQL-Liste.
+- **Kontext**: Werte wie „ich" ersetzt `imKontext` durch den Namen des
+  Benutzers — als Parameter.
+- **Lieferland in SQL** (`src/modules/versand/lieferland-sql.ts`):
+  dieselbe Formel wie `lieferland()` und das Label (Auftragsland, sonst
+  Partnerland, sonst DE; Alpha-3 → Alpha-2 über die eine Ländertabelle
+  als Parameter).
 
 ## Umschalter
 
 `settings.filterleiste.versand` (Standard aus), geschrieben über die
 Registry-Aktion `einstellungen.filterleiste_setzen` (Torwächter, Admin),
 bedienbar unter Einstellungen → Versand → „Filterleiste (Versandbereit)".
-Aus: `/versand` zeigt das bisherige GET-Formular mit vier Feldern und
+
+**Versandbereit** aus: `/versand` zeigt das bisherige GET-Formular mit vier Feldern und
 rechnet mit `versandbereitListe` wie vorher. Ein: Filterleiste, neue
 Spalten „Positionen" (Menge × Artikel · SKU) und „Versandmethode",
 höchstens 200 gerenderte Zeilen mit Hinweis „200 von N angezeigt — Filter
@@ -136,10 +189,12 @@ Lieferungen.
 ## Dateien
 
 - `src/modules/listen/` — Typen, Zustand, Adresse, Auswertung, Chips,
-  Katalog (rein, `tests/filterleiste.test.ts`).
+  Katalog (rein, `tests/filterleiste.test.ts`); `sql.ts` (SQL-Baustein,
+  rein, `tests/filterleiste-sql.test.ts`), `sql-laden.ts` (Zähler gegen
+  die Datenbank).
 - `src/components/filterleiste.tsx` — Server-Hülle (Ansichten, Suche,
   Ergebnis, Sortierköpfe); `src/components/filterleiste-insel.tsx` —
   Client-Insel (Chips, Feldwahl, Editoren, Produktbaum).
 - `src/modules/versand/versandbereit-definition.ts`,
   `versandbereit-eintraege.ts` (Zeilen und Produktbaum aus der Datenbank),
-  `dhl-produkte.ts` (die eine DHL-Produktliste).
+  `dhl-produkte.ts` (die eine DHL-Produktliste), `lieferland-sql.ts`.

@@ -9,6 +9,44 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Filterleiste: SQL-Baustein und Datumsfeld
+
+Schritt 3 des Plans, Teil 1. Listen, die in der Datenbank blättern
+(`/fertigung` mit `limit/offset` über 360+ Aufträge), können nicht im
+Speicher filtern — sonst stimmen Seiten und Zähler nicht. Deshalb ein
+**SQL-Baustein** (`src/modules/listen/sql.ts`) neben der Auswertung im
+Speicher; Adresse, Zustand, Chips und Editor bleiben für beide gleich
+(gemeinsame `ListenBeschreibung` in `typen.ts`).
+
+- **Geschlossene Tabelle Bedienung → SQL** je Feldtyp; eine Liste liefert
+  nur feste SQL-Ausdrücke (`SqlListe`: `von`, `basis`, `idSpalte`,
+  `standardOrdnung`, `suchtext`, je Feld ein Ausdruck). Gefiltert wird vor
+  `limit/offset`; Haken-Zähler per `group by` unter den übrigen
+  Bedingungen, Produktzähler per `grouping sets`.
+- **Nutzerwerte nur als Parameter**, vorher geprüft (gültige Option, UUID,
+  endliche Zahl, echter ISO-Tag, Text ≤ 100); LIKE mit Escaping wie
+  `auswahl-suche.ts`; kein `.unsafe` unter `src/modules/listen`;
+  Sortierung nur über feste Fragmente, ID als Stabilisator;
+  Positions-/Produktbedingungen als `exists`. Der SQL-Tag wird
+  hereingereicht — der Baustein ist rein und mit einer Attrappe testbar.
+- **Neuer Feldtyp Datum**: Schnellwahl (heute, gestern, diese Woche Mo–So,
+  letzte 7 Tage, dieser Monat, letzter Monat) oder von–bis; Tage nach
+  deutscher Zeit, als Bereichsvergleich
+  `(tag::date)::timestamp at time zone 'Europe/Berlin'` (sommerzeitsicher,
+  unabhängig von der Zeitzone der Sitzung). Adresse `feld=woche`,
+  `feld.ab=JJJJ-MM-TT`.
+- **„nur Gewähltes" je Liste**: der Zusatzhaken des Produktbaums erscheint
+  nur, wo eine Zeile mehrere Positionen hat (`nurText`); sonst ist
+  `.nur` ein Hinweis.
+- **Aliase mit Umschreiben** (`umschreiben`), damit alte Parameter mit
+  anderem Wert gelesen werden (`status=ueberfaellig` → `ueberfaellig=ja`).
+- Lieferland in SQL mit derselben Formel wie das Label
+  (`src/modules/versand/lieferland-sql.ts`, Ländertabelle als Parameter).
+- Wächter: Attrappen-Test „kein Nutzerwert im SQL-Text" für jede
+  Feld×Bedienung, kein `.unsafe`, keine Betragsfelder in Listen;
+  Prozesstest: jede Kombination läuft gegen eine echte Datenbank.
+- Doku: [module/filterleiste.md](module/filterleiste.md).
+
 ## 2026-12-06 — Versandbereit mit Filterleiste, per Schalter (Standard aus)
 
 Die Karte „Versandbereit" auf `/versand` ist die erste Liste mit der

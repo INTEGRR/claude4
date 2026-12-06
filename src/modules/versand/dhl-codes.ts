@@ -75,6 +75,16 @@ export function lieferland(auftragsLand: string | null | undefined, partnerLand:
   return toAlpha2(auftragsLand ?? partnerLand ?? 'DE')
 }
 
+/**
+ * Die Alpha-3 → Alpha-2-Tabelle als zwei gleich lange Listen — für den
+ * SQL-Ausdruck des Lieferlands (src/modules/versand/lieferland-sql.ts),
+ * damit SQL dieselbe Formel rechnet wie {@link lieferland}.
+ */
+export function alpha3Tabelle(): { alpha3: string[]; alpha2: string[] } {
+  const paare = Object.entries(ALPHA3)
+  return { alpha3: paare.map(([, a3]) => a3), alpha2: paare.map(([a2]) => a2) }
+}
+
 /** Ländercode aus einer Adresse prüfen: `ch`, `CH`, `CHE` → `CH`; sonst null. */
 export function landAusEingabe(roh: string): string | null {
   const s = roh.trim()

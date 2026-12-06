@@ -3,7 +3,7 @@ import Form from 'next/form'
 import { hrefFuer, leseAdresse, naechsteSortierung, schreibeAdresse } from '@/modules/listen/adresse'
 import { optionenFuer, zaehleProdukte } from '@/modules/listen/auswerten'
 import { type ProduktNamen, chips as chipsVon } from '@/modules/listen/chips'
-import { type ListenDefinition, schemaVon } from '@/modules/listen/typen'
+import { type ListenBeschreibung, type ListenDefinition, schemaVon } from '@/modules/listen/typen'
 import { type FilterZustand, istGefiltert } from '@/modules/listen/zustand'
 import { FilterleisteInsel, type InselArtikel, type InselOption } from './filterleiste-insel'
 
@@ -24,10 +24,22 @@ export interface BaumArtikel {
   varianten: { id: string; name: string; sku: string | null; aktiv: boolean }[]
 }
 
+/**
+ * Zähler einer Liste, die in der Datenbank filtert (src/modules/listen/sql.ts):
+ * Haken je Feld mit Anzahl, Zeilen je Artikel/Variante, Gesamtzahl ohne Filter.
+ */
+export interface FilterZaehlung {
+  optionen: Record<string, InselOption[]>
+  artikel: ReadonlyMap<string, number>
+  varianten: ReadonlyMap<string, number>
+  gesamt: number
+}
+
 export function Filterleiste<Z>({
   definition,
   pfad,
   zeilen,
+  zaehlung,
   treffer,
   zustand,
   fremde,
@@ -35,13 +47,17 @@ export function Filterleiste<Z>({
   produktBaum = [],
   einheit = ['Eintrag', 'Einträge'],
 }: {
-  definition: ListenDefinition<Z>
+  /** Eine Liste im Speicher (mit `zeilen`) oder in der Datenbank (mit `zaehlung`). */
+  definition: ListenBeschreibung
   pfad: string
-  /** Alle geladenen Zeilen — Zähler rechnen über sie. */
-  zeilen: readonly Z[]
+  /** Im Speicher: alle geladenen Zeilen — Zähler rechnen über sie. */
+  zeilen?: readonly Z[]
+  /** In der Datenbank: die fertigen Zähler. */
+  zaehlung?: FilterZaehlung
   /** Zahl der Treffer unter allen Filtern. */
   treffer: number
   zustand: FilterZustand
+  /** Parameter, die jede Filteränderung unverändert mitnimmt. */
   fremde: [string, string][]
   ignoriert: string[]
   produktBaum?: BaumArtikel[]
@@ -50,22 +66,29 @@ export function Filterleiste<Z>({
   const schema = schemaVon(definition)
   const abfrage = schreibeAdresse(schema, zustand)
   const ohneSort = schreibeAdresse(schema, { ...zustand, sort: null })
+  const imSpeicher = zaehlung ? null : (definition as ListenDefinition<Z>)
+  const alle = zeilen ?? []
 
   // Haken je Feld mit Anzahl unter allen übrigen Filtern.
   const optionen: Record<string, InselOption[]> = {}
   const wertLabels = new Map<string, Map<string, string>>()
   for (const f of definition.felder) {
     if (f.typ !== 'auswahl') continue
-    const liste = optionenFuer(definition, zeilen, zustand, f.schluessel)
-    optionen[f.schluessel] = liste.map(({ wert, label, anzahl }) => ({ wert, label, anzahl }))
+    const liste = imSpeicher
+      ? optionenFuer(imSpeicher, alle, zustand, f.schluessel).map(({ wert, label, anzahl }) => ({ wert, label, anzahl }))
+      : (zaehlung?.optionen[f.schluessel] ?? [])
+    optionen[f.schluessel] = liste
     wertLabels.set(f.schluessel, new Map(liste.map((o) => [o.wert, o.label])))
   }
 
   // Produktbaum mit Zählern; Namen für den Chip.
   const produktFeld = definition.felder.find((f) => f.typ === 'produkt')
-  const zahlen = produktFeld
-    ? zaehleProdukte(definition, zeilen, zustand, produktFeld.schluessel)
-    : { artikel: new Map<string, number>(), varianten: new Map<string, number>() }
+  const zahlen = zaehlung
+    ? { artikel: zaehlung.artikel, varianten: zaehlung.varianten }
+    : produktFeld && imSpeicher
+      ? zaehleProdukte(imSpeicher, alle, zustand, produktFeld.schluessel)
+      : { artikel: new Map<string, number>(), varianten: new Map<string, number>() }
+  const gesamt = zaehlung ? zaehlung.gesamt : alle.length
   const baum: InselArtikel[] = produktBaum
     .map((a) => ({
       ...a,
@@ -135,6 +158,7 @@ export function Filterleiste<Z>({
           standard: !!f.standard,
           hinweis: f.hinweis,
           beispiel: f.typ === 'text' ? f.beispiel : undefined,
+          nurText: f.typ === 'produkt' ? f.nurText : undefined,
         }))}
         chips={chips}
         optionen={optionen}
@@ -152,8 +176,8 @@ export function Filterleiste<Z>({
 
       <div className="fl-ergebnis small" role="status">
         <span>
-          <b>{treffer.toLocaleString('de-DE')}</b> von {zeilen.length.toLocaleString('de-DE')}{' '}
-          {zeilen.length === 1 ? einheit[0] : einheit[1]}
+          <b>{treffer.toLocaleString('de-DE')}</b> von {gesamt.toLocaleString('de-DE')}{' '}
+          {gesamt === 1 ? einheit[0] : einheit[1]}
         </span>
         {(gefiltert || zustand.q) && (
           <>
@@ -169,7 +193,7 @@ export function Filterleiste<Z>({
 }
 
 /** Sortierbarer Spaltenkopf: Klick auf-, nochmal absteigend, dritter Klick zurück zur Standardreihenfolge. */
-export function SortKopf<Z>({
+export function SortKopf({
   definition,
   pfad,
   zustand,
@@ -177,7 +201,7 @@ export function SortKopf<Z>({
   schluessel,
   children,
 }: {
-  definition: ListenDefinition<Z>
+  definition: ListenBeschreibung
   pfad: string
   zustand: FilterZustand
   fremde: [string, string][]
@@ -201,13 +225,13 @@ export function SortKopf<Z>({
 }
 
 /** Sortierung am Handy (dort fehlen die Spaltenköpfe): Schilder je Sortierung. */
-export function SortWahl<Z>({
+export function SortWahl({
   definition,
   pfad,
   zustand,
   fremde,
 }: {
-  definition: ListenDefinition<Z>
+  definition: ListenBeschreibung
   pfad: string
   zustand: FilterZustand
   fremde: [string, string][]

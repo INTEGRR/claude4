@@ -6,17 +6,16 @@
  * entstehen Adresse, Chips, Editor, Zähler und die Auswertung. Rein, ohne
  * Server-Abhängigkeit, unter blankem Node testbar (tests/filterleiste.test.ts).
  *
- * Heute rechnet jede angeschlossene Liste im Speicher (`wert`/`werte`/
- * `positionen` je Zeile). Schritt 3 ergänzt für datenbankgefilterte Listen
- * einen SQL-Baustein: dafür bekommt ein Feld zusätzlich einen SQL-Ausdruck
- * (z. B. `sql?: SqlAusdruck`) — Adresse, Zustand, Chips und Prüfung bleiben
- * dieselben, nur die Auswertung wandert in die Abfrage. Adresse und Editor
- * brauchen deshalb nur das {@link ListenSchema} (Schlüssel und Typ), nie
- * die Getter.
+ * Zwei Arten von Listen teilen dieselbe Beschreibung ({@link ListenBeschreibung}):
+ * im Speicher ({@link ListenDefinition}: `wert`/`werte`/`positionen` je
+ * Zeile, src/modules/listen/auswerten.ts) und in der Datenbank (`SqlListe`
+ * mit SQL-Ausdrücken je Feld, src/modules/listen/sql.ts — Schritt 3, für
+ * Listen, die in SQL blättern). Adresse, Zustand, Chips und Prüfung sind für
+ * beide dieselben; Adresse und Editor brauchen nur das {@link ListenSchema}.
  */
 
 /** Bedienung eines Feldes — überall gleich (docs/module/filterleiste.md). */
-export type FeldTyp = 'auswahl' | 'janein' | 'zahl' | 'gewicht' | 'text' | 'produkt'
+export type FeldTyp = 'auswahl' | 'janein' | 'zahl' | 'gewicht' | 'datum' | 'text' | 'produkt'
 
 /** Feldschlüssel in der Adresse: klein, ohne Punkt (der Punkt trennt die Bedingung). */
 export const SCHLUESSEL_MUSTER = /^[a-z][a-z0-9_]*$/
@@ -65,6 +64,15 @@ export interface ZahlFeld<Z> extends FeldBasis {
   wert: (zeile: Z) => number | null
 }
 
+/**
+ * Datum (Schritt 3): Schnellwahl (heute, gestern, diese Woche …) oder von–bis,
+ * Tage nach deutscher Zeit (Europe/Berlin). Wert = ISO-Zeitpunkt oder -Datum.
+ */
+export interface DatumFeld<Z> extends FeldBasis {
+  typ: 'datum'
+  wert: (zeile: Z) => string | null
+}
+
 /** Nur Textfelder haben eine Bedingung (enthält, beginnt mit …). */
 export interface TextFeld<Z> extends FeldBasis {
   typ: 'text'
@@ -93,10 +101,28 @@ export interface ProduktPosition {
 /** Baum Eltern-Artikel → Varianten; Haken am Artikel = alle Varianten (über die Artikel-ID). */
 export interface ProduktFeld<Z> extends FeldBasis {
   typ: 'produkt'
+  /**
+   * Beschriftung des Zusatzhakens „nur …, die ausschließlich Gewähltes
+   * enthalten". Ohne: kein Zusatzhaken (z. B. eine Variante je Zeile —
+   * „nur" hieße dasselbe wie der Haken selbst), `.nur` in der Adresse wird
+   * ignoriert.
+   */
+  nurText?: string
   positionen: (zeile: Z) => ProduktPosition[]
 }
 
-export type ListenFeld<Z> = AuswahlFeld<Z> | JaNeinFeld<Z> | ZahlFeld<Z> | TextFeld<Z> | ProduktFeld<Z>
+export type ListenFeld<Z> = AuswahlFeld<Z> | JaNeinFeld<Z> | ZahlFeld<Z> | DatumFeld<Z> | TextFeld<Z> | ProduktFeld<Z>
+
+/**
+ * Was Adresse, Chips und Editor über ein Feld wissen — ohne die Getter der
+ * Auswertung. Eine Liste im Speicher ({@link ListenFeld}) und eine in der
+ * Datenbank (src/modules/listen/sql.ts) haben dieselbe Beschreibung.
+ */
+export type FeldBeschreibung =
+  | (FeldBasis & { typ: 'auswahl' } & Pick<AuswahlFeld<never>, 'optionen' | 'pruefe' | 'wertLabel'>)
+  | (FeldBasis & { typ: 'janein' | 'zahl' | 'gewicht' | 'datum' })
+  | (FeldBasis & { typ: 'text' } & Pick<TextFeld<never>, 'jePosition' | 'ohneRaute' | 'beispiel'>)
+  | (FeldBasis & { typ: 'produkt'; nurText?: string })
 
 export interface Sortierung<Z> {
   schluessel: string
@@ -121,6 +147,8 @@ export interface Alias {
   von: string
   nach: string
   wenn?: (wert: string) => boolean
+  /** Schreibt den Wert um, z. B. `status=ueberfaellig` → `ueberfaellig=ja`. */
+  umschreiben?: (wert: string) => string
   grund: string
 }
 
@@ -133,22 +161,33 @@ export interface ListenSchema {
   aliase?: readonly Pick<Alias, 'von' | 'nach'>[]
 }
 
-export interface ListenDefinition<Z> extends ListenSchema {
+/**
+ * Die Beschreibung einer Liste ohne Auswertung — gemeinsam für Listen im
+ * Speicher ({@link ListenDefinition}) und in der Datenbank
+ * (`SqlListe`, src/modules/listen/sql.ts). Adresse, Chips und
+ * Filterleiste brauchen nur sie.
+ */
+export interface ListenBeschreibung extends ListenSchema {
   /** Eindeutige Kennung (Wächter-Schnappschuss). */
   id: string
   titel: string
-  felder: readonly ListenFeld<Z>[]
-  sortierungen: readonly Sortierung<Z>[]
+  felder: readonly FeldBeschreibung[]
+  sortierungen: readonly { schluessel: string; label: string }[]
   aliase?: readonly Alias[]
-  /** Alle Textspalten der Zeile für die Schnellsuche. */
-  suchtext: (zeile: Z) => string
   ansichten: readonly Ansicht[]
   /** Platzhalter der Schnellsuche. */
   suchHinweis: string
 }
 
+export interface ListenDefinition<Z> extends ListenBeschreibung {
+  felder: readonly ListenFeld<Z>[]
+  sortierungen: readonly Sortierung<Z>[]
+  /** Alle Textspalten der Zeile für die Schnellsuche. */
+  suchtext: (zeile: Z) => string
+}
+
 /** Das serialisierbare Schema einer Definition — für die Client-Inseln. */
-export function schemaVon<Z>(def: ListenDefinition<Z>): ListenSchema {
+export function schemaVon(def: ListenBeschreibung): ListenSchema {
   return {
     felder: def.felder.map((f) => ({ schluessel: f.schluessel, typ: f.typ })),
     sortierungen: def.sortierungen.map((s) => ({ schluessel: s.schluessel })),

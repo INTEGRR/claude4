@@ -3,10 +3,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useMemo, useState, useTransition } from 'react'
 import { Auswahl } from '@/components/auswahl'
-import { grammAusEingabe, hrefFuer, mitFilter, zahlLesen } from '@/modules/listen/adresse'
+import { grammAusEingabe, hrefFuer, isoTag, mitFilter, zahlLesen } from '@/modules/listen/adresse'
 import type { Chip } from '@/modules/listen/chips'
 import type { FeldTyp, ListenSchema } from '@/modules/listen/typen'
-import { type FeldFilter, type FilterZustand, TEXT_OPS, type TextOp, brauchtText } from '@/modules/listen/zustand'
+import { DATUM_SCHNELL, type FeldFilter, type FilterZustand, TEXT_OPS, type TextOp, brauchtText } from '@/modules/listen/zustand'
 
 /**
  * Client-Insel der Filterleiste (Entscheidungslog 2026-12-06): Chips,
@@ -22,6 +22,8 @@ export interface InselFeld {
   standard: boolean
   hinweis?: string
   beispiel?: string
+  /** Produkt: Beschriftung des Zusatzhakens „nur …" — ohne: kein Zusatzhaken. */
+  nurText?: string
 }
 
 export interface InselOption {
@@ -43,6 +45,7 @@ const TYPNAME: Record<FeldTyp, string> = {
   janein: 'Ja/Nein',
   zahl: 'Zahl',
   gewicht: 'Gewicht',
+  datum: 'Datum',
   text: 'Text',
   produkt: 'Produkt',
 }
@@ -224,10 +227,12 @@ function Editor({
     case 'zahl':
     case 'gewicht':
       return <BereichEditor feld={feld} filter={filter} setze={setze} />
+    case 'datum':
+      return <DatumEditor feld={feld} filter={filter} setze={setze} />
     case 'text':
       return <TextEditor feld={feld} filter={filter} setze={setze} />
     case 'produkt':
-      return <ProduktEditor filter={filter} baum={produktBaum} setze={setze} />
+      return <ProduktEditor filter={filter} baum={produktBaum} nurText={feld.nurText} setze={setze} />
   }
 }
 
@@ -375,6 +380,74 @@ function BereichEditor({
   )
 }
 
+function DatumEditor({
+  feld,
+  filter,
+  setze,
+}: {
+  feld: InselFeld
+  filter: FeldFilter | undefined
+  setze: (f: FeldFilter | null) => void
+}) {
+  const d = filter?.typ === 'datum' ? filter : { schnell: null, ab: null, bis: null }
+  const [ab, setAb] = useState(d.ab ?? '')
+  const [bis, setBis] = useState(d.bis ?? '')
+  const [fehler, setFehler] = useState<string | null>(null)
+  const uebernehmen = (e: FormEvent) => {
+    e.preventDefault()
+    const a = ab.trim() === '' ? null : isoTag(ab)
+    const z = bis.trim() === '' ? null : isoTag(bis)
+    if ((ab.trim() && !a) || (bis.trim() && !z)) {
+      setFehler('Bitte ein Datum wählen.')
+      return
+    }
+    if (a && z && a > z) {
+      setFehler('„von" liegt nach „bis".')
+      return
+    }
+    setFehler(null)
+    setze(a === null && z === null ? null : { typ: 'datum', schnell: null, ab: a, bis: z })
+  }
+  return (
+    <>
+      <div className="actions fl-janein" style={{ gap: 6, flexWrap: 'wrap' }}>
+        {DATUM_SCHNELL.map((s) => (
+          <button
+            key={s.wert}
+            type="button"
+            aria-pressed={d.schnell === s.wert}
+            className={d.schnell === s.wert ? 'fl-gedrueckt' : undefined}
+            title={`${feld.label}: ${s.label} (deutsche Zeit) — nochmal klicken hebt den Filter auf.`}
+            onClick={() => setze(d.schnell === s.wert ? null : { typ: 'datum', schnell: s.wert, ab: null, bis: null })}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <form className="fl-bereich" onSubmit={uebernehmen}>
+        <label className="field">
+          <span>von</span>
+          <input type="date" value={ab} onChange={(e) => setAb(e.target.value)} aria-invalid={!!fehler} />
+        </label>
+        <label className="field">
+          <span>bis</span>
+          <input type="date" value={bis} onChange={(e) => setBis(e.target.value)} aria-invalid={!!fehler} />
+        </label>
+        <div className="field">
+          <button type="submit" className="primary" title="Übernimmt den Zeitraum als Filter.">
+            Übernehmen
+          </button>
+        </div>
+        {fehler ? (
+          <p className="small fl-fehler" role="alert">{fehler}</p>
+        ) : (
+          <p className="small muted fl-hinweis">Ein Tag reicht; beide Tage zählen mit. Woche = Montag bis Sonntag.</p>
+        )}
+      </form>
+    </>
+  )
+}
+
 function TextEditor({
   feld,
   filter,
@@ -422,10 +495,12 @@ function TextEditor({
 function ProduktEditor({
   filter,
   baum,
+  nurText,
   setze,
 }: {
   filter: FeldFilter | undefined
   baum: InselArtikel[]
+  nurText?: string
   setze: (f: FeldFilter | null) => void
 }) {
   const start = filter?.typ === 'produkt' ? filter : { artikel: [] as string[], varianten: [] as string[], nur: false }
@@ -552,15 +627,17 @@ function ProduktEditor({
           )
         })}
       </div>
-      <label className="fl-opt fl-nur" title="Zeigt nur Lieferungen, in denen nichts anderes steckt.">
-        <input
-          type="checkbox"
-          checked={nur}
-          disabled={!artikel.length && !varianten.length}
-          onChange={() => melde(artikel, varianten, !nur)}
-        />
-        <span>nur Lieferungen, die ausschließlich Gewähltes enthalten</span>
-      </label>
+      {nurText && (
+        <label className="fl-opt fl-nur" title="Zeigt nur Zeilen, in denen nichts anderes steckt.">
+          <input
+            type="checkbox"
+            checked={nur}
+            disabled={!artikel.length && !varianten.length}
+            onChange={() => melde(artikel, varianten, !nur)}
+          />
+          <span>{nurText}</span>
+        </label>
+      )}
     </div>
   )
 }
