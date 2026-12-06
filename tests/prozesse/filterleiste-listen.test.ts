@@ -29,6 +29,7 @@ import { DATUM_SCHNELL, type FeldFilter, type FilterZustand, OHNE_FILTER, TEXT_O
 import { VERKAUF_AUFTRAEGE } from '../../src/modules/verkauf/auftraege-definition.ts'
 import { LAGER_TRANSFERS } from '../../src/modules/lager/transfers-definition.ts'
 import { LAGER_BESTAND } from '../../src/modules/lager/bestand-definition.ts'
+import { PRODUKTE } from '../../src/modules/produkte/produkte-definition.ts'
 
 const DATENBANK = 'erp_filterleiste_listen_check'
 const ADMIN = { name: 'filter-listen', role: 'admin' as const }
@@ -440,6 +441,91 @@ describe('Bestand', () => {
     const z = await sqlZaehlung(LAGER_BESTAND, OHNE_FILTER)
     assert.equal(z.optionen.kategorie.find((o) => o.wert === v.katKabel)?.label, 'Kabel', 'Pfad der Kategorie (Trigger pflegt full_path)')
     assert.equal(z.optionen.beschaffung.find((o) => o.wert === 'fertigung_ohne')?.anzahl, 1)
+  })
+})
+
+describe('Produkte', () => {
+  test('Daten: archiviertes Produkt, Dienstleistung, Tag, Preis', async () => {
+    const alt = await ware('LP-ALT', 0, 'Listen Altmodell')
+    await h.sql`update product_templates set active = false where id = ${alt.artikel}`
+    await h.sql`update product_variants set active = false where template_id = ${alt.artikel}`
+    v.pAlt = alt.artikel
+    const dienst = await ware('LP-GRAVUR', 0, 'Listen Gravur')
+    await h.sql`update product_templates set type = 'service', list_price = 15, can_be_purchased = true where id = ${dienst.artikel}`
+    v.pDienst = dienst.artikel
+    const [tg] = await h.sql<{ id: string }[]>`insert into tags (kind, name) values ('product', 'Neuheit') returning id`
+    v.pTag = tg.id
+    await h.sql`insert into product_tag_links (template_id, tag_id) values (${v.artikelA}, ${tg.id})`
+    await h.sql`update product_templates set list_price = 120 where id = ${v.artikelA}`
+    v.pBlau = (await h.sql<{ id: string }[]>`select template_id as id from product_variants where id = ${v.varianteB}`)[0].id
+  })
+
+  test('jedes Feld × jede Bedienung läuft fehlerfrei (aktive und Archiv)', async () => {
+    const n = await alleKombinationen(PRODUKTE)
+    await alleKombinationen(PRODUKTE, { umschalter: { archiv: '1' } })
+    assert.ok(n > 35, `${n} Kombinationen`)
+  })
+
+  test('alte Parameter (q, archiv, seite): dieselben Produkte in derselben Reihenfolge', async () => {
+    const { produktListe } = await import('../../src/modules/produkte/produktliste.ts')
+    const { suchMuster } = await import('../../src/modules/shared/auswahl-suche.ts')
+    /** Die Abfrage von /produkte vor der Filterleiste (Stand 05e1deb, produktPasst), nur IDs. */
+    async function alt(q: string, archiv: boolean, limit: number, offset: number) {
+      const muster = suchMuster(q)
+      const rows = await h.sql<{ id: string }[]>`
+        select pt.id from product_templates pt join uoms u on u.id = pt.uom_id
+        where pt.active = ${!archiv}
+          and (${muster.length === 0} or (select bool_and(lower(pt.name || ' ' || coalesce(pt.projekt, '') || ' ' || coalesce((
+                 select string_agg(coalesce(x.sku, '') || ' ' || coalesce(x.barcode, ''), ' ')
+                 from product_variants x where x.template_id = pt.id), '')) like m)
+              from unnest(${muster}::text[]) m))
+        order by pt.name limit ${limit} offset ${offset}`
+      return rows.map((r) => r.id)
+    }
+    let faelle = 0
+    let mitTreffern = 0
+    for (const q of ['', 'listen', 'lv-rot', 'native 1800', 'LP-ALT', 'alt listen', 'gibtsnicht']) {
+      for (const archiv of ['', '1']) {
+        const gelesen = leseAdresse(PRODUKTE, { q, archiv })
+        assert.deepEqual(gelesen.ignoriert, [])
+        const neu = (await produktListe(h.sql, gelesen.zustand, { limit: 1000, offset: 0 }, { umschalter: { archiv } })).map((r) => r.id)
+        const a = await alt(q, archiv === '1', 1000, 0)
+        assert.deepEqual(neu, a, `q=${q}&archiv=${archiv}`)
+        if (a.length) mitTreffern++
+        faelle++
+      }
+    }
+    assert.equal(faelle, 14)
+    assert.ok(mitTreffern >= 6, `${mitTreffern} Fälle mit Treffern`)
+    for (const offset of [0, 1, 2]) {
+      const neu = await produktListe(h.sql, OHNE_FILTER, { limit: 1, offset })
+      assert.deepEqual(neu.map((r) => r.id), await alt('', false, 1, offset))
+      if (neu.length) assert.equal(neu[0].gesamt, (await alt('', false, 1000, 0)).length)
+    }
+  })
+
+  test('neue Felder: Produkt/SKU über Varianten, Tag, Produktart, Preis nur mit Recht; Zähler', async () => {
+    const { produktListe } = await import('../../src/modules/produkte/produktliste.ts')
+    const ids = async (a: string, def = PRODUKTE) =>
+      (await produktListe(h.sql, leseAdresse(def, a).zustand, { limit: 100, offset: 0 }, {}, def)).map((r) => r.id)
+    assert.deepEqual(await ids(`produkt=v:${v.varianteB}`), [v.pBlau], 'Variante → ihr Produkt')
+    assert.deepEqual(await ids('sku.beginnt=lv-r'), [v.artikelA])
+    assert.deepEqual(await ids(`tag=${v.pTag}`), [v.artikelA])
+    assert.deepEqual(await ids('art=service'), [v.pDienst])
+    assert.deepEqual(await ids('preis.ab=100'), [v.artikelA])
+    assert.deepEqual(await ids('shop_projekt=NATIVE 1800'), [v.artikelA])
+    assert.ok((await ids('einkaufbar=ja')).includes(v.pDienst))
+    const ohne = fuerRechte(PRODUKTE, { kosten: false })
+    assert.equal(leseAdresse(ohne, 'preis.ab=100').ignoriert.length, 1)
+    assert.ok((await ids('preis.ab=100', ohne)).length > 1, 'ohne Recht nicht still angewendet')
+    // Archiv: nur archivierte, Varianten-Spalte zählt dort alle.
+    const archiv = await produktListe(h.sql, OHNE_FILTER, { limit: 100, offset: 0 }, { umschalter: { archiv: '1' } })
+    assert.deepEqual(archiv.map((r) => [r.id, r.variants]), [[v.pAlt, 1]])
+    const { sqlZaehlung } = await import('../../src/modules/listen/sql-laden.ts')
+    const z = await sqlZaehlung(PRODUKTE, OHNE_FILTER, { umschalter: { archiv: '' } })
+    assert.equal(z.gesamt, (await h.sql`select 1 from product_templates where active`).length)
+    assert.equal(z.optionen.tag.find((o) => o.wert === v.pTag)?.label, 'Neuheit')
+    assert.equal(z.optionen.art.find((o) => o.wert === 'service')?.anzahl, 1)
   })
 })
 

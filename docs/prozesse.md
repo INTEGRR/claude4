@@ -304,7 +304,7 @@ start → ereignis „Bestellung eingegangen" (shop:bestellung_eingegangen, conf
   Status der Fertigungsaufträge wird nur gelesen (Belegstatus bleibt die
   einzige Zustandswahrheit).
   Schritt 4 schließt lesende Listen an, je mit eigenem Schalter (Standard
-  aus): `/verkauf` (Verkaufsaufträge), `/lager` (Transfers), `/lager/bestand` (Bestand). Sie lesen nur — Status bleiben
+  aus): `/verkauf` (Verkaufsaufträge), `/lager` (Transfers), `/lager/bestand` (Bestand), `/produkte` (Produkte). Sie lesen nur — Status bleiben
   Belegstatus, keine neue Aktion außer dem Umschalter; die Listenabfragen
   laufen in einer Nur-Lese-Transaktion mit Zeitlimit 5 s.
 - **Versand in der Registry** (`versand.*`): label_erstellen (im Prozess),

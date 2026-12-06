@@ -9,6 +9,30 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-06 — Produkte mit Filterleiste; „Archivierte" bleibt ein Umschalter
+
+Schritt 4 des Plans, Teil 4: `/produkte` bekommt die Filterleiste,
+eingeschaltet über `settings.filterleiste.produkte` (Standard aus; aus =
+die Seite exakt wie bisher). Eine Zeile je Eltern-Artikel.
+
+- **Felder**: Produkt und SKU mit der Bedeutung „hat eine Variante …",
+  Kategorie, Shop-Projekt, Beschaffung (Standard); Name, Verkaufbar,
+  Einkaufbar, Auf Bestellung gefertigt, Produktart, Artikelgewicht,
+  Varianten, Tag, Nummerierte Auflage, Preis.
+- **Preis ist ein Betragsfeld** — nur mit dem Recht „kosten" (Feldmenü,
+  Filter aus der Adresse, Sortierung, Zähler); die Spalte bleibt wie
+  bisher sichtbar. Einkaufspreis/Einstand weggelassen (keine Spalte).
+- **„Archiviert" ist kein Feld**, sondern bleibt der Umschalter „Aktive /
+  Archivierte" (`archiv=1`, fremder Parameter → Grundmenge) — ein
+  Ja/Nein-Feld hätte die Bedeutung der nackten Adresse (nur aktive)
+  geändert. Die Schilder behalten die Filter.
+- Alt gegen neu: `q` × `archiv` (14 Kombinationen, drei Seiten).
+- Die Sammelaktion „Für angehakte" (Shop-Projekt, Auflage) arbeitet weiter
+  mit den angehakten Zeilen der angezeigten Seite.
+- Doku: [module/stammdaten.md](module/stammdaten.md),
+  [module/filterleiste.md](module/filterleiste.md),
+  [module/einstellungen.md](module/einstellungen.md), [prozesse.md](prozesse.md).
+
 ## 2026-12-06 — Bestand mit Filterleiste; Mengen als teure Felder nur beim Filtern
 
 Schritt 4 des Plans, Teil 3: `/lager/bestand` bekommt die Filterleiste,

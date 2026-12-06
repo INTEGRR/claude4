@@ -164,6 +164,16 @@ Andere Werte von `filter` waren schon immer wirkungslos, jetzt ein
 sichtbarer Hinweis. Die Grenzen von Zahlen sind nicht negativ — „unter
 null" ist das Feld Unterdeckung.
 
+### Alte Adressen von /produkte
+
+| alt | neu gelesen als |
+|---|---|
+| `q=…` | Schnellsuche über Name, Shop-Projekt, Artikelnummern und Barcodes aller Varianten (wie `produktPasst`), dazu Variantennamen |
+| ohne `archiv` / `archiv=1` | aktive / nur archivierte Produkte — Umschalter der Seite (Schilder „Aktive / Archivierte"), kein Feld |
+| `seite`, `pro` | Seitenleiste wie bisher |
+
+Alt gegen neu: 14 Kombinationen von `q` und `archiv` (und drei Seiten).
+
 ### Alte Adressen von /versand: Abgleich
 
 Der Prozesstest `tests/prozesse/filterleiste-versand.test.ts` gleicht für
@@ -275,7 +285,8 @@ Baustein:
   Wächter (früher „keine Betragsfelder"): jedes Feld und jede Sortierung,
   deren Name nach Betrag klingt (Preis, Summe, Wert, Kosten, Einstand, €),
   trägt `recht: 'kosten'`; Test mit der Rolle Lager.
-- **Umschalter der Grundmenge** (`offen=0` auf `/lager`): Was heute eine
+- **Umschalter der Grundmenge** (`offen=0` auf `/lager`, `archiv=1` auf
+  `/produkte`): Was heute eine
   Vorgabe mit Ausnahme ist („nur offene", sonst alles), bleibt ein
   Umschalter der Seite — ein fremder Parameter, den die Seite als
   `kontext.umschalter` an die `basis` der Definition gibt (die wählt nur
@@ -292,6 +303,7 @@ Baustein:
 |---|---|---|---|---|
 | Verkaufsaufträge | `/verkauf` | `verkauf` | Kunde, Status, Lieferstatus, Bestelldatum, Produkt | Lieferland, Herkunft, Shop-Projekt, Positionen, Auftrag, Tag, SKU, Fertigung offen, Im Shop angehalten, Gesperrt, Summe (kosten) |
 | Bestand | `/lager/bestand` | `bestand` | Produkt, SKU, Kategorie, Shop-Projekt, Beschaffung | Frei, Bestand, Prognose, Unterdeckung, Eingehend, Ausgehend, Auf Bestellung gefertigt, Artikelgewicht, Tag |
+| Produkte | `/produkte` | `produkte` | Produkt, SKU, Kategorie, Shop-Projekt, Beschaffung | Name, Verkaufbar, Einkaufbar, Auf Bestellung gefertigt, Produktart, Artikelgewicht, Varianten, Tag, Nummerierte Auflage, Preis (kosten) |
 | Transfers | `/lager` | `lager` | Art, Status, Termin, Partner, Produkt | Überfällig, Quellbeleg, Verkaufsauftrag, Auftrag, Lieferland, Dringend, Positionen, SKU, Verantwortlich, Erledigt am |
 
 Abweichungen vom Katalog-Entwurf (Quellen am Code geprüft): Herkunft ist
@@ -338,6 +350,11 @@ zählen alle Bewegungen (wie bisher, auch stornierte).
 Artikelnr., Bestand, Frei, Prognose sortieren; Karten am Handy. Die Karte
 „Ausschuss buchen" und der Unterdeckungs-Hinweis bleiben ungefiltert.
 
+**Produkte** ein: Leiste statt Suchfeld; Name, Shop-Projekt, Varianten
+und Preis (mit Recht) sortieren. Die Schilder „Aktive / Archivierte"
+nehmen die Filter mit; die Haken der Sammelaktion gelten den angezeigten
+Zeilen.
+
 **Versandbereit** aus: `/versand` zeigt das bisherige GET-Formular mit vier Feldern und
 rechnet mit `versandbereitListe` wie vorher. Ein: Filterleiste, neue
 Spalten „Positionen" (Menge × Artikel · SKU) und „Versandmethode",
@@ -366,4 +383,5 @@ Lieferungen.
   `src/modules/verkauf/auftraege-definition.ts`, `auftragsliste.ts`;
   `src/modules/lager/transfers-definition.ts`, `transferliste.ts`,
   `bestand-definition.ts`, `bestandsliste.ts`;
+  `src/modules/produkte/produkte-definition.ts`, `produktliste.ts`;
   Prozesstest `tests/prozesse/filterleiste-listen.test.ts`.

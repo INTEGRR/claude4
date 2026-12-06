@@ -84,6 +84,13 @@ export default async function VersandPage() {
       text: 'Produkt, SKU, Kategorie, Shop-Projekt, Beschaffung, Frei, Bestand, Prognose, Unterdeckung, auf Bestellung gefertigt … — eine Variante je Zeile.',
       tip: 'Zeigt auf /lager/bestand die Filterleiste statt des Suchfelds.',
     },
+    {
+      k: 'produkte' as const,
+      an: Boolean(leiste.produkte),
+      titel: 'Produkte auf /produkte',
+      text: 'Produkt, SKU (hat Variante mit …), Kategorie, Shop-Projekt, Beschaffung, verkaufbar/einkaufbar, Artikelgewicht, Tag … — Preis nur mit dem Recht „Preise, Kosten und Umsätze".',
+      tip: 'Zeigt auf /produkte die Filterleiste statt des Suchfelds; „Aktive / Archivierte" bleibt.',
+    },
   ]
   const leisteZahl = leisteListen.filter((l) => l.an).length
   const druckModus = druck.modus === 'bruecke' ? 'bruecke' : 'pdf'

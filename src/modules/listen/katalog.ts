@@ -4,7 +4,7 @@
  * tests/filterleiste.test.ts prüft Schlüssel, Eindeutigkeit und den
  * Schnappschuss der Adress-Schlüssel. Im Speicher ausgewertet: Versandbereit;
  * in der Datenbank (SQL-Baustein, ./sql.ts): Fertigungsaufträge, Kommissionieren,
- * Verkaufsaufträge, Transfers, Bestand.
+ * Verkaufsaufträge, Transfers, Bestand, Produkte.
  */
 import type { ListenBeschreibung } from './typen.ts'
 import { VERSANDBEREIT } from '../versand/versandbereit-definition.ts'
@@ -13,6 +13,7 @@ import { FERTIGUNG_AUFTRAEGE } from '../fertigung/auftraege-definition.ts'
 import { VERKAUF_AUFTRAEGE } from '../verkauf/auftraege-definition.ts'
 import { LAGER_TRANSFERS } from '../lager/transfers-definition.ts'
 import { LAGER_BESTAND } from '../lager/bestand-definition.ts'
+import { PRODUKTE } from '../produkte/produkte-definition.ts'
 
 export const LISTEN: Record<string, ListenBeschreibung> = {
   VERSANDBEREIT,
@@ -22,4 +23,5 @@ export const LISTEN: Record<string, ListenBeschreibung> = {
   VERKAUF_AUFTRAEGE,
   LAGER_TRANSFERS,
   LAGER_BESTAND,
+  PRODUKTE,
 }

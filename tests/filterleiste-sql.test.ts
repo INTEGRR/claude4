@@ -31,6 +31,7 @@ import { FERTIGUNG_AUFTRAEGE } from '../src/modules/fertigung/auftraege-definiti
 import { VERKAUF_AUFTRAEGE } from '../src/modules/verkauf/auftraege-definition.ts'
 import { LAGER_TRANSFERS } from '../src/modules/lager/transfers-definition.ts'
 import { LAGER_BESTAND } from '../src/modules/lager/bestand-definition.ts'
+import { PRODUKTE } from '../src/modules/produkte/produkte-definition.ts'
 
 /** Attrappe des postgres.js-Tags: verschachtelte Fragmente werden flach, Werte bleiben Parameter. */
 class Frag {
@@ -485,5 +486,21 @@ describe('Bestand: alte Adressen behalten ihre Bedeutung', () => {
       const z = zaehlAbfrage(tag, D, OHNE_FILTER_SQL, f.schluessel)!
       assert.doesNotMatch(z.text, /forecasted_qty|on_hand_qty|free_to_use|incoming_qty|outgoing_qty/, f.schluessel)
     }
+  })
+})
+
+describe('Produkte: alte Adressen behalten ihre Bedeutung', () => {
+  const D = PRODUKTE
+  test('q bleibt die Schnellsuche, archiv=1 ist ein Umschalter (kein Feld)', () => {
+    const g = leseAdresse(D, 'q=native&archiv=1&seite=2&pro=100')
+    assert.deepEqual(g.ignoriert, [])
+    assert.deepEqual(g.zustand.filter, {})
+    assert.equal(g.zustand.q, 'native')
+    assert.match(bedingungen(tag, D, OHNE_FILTER_SQL).text, /\(pt\.active\)/)
+    assert.match(bedingungen(tag, D, OHNE_FILTER_SQL, { kontext: { umschalter: { archiv: '1' } } }).text, /\(not pt\.active\)/)
+  })
+  test('Preis ist ein Betrag: nur mit dem Recht „kosten"', () => {
+    assert.equal(D.felder.find((f) => f.schluessel === 'preis')?.recht, 'kosten')
+    assert.equal(D.sortierungen.find((s) => s.schluessel === 'preis')?.recht, 'kosten')
   })
 })

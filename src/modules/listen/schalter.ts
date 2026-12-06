@@ -11,6 +11,7 @@ export const FILTERLEISTE_LISTEN = [
   { k: 'verkauf', pfad: '/verkauf', titel: 'Verkaufsaufträge' },
   { k: 'lager', pfad: '/lager', titel: 'Transfers' },
   { k: 'bestand', pfad: '/lager/bestand', titel: 'Bestand' },
+  { k: 'produkte', pfad: '/produkte', titel: 'Produkte' },
 ] as const
 
 export type FilterleisteListe = (typeof FILTERLEISTE_LISTEN)[number]['k']
