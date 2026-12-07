@@ -143,3 +143,36 @@ export async function unterkontaktAnlegen(
     from partners pa where pa.id = ${ctx.recordId!}`
   return { recordId: ctx.recordId }
 }
+
+/** Kunden-Cockpit (0161): weitere Mail-Adresse am Kontakt — je Adresse genau ein Kontakt. */
+export async function adresseHinzufuegen(
+  p: { email: string; notiz?: string },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  const [vorhanden] = await sql<{ partner_id: string; name: string }[]>`
+    select a.partner_id, p.name from partner_adressen a join partners p on p.id = a.partner_id
+    where a.email = ${p.email}`
+  if (vorhanden && vorhanden.partner_id !== ctx.recordId) {
+    throw new Error(`Die Adresse ${p.email} gehört schon zu ${vorhanden.name}`)
+  }
+  if (vorhanden) {
+    return { recordId: ctx.recordId }
+  }
+  await sql`
+    insert into partner_adressen (partner_id, email, notiz, erfasst_von)
+    values (${ctx.recordId!}, ${p.email}, ${p.notiz ?? null}, ${ctx.actor})`
+  return { recordId: ctx.recordId }
+}
+
+export async function adresseEntfernen(
+  p: { adresse_id: string },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  const geloescht = await sql`
+    delete from partner_adressen where id = ${p.adresse_id} and partner_id = ${ctx.recordId!}
+    returning id`
+  if (geloescht.length === 0) {
+    throw new Error('Diese Adresse gehört nicht zu diesem Kontakt')
+  }
+  return { recordId: ctx.recordId }
+}

@@ -6,6 +6,8 @@ import { registrierteAktion } from '@/modules/prozesse/registry'
 import { aktionErlaubt } from '@/modules/prozesse/torwaechter'
 import { formularFelder } from '@/modules/prozesse/schema-felder'
 import { artikelPasst } from '@/modules/shared/artikel-suche'
+import { type SpurTreffer, spurenSuchen } from '@/modules/kontakte/cockpit'
+import { SPUR_LABEL } from '@/modules/kontakte/cockpit-logik'
 
 interface SuchTreffer {
   label: string
@@ -13,6 +15,18 @@ interface SuchTreffer {
   link: string
   /** „P01670 freigeben": ausführbarer Prozessschritt am gefundenen Beleg. */
   aktion?: { name: string; record_id: string; felder_noetig: boolean }
+}
+
+/**
+ * Kontakt über jede Spur (0161): Name, Mail, Telefon, Bestell-, Rechnungs-,
+ * Sendungs-, Retouren-, Reparatur- oder Losnummer. Der Treffer nennt die
+ * Spur und springt ins Kunden-Cockpit, wo der Beleg markiert ist.
+ */
+function kontaktTreffer(r: SpurTreffer): SuchTreffer {
+  const rolle = r.is_vendor && r.is_customer ? 'Kunde + Lieferant' : r.is_vendor ? 'Lieferant' : 'Kunde'
+  const ueber = r.art === 'name' ? '' : ` · ${SPUR_LABEL[r.art] ?? r.art} ${r.wert}`
+  const spur = r.ziel_modell === 'partner' ? '' : `?spur=${r.ziel_id}#spur`
+  return { label: r.name, hinweis: `${rolle}${ueber}`, link: `/kontakte/${r.partner_id}${spur}` }
 }
 
 /** Beleg + Aktion in einem Zug: „<nummer> <schritt>" matcht die JETZT
@@ -153,13 +167,8 @@ export async function GET(request: Request) {
     }
   }
   if (sieht('kontakte')) {
-    for (const r of await sql<{ id: string; name: string; art: string }[]>`
-      select id, name,
-             case when is_vendor and is_customer then 'Kunde + Lieferant'
-                  when is_vendor then 'Lieferant' else 'Kunde' end as art
-      from partners where active and name ilike ${muster}
-      order by name limit 4`) {
-      treffer.push({ label: r.name, hinweis: r.art, link: `/kontakte/${r.id}` })
+    for (const r of await spurenSuchen(q, 5)) {
+      treffer.push(kontaktTreffer(r))
     }
   }
 

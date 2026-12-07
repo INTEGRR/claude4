@@ -21,3 +21,11 @@ export async function createChildContact(
 ): Promise<ActionResult> {
   return serverAktion('kontakte.unterkontakt_anlegen', { recordId: parentId, formData })
 }
+
+export async function adresseHinzufuegen(partnerId: string, formData: FormData): Promise<ActionResult> {
+  return serverAktion('kontakte.adresse_hinzufuegen', { recordId: partnerId, formData })
+}
+
+export async function adresseEntfernen(partnerId: string, formData: FormData): Promise<ActionResult> {
+  return serverAktion('kontakte.adresse_entfernen', { recordId: partnerId, formData })
+}

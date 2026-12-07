@@ -270,6 +270,8 @@ export const AUSFUEHRUNG = {
   'kontakte.partner_anlegen': kontakte.partnerAnlegen,
   'kontakte.partner_aendern': kontakte.partnerAendern,
   'kontakte.unterkontakt_anlegen': kontakte.unterkontaktAnlegen,
+  'kontakte.adresse_hinzufuegen': kontakte.adresseHinzufuegen,
+  'kontakte.adresse_entfernen': kontakte.adresseEntfernen,
 
   'notiz.anlegen': notizen.notizAnlegen,
 

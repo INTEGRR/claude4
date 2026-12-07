@@ -10,6 +10,17 @@ import { date } from '@/modules/shared/format'
 import { herkunftHref } from '@/app/(erp)/lager/herkunft'
 import { createChildContact, updatePartner } from '../actions'
 import { Auswahl } from '@/components/auswahl'
+import {
+  cockpitKopf,
+  cockpitWarnungen,
+  geraete as geraeteLaden,
+  jetztOffen,
+  kundenAdressen,
+  kundenKreis,
+  zeitleiste,
+} from '@/modules/kontakte/cockpit'
+import { istZeitleistenArt } from '@/modules/kontakte/cockpit-logik'
+import { AdressenKarte, CockpitKopfzeile, GeraeteKarte, JetztOffen, Zeitleiste } from './kunden-cockpit'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,9 +31,16 @@ const TYPE_LABEL: Record<string, string> = {
   other: 'Sonstige',
 }
 
-export default async function KontaktPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function KontaktPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ art?: string; zq?: string; spur?: string }>
+}) {
   await requireArea('kontakte')
   const { id } = await params
+  const sp = await searchParams
 
   const [partner] = await sql<
     {
@@ -57,6 +75,11 @@ export default async function KontaktPage({ params }: { params: Promise<{ id: st
     left join partners elternteil on elternteil.id = p.parent_id
     where p.id = ${id}`
   if (!partner) notFound()
+
+  const art = istZeitleistenArt(sp.art) ? sp.art : undefined
+  const suche = sp.zq?.trim() ? sp.zq.trim().slice(0, 100) : undefined
+  const spur = sp.spur?.trim() ? sp.spur.trim().slice(0, 100) : undefined
+  const cockpit = partner.is_customer ? await cockpitLaden(id, { art, suche }) : null
 
   const children = await sql<
     { id: string; name: string; partner_type: string; email: string | null; city: string | null }[]
@@ -174,6 +197,29 @@ export default async function KontaktPage({ params }: { params: Promise<{ id: st
         <TagEditor model="partner" recordId={id} path={`/kontakte/${id}`} />
       </div>
 
+      {cockpit && (
+        <>
+          <CockpitKopfzeile
+            kopf={cockpit.kopf}
+            warnungen={cockpit.warnungen}
+            adressen={cockpit.adressen}
+            telefon={partner.phone ?? partner.mobile}
+          />
+          <div className="cockpit-raster">
+            <div>
+              <JetztOffen punkte={cockpit.offen} />
+              <Zeitleiste partnerId={id} zeilen={cockpit.zeilen} art={art} suche={suche} spur={spur} />
+            </div>
+            <div>
+              <GeraeteKarte geraete={cockpit.geraete} />
+              <AdressenKarte partnerId={id} adressen={cockpit.adressen} />
+            </div>
+          </div>
+        </>
+      )}
+
+      <details className="stammdaten-klappe" open={!cockpit}>
+        <summary className="mono-label">Stammdaten bearbeiten</summary>
       <Card title="Stammdaten">
         <ActionForm action={updatePartner.bind(null, id)}>
           <div className="row">
@@ -279,6 +325,7 @@ export default async function KontaktPage({ params }: { params: Promise<{ id: st
           <button title="Speichert die Änderungen am Kontakt." className="primary" type="submit">Speichern</button>
         </ActionForm>
       </Card>
+      </details>
 
       <Card
         title={`Ansprechpartner & Adressen (${children.length})`}
@@ -345,6 +392,7 @@ export default async function KontaktPage({ params }: { params: Promise<{ id: st
         </div>
       </Card>
 
+      {!cockpit && (
       <div className="grid-2">
         <Card
           title={`Verkaufsaufträge (${orders.length}${orders.length === 10 ? '+' : ''})`}
@@ -401,7 +449,27 @@ export default async function KontaktPage({ params }: { params: Promise<{ id: st
           )}
         </Card>
       </div>
+      )}
 
+      {cockpit && partner.is_vendor && purchases.length > 0 && (
+        <Card title={`Bestellungen (${purchases.length})`} tight>
+          <TableWrap>
+            <table>
+              <tbody>
+                {purchases.map((p) => (
+                  <tr key={p.id}>
+                    <td className="mono"><Link href={`/einkauf/${p.id}`}>{p.number}</Link></td>
+                    <td><Badge state={p.state} kind="purchase" href={`/einkauf/${p.id}`} /></td>
+                    <td className="mono nowrap small muted">{date(p.order_date)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        </Card>
+      )}
+
+      {!cockpit && (
       <div className="grid-2">
         <Card title={`Lieferungen & Transfers (${transfers.length}${transfers.length === 10 ? '+' : ''})`} tight>
           {transfers.length === 0 ? (
@@ -457,8 +525,9 @@ export default async function KontaktPage({ params }: { params: Promise<{ id: st
           )}
         </Card>
       </div>
+      )}
 
-      {vorgaenge.length > 0 && (
+      {!cockpit && vorgaenge.length > 0 && (
         <Card title={`Vorgänge (${vorgaenge.length}${vorgaenge.length === 10 ? '+' : ''})`} tight>
           <TableWrap>
             <table>
@@ -490,4 +559,20 @@ export default async function KontaktPage({ params }: { params: Promise<{ id: st
       <RecordComments model="partner" recordId={id} path={`/kontakte/${id}`} />
     </>
   )
+}
+
+async function cockpitLaden(
+  partnerId: string,
+  filter: { art?: Parameters<typeof zeitleiste>[1]['art']; suche?: string },
+) {
+  const kreis = await kundenKreis(partnerId)
+  const [kopf, warnungen, offen, zeilen, geraete, adressen] = await Promise.all([
+    cockpitKopf(kreis),
+    cockpitWarnungen(kreis),
+    jetztOffen(kreis),
+    zeitleiste(kreis, filter),
+    geraeteLaden(kreis),
+    kundenAdressen(kreis),
+  ])
+  return { kopf, warnungen, offen, zeilen, geraete, adressen }
 }

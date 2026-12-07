@@ -2743,3 +2743,26 @@ label.field > span.auswahl {
   .fl-sortwahl { display: flex; }
   .fl-sortwahl .fl-sort { display: inline-flex; align-items: center; min-height: 36px; }
 }
+
+/* --- Kunden-Cockpit (0161) --------------------------------------------------
+   Kopf mit Zahlen und Warnungen, darunter Hauptspalte (Jetzt offen,
+   Zeitleiste) und Seitenspalte (Geräte, Adressen). Unter 1000 px untereinander. */
+.cockpit-kopf { display: grid; gap: 8px; margin-bottom: 16px; }
+.cockpit-zahlen {
+  display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: flex-end;
+  padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);
+}
+.cockpit-zahlen > div { display: grid; gap: 2px; }
+.cockpit-zahlen strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.cockpit-zahlen .text-warn { color: var(--warn); }
+.cockpit-kopf .notice { margin: 0; }
+.cockpit-raster { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 16px; align-items: start; }
+.cockpit-filter { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.cockpit-filter .btn { padding: 4px 10px; font-size: 12.5px; }
+#zeitleiste td { padding-left: 8px; padding-right: 8px; }
+tr.markiert > td { background: var(--warn-soft); }
+@media (max-width: 1000px) {
+  .cockpit-raster { grid-template-columns: minmax(0, 1fr); }
+}
+.stammdaten-klappe { margin-bottom: 16px; }
+.stammdaten-klappe > summary { cursor: pointer; padding: 6px 0 10px; }

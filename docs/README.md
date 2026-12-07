@@ -119,6 +119,8 @@ der [AGENTS.md](../AGENTS.md).
   Schichten, Abwesenheiten.
 - [module/stammdaten.md](module/stammdaten.md) — Produkte, Kategorien,
   Steuern, Zahlungsbedingungen, Kontakte.
+- [module/kunden-cockpit.md](module/kunden-cockpit.md) — Kunden-Cockpit
+  (alles zu einem Kunden auf einer Seite) und Schnellsuche über jede Spur.
 - [module/integrationen.md](module/integrationen.md) — Shopify-Sync,
   Webhooks, Outbox, Ereignis-Monitor.
 - [module/kennzahlen.md](module/kennzahlen.md) — Auswertungen und

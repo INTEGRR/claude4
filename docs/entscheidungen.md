@@ -9,6 +9,46 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-07 — Kunden-Cockpit und Suche über jede Spur
+
+Betreiber: Jeder Kunde bekommt ein Cockpit, in dem alles hängt, was zu ihm
+gehört, und das auf schnellstes Finden ausgelegt ist. Erste Phase des
+Support-Plans (Ticketsystem im Trockenlauf parallel zu Help Scout); das
+Cockpit braucht weder Help Scout noch KI und kommt deshalb zuerst.
+
+- **Die Kontaktseite wird bei Kunden zum Cockpit**: Kopf mit Kunde seit,
+  Bestellungen, Umsatz (berechnet: Rechnungen minus Gutschriften, ohne
+  Stornos), offenen Beträgen und Warnungen (Shop-Halt, Adresse unklar,
+  Mahnstufe); „Jetzt offen" (unversendete oder unterwegs befindliche
+  Bestellungen mit letztem Tracking-Stand, offene Retouren, Reparaturen,
+  Rechnungen); Zeitleiste aller Belege mit Filter je Art und Suche im
+  Kunden; Seitenspalte mit Geräten (gelieferte Lose, gesetzliche
+  Gewährleistung zwei Jahre) und allen Mail-Adressen. Stammdaten sind bei
+  Kunden eingeklappt. Lieferanten ohne Kundenrolle sehen die Seite wie
+  bisher.
+- **Ein Kunde = Kontakt plus Unterkontakte** (Liefer-, Rechnungsadressen).
+- **Zeitleiste und Spuren als Sichten, nicht als Tabellen**
+  (`kunden_zeitleiste`, `kunden_spuren`, `kunden_geraete`, 0161): Sie lesen
+  live aus den Belegen, der Belegstatus bleibt die einzige Wahrheit.
+  Verworfen: eine per Trigger gepflegte Suchtabelle — zusätzlicher
+  Schreibpfad im Shopify-Import, der auseinanderlaufen kann. Die Suche
+  filtert mit `ilike`, Trigramm-Indizes (`pg_trgm`) auf den gesuchten Spalten
+  tragen sie.
+- **Schnellsuche (Strg+K) findet Kontakte über jede Spur**: Name, jede
+  Mail-Adresse (auch aus Bestellungen, Retouren, Zweitadressen), Telefon
+  (nur Ziffern, Vorwahl +49/0049/0 egal), Bestell- und Shopify-Nummer,
+  Rechnung, Sendungsnummer, Retoure, Reparatur, Los. Der Treffer nennt die
+  Spur und springt ins Cockpit, die Zeilen des gefundenen Belegs sind
+  markiert. Verworfen: „/" als zusätzliches Kürzel — Handscanner tippen
+  Zeichen ins Fenster.
+- **Zweitadressen** (`partner_adressen`): weitere Mail-Adressen eines
+  Kontakts, je Adresse genau ein Kontakt. Neue Registry-Aktionen
+  `kontakte.adresse_hinzufuegen` und `kontakte.adresse_entfernen`.
+- Umgesetzt in `src/db/migrations/0161_kunden_cockpit.sql`,
+  `src/modules/kontakte/cockpit.ts`, `cockpit-logik.ts`,
+  `src/app/(erp)/kontakte/[id]/kunden-cockpit.tsx`, `src/app/api/suche`;
+  Doku: [module/kunden-cockpit.md](module/kunden-cockpit.md); Tests:
+  `tests/kunden-cockpit.test.ts`.
 ## 2026-12-07 — Karton direkt in den Kartonagen anlegen; „Adresse prüfen" ohne Rot für harmlose Hinweise
 
 Betreiber: unter Einstellungen › Kartonagen ließ sich nur ein vorhandener

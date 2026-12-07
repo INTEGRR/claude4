@@ -145,5 +145,37 @@ export const KONTAKTE = {
     }),
     revalidate: ['/kontakte/:id'],
   },
+
+  'kontakte.adresse_hinzufuegen': {
+    label: 'Weitere E-Mail-Adresse zuordnen',
+    bereich: 'kontakte',
+    beschreibung:
+      'Ordnet dem Kontakt eine weitere E-Mail-Adresse zu (z. B. dienstlich und privat). ' +
+      'Die Schnellsuche und das Kunden-Cockpit finden ihn danach auch über diese Adresse. ' +
+      'Jede Adresse gehört genau einem Kontakt.',
+    bindung: 'beleg',
+    prozessfrei: true,
+    schema: z.object({
+      email: z.string().trim().toLowerCase().email('Bitte eine gültige E-Mail-Adresse angeben').max(200),
+      notiz: z.string().max(200).optional(),
+    }),
+    zusammenfassung: (p) => p.email,
+    formdata: (fd) => ({
+      email: String(fd.get('email') ?? '').trim(),
+      notiz: String(fd.get('notiz') ?? '').trim() || undefined,
+    }),
+    revalidate: ['/kontakte/:id'],
+  },
+
+  'kontakte.adresse_entfernen': {
+    label: 'Weitere E-Mail-Adresse entfernen',
+    bereich: 'kontakte',
+    beschreibung: 'Nimmt eine zugeordnete weitere E-Mail-Adresse wieder vom Kontakt.',
+    bindung: 'beleg',
+    prozessfrei: true,
+    schema: z.object({ adresse_id: z.guid() }),
+    formdata: (fd) => ({ adresse_id: String(fd.get('adresse_id') ?? '') }),
+    revalidate: ['/kontakte/:id'],
+  },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 } satisfies Record<string, RegistrierteAktion<any>>
