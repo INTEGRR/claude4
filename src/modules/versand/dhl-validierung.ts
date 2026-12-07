@@ -262,8 +262,8 @@ const HARMLOSE_HINWEISE: RegExp[] = [
 
 /**
  * Die Prüfung ohne harmlose Hinweise (HARMLOSE_HINWEISE), `ok` neu
- * berechnet. Nur für die Eingangsprüfung — die Aktion „Adresse prüfen"
- * zeigt weiterhin alles, was DHL meldet.
+ * berechnet. Grundlage der Eingangsprüfung und (seit 2026-12-07) der
+ * Aktion „Adresse prüfen" — dort über `pruefErgebnis`.
  */
 export function ohneHarmloseHinweise(p: AdressPruefung): AdressPruefung {
   const hinweise = p.hinweise.filter((h) => !HARMLOSE_HINWEISE.some((m) => m.test(h)))
@@ -315,7 +315,20 @@ export function adresseEinzeilig(a: AdressFelder): string {
   return [a.name, strasse, ort, a.countryAlpha2].filter((x) => x?.trim()).join(', ')
 }
 
-/** Ergebnis der Aktion „Adresse prüfen" in einem Satz. */
+/**
+ * Ergebnis der Aktion „Adresse prüfen" (2026-12-07): harmlose Hinweise
+ * entscheiden nicht mehr über „ok" — sie färben den Knopf nicht rot und
+ * tragen nicht den Satz zum Nachcodierungs-Entgelt, sondern stehen als
+ * Info hinter dem Ergebnis. Fehler und echte Hinweise bleiben, wie sie sind.
+ */
+export function pruefErgebnis(p: AdressPruefung, adresse: string): { ok: boolean; text: string } {
+  const wesentlich = ohneHarmloseHinweise(p)
+  const infos = p.hinweise.filter((h) => !wesentlich.hinweise.includes(h))
+  const zusatz = infos.length ? ` Info von DHL, kein Mangel: ${infos.join(' · ')}.` : ''
+  return { ok: wesentlich.ok, text: `${pruefText(wesentlich, adresse)}${zusatz}` }
+}
+
+/** Ergebnis einer Prüfung in einem Satz. */
 export function pruefText(p: AdressPruefung, adresse: string): string {
   if (p.ok) return `Adresse ok — DHL hat nichts zu beanstanden (${adresse}).`
   if (p.fehler.length > 0) {

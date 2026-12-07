@@ -9,6 +9,29 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-07 — Karton direkt in den Kartonagen anlegen; „Adresse prüfen" ohne Rot für harmlose Hinweise
+
+Betreiber: unter Einstellungen › Kartonagen ließ sich nur ein vorhandener
+Bestandsartikel wählen — es gab noch keinen Karton; „da sollte wie überall
+eine On-Demand-Anlage mit rein". Und der Knopf „Adresse prüfen" zeigte bei
+AT/CH-Aufträgen rote „Fehler", obwohl DHL nur die Vorausverfügung bzw. den
+Gewichtshinweis meldete.
+
+- **Kurzanlage „Karton"** (`kurzKartonage` in `src/app/(erp)/kurzanlage.ts`,
+  `kartonageKurzAnlegen` in `kurzanlage-actions.ts`): Bezeichnung,
+  Artikelnummer, **Leergewicht (Pflicht)**, Einstandspreis — angelegt über
+  `produkte.produkt_anlegen` (nicht verkaufbar, eingekauft), danach gleich
+  in der Box gewählt. Kein neuer Weg, dasselbe Muster wie Lieferant/Teil.
+- **Adresse prüfen**: `pruefErgebnis` (`dhl-validierung.ts`) nimmt dieselbe
+  Musterliste wie die Eingangsprüfung (`ohneHarmloseHinweise`). Harmlose
+  Hinweise entscheiden nicht mehr über „ok", stehen als „Info von DHL, kein
+  Mangel" hinter dem Ergebnis und tragen nicht mehr den Satz zum
+  Nachcodierungs-Entgelt. Fehler und echte Hinweise bleiben rot. Revidiert
+  den Punkt „zeigt weiterhin alles" vom 2026-12-03.
+- Anlass Gewichtshinweis: ohne gepflegte Kartonage ist das Sendungsgewicht
+  das reine Warengewicht (Brutto = Netto auf der CN23). Mit Kartonage
+  rechnet KRNL deren Leergewicht dazu und der Hinweis entfällt.
+
 ## 2026-12-06 — Marke „angehalten" in den Listen, Statusmarke dann neutral
 
 Betreiber: in den Listen muss man sofort sehen, dass ein Element in Shopify

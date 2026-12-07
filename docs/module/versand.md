@@ -124,6 +124,13 @@ Leergewicht und Meldebestand kommen aus dem verknüpften Artikel, neu sind nur
 Fassungsvermögen (gleiche Skala wie der Platzbedarf), Höchstgewicht des
 Inhalts und die Kleinpaket-Tauglichkeit.
 
+- **Karton gleich mit anlegen** (2026-12-07): In der Auswahl „Bestandsartikel"
+  legt „Neu anlegen" den Karton als Artikel an (Bezeichnung, Artikelnummer,
+  Leergewicht in g inkl. Füllmaterial, Einstandspreis; nicht verkaufbar,
+  eingekauft) und wählt ihn sofort aus. Bestand bucht man wie bei jedem
+  Artikel; ohne Bestand meldet der Warenausgang den Karton als Fehler am
+  Beleg, blockiert aber nicht.
+
 - **Wahl**: die kleinste Kartonage, deren Fassungsvermögen den Platzbedarf
   deckt und deren Höchstgewicht das Warengewicht trägt. Ein Keycap-Set reist
   damit nicht im Tastaturkarton.
@@ -674,8 +681,10 @@ die Postnummer fehlt, und am Packtisch muss kein Paket zur Seite
   gesetzt" — eine Produkt-Voreinstellung, kein Adressmangel.
   `ohneHarmloseHinweise` (`dhl-validierung.ts`, kleine kommentierte
   Musterliste) filtert solche Hinweise vor der Mangel-Entscheidung heraus;
-  Fehler werden nie gefiltert. Die Aktion „Adresse prüfen" zeigt weiterhin
-  alles.
+  Fehler werden nie gefiltert. Seit 2026-12-07 nutzt auch die Aktion
+  „Adresse prüfen" diese Liste (`pruefErgebnis`): harmlose Hinweise machen
+  den Knopf nicht mehr rot, sondern stehen als „Info von DHL, kein Mangel"
+  hinter dem Ergebnis.
 - **Zeitlimits** (2026-12-03): `dhlFetch` bricht `validateShipment` nach
   8 s und `createShipment` nach 25 s ab („DHL antwortet nicht
   (Zeitüberschreitung nach N s) — bitte erneut versuchen.", eine

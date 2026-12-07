@@ -4,7 +4,7 @@ import { sql } from '@/db/client'
 import type { Kurzanlage } from '@/components/kurzanlage-typen'
 import type { User } from '@/modules/auth'
 import { canWrite, istAdmin } from '@/modules/auth/permissions'
-import { artikelKurzAnlegen, kategorieKurzAnlegen, kontaktKurzAnlegen } from './kurzanlage-actions'
+import { artikelKurzAnlegen, kartonageKurzAnlegen, kategorieKurzAnlegen, kontaktKurzAnlegen } from './kurzanlage-actions'
 
 /**
  * Die Kurzanlagen der Auswahlboxen — je Thema einmal beschrieben, an jeder
@@ -99,6 +99,26 @@ export function kurzArtikel(
     was: zweck === 'einkauf' ? 'Teil' : 'Artikel',
     felder,
     aktion: artikelKurzAnlegen.bind(null, zweck),
+  }
+}
+
+/**
+ * Karton als Bestandsartikel (2026-12-07, Betreiber: „wie überall eine
+ * On-Demand-Anlage"): nicht verkaufbar, eingekauft, mit Leergewicht — das
+ * rechnet die Kartonage aufs Sendungsgewicht.
+ */
+export function kurzKartonage(user: User): Kurzanlage | undefined {
+  if (!canWrite(user.rollen, 'produkte', user.befugnisse)) return undefined
+  return {
+    titel: 'Neuer Karton',
+    was: 'Karton',
+    felder: [
+      { name: 'name', label: 'Bezeichnung', pflicht: true, platzhalter: 'z. B. Versandkarton 1800' },
+      { name: 'sku', label: 'Artikelnummer (optional)' },
+      { name: 'gewicht', label: 'Leergewicht in g (mit Füllmaterial)', art: 'zahl', pflicht: true, platzhalter: 'z. B. 300' },
+      { name: 'kosten', label: 'Einstandspreis je Stück (optional)', art: 'zahl', platzhalter: 'z. B. 1,20' },
+    ],
+    aktion: kartonageKurzAnlegen,
   }
 }
 

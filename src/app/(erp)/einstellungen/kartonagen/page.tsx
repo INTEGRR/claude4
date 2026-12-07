@@ -6,6 +6,8 @@ import { Card, Empty, TableWrap } from '@/components/ui'
 import { EinstellungenKopf } from '@/components/einstellungen-kopf'
 import { qty } from '@/modules/shared/format'
 import { Auswahl } from '@/components/auswahl'
+import type { Kurzanlage } from '@/components/kurzanlage-typen'
+import { kurzKartonage } from '@/app/(erp)/kurzanlage'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,9 +44,11 @@ async function deleteKartonage(id: string) {
 function Formular({
   kartonage,
   artikel,
+  kurzanlage,
 }: {
   kartonage?: Kartonage
   artikel: { id: string; label: string }[]
+  kurzanlage?: Kurzanlage
 }) {
   return (
     <ActionForm action={saveKartonage}>
@@ -56,7 +60,7 @@ function Formular({
         </label>
         <label className="field" style={{ flex: 2 }}>
           <span>Bestandsartikel (Karton im Lager)</span>
-          <Auswahl name="variant_id" defaultValue={kartonage?.variant_id ?? ''} required>
+          <Auswahl kurzanlage={kurzanlage} name="variant_id" defaultValue={kartonage?.variant_id ?? ''} required>
             <option value="">— wählen —</option>
             {artikel.map((a) => (
               <option key={a.id} value={a.id}>{a.label}</option>
@@ -106,7 +110,8 @@ function Formular({
 }
 
 export default async function KartonagenPage() {
-  await requireArea('einstellungen')
+  const user = await requireArea('einstellungen')
+  const kurzanlage = kurzKartonage(user)
 
   const kartonagen = await sql<Kartonage[]>`
     select p.id, p.name, p.variant_id, p.capacity, p.max_content_g, p.kleinpaket,
@@ -146,8 +151,8 @@ export default async function KartonagenPage() {
       <Card title={`Kartonagen (${kartonagen.length})`} tight>
         {kartonagen.length === 0 ? (
           <Empty>
-            Noch keine Kartonagen. Lege den Karton zuerst als Produkt an (Gewicht = Leergewicht,
-            „kann verkauft werden" aus), buche Bestand darauf und verknüpfe ihn hier.
+            Noch keine Kartonagen. Unten bei „Bestandsartikel" einen vorhandenen Karton wählen oder
+            über „Neu anlegen" gleich einen anlegen (Gewicht = Leergewicht).
           </Empty>
         ) : (
           <TableWrap>
@@ -172,7 +177,7 @@ export default async function KartonagenPage() {
                       <details>
                         <summary style={{ cursor: 'pointer' }}>{k.name}</summary>
                         <div style={{ marginTop: 10 }}>
-                          <Formular kartonage={k} artikel={artikel} />
+                          <Formular kartonage={k} artikel={artikel} kurzanlage={kurzanlage} />
                         </div>
                       </details>
                     </td>
@@ -217,7 +222,7 @@ export default async function KartonagenPage() {
       </Card>
 
       <Card title="Neue Kartonage">
-        <Formular artikel={artikel} />
+        <Formular artikel={artikel} kurzanlage={kurzanlage} />
       </Card>
     </>
   )

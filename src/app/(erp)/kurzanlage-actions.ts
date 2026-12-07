@@ -66,6 +66,51 @@ export async function artikelKurzAnlegen(
   return actionInfo(`„${name}" angelegt`, `/produkte/${templateId}`, { id: variante.id, text })
 }
 
+function zahlAus(roh: string | undefined): number | undefined {
+  const text = (roh ?? '').trim().replace(/\s|€|g$/g, '').replace(',', '.')
+  if (!text) return undefined
+  const zahl = Number(text)
+  return Number.isFinite(zahl) && zahl >= 0 ? zahl : Number.NaN
+}
+
+/**
+ * Karton für die Kartonagen (Einstellungen › Kartonagen): Bestandsartikel,
+ * nicht verkaufbar, eingekauft, Gewicht = Leergewicht. Die Liste dort zeigt
+ * „Name (SKU) — n g"; so kommt auch die neue Option zurück.
+ */
+export async function kartonageKurzAnlegen(werte: Record<string, string>): Promise<ActionResult> {
+  const name = wert(werte, 'name')
+  if (!name) return actionError('Bitte einen Namen angeben')
+  const sku = wert(werte, 'sku')
+  const gewicht = zahlAus(werte.gewicht)
+  if (gewicht === undefined || Number.isNaN(gewicht)) {
+    return actionError('Leergewicht bitte in Gramm angeben, z. B. 300')
+  }
+  const preis = zahlAus(werte.kosten)
+  if (Number.isNaN(preis)) return actionError('Einstandspreis bitte als Zahl angeben, z. B. 1,20')
+  const r = await serverAktion('produkte.produkt_anlegen', {
+    parameter: {
+      name,
+      sku,
+      verkaufbar: false,
+      einkaufbar: true,
+      route: 'kaufen',
+      gewicht_g: Math.round(gewicht),
+      ...(preis !== undefined ? { einstandspreis: preis } : {}),
+    },
+    mitBeleg: true,
+  })
+  if (isActionError(r)) return r
+  const templateId = neueId(r)
+  const [variante] = templateId
+    ? await sql<{ id: string }[]>`
+        select id from product_variants where template_id = ${templateId} order by created_at limit 1`
+    : []
+  if (!variante) return actionError('Karton angelegt, aber ohne Variante — bitte Seite neu laden')
+  const text = `${name}${sku ? ` (${sku})` : ''} — ${Math.round(gewicht)} g`
+  return actionInfo(`„${name}" angelegt`, `/produkte/${templateId}`, { id: variante.id, text })
+}
+
 /** Produktkategorie (nur Admin — wie in den Einstellungen). */
 export async function kategorieKurzAnlegen(werte: Record<string, string>): Promise<ActionResult> {
   const name = wert(werte, 'name')

@@ -9,7 +9,7 @@ import {
   syncTracking,
 } from '@/modules/versand/service'
 import { fertigungsNachfrageNachLieferung } from '@/modules/verkauf/extern-versand'
-import { pruefText } from '@/modules/versand/dhl-validierung'
+import { pruefErgebnis } from '@/modules/versand/dhl-validierung'
 import { drucken, zielDrucker, zolldokumentDrucken } from '@/modules/druck/auftrag'
 import { packtischAbgleich } from '@/modules/versand/packtisch-logik'
 import { gelabeltNichtAusgebucht } from '@/modules/versand/gelabelt'
@@ -136,7 +136,9 @@ export async function labelErstellen(
  * Labeldruckers am Platz, aber ohne Label und ohne Buchung. Gespeichert wird
  * nur der Protokolleintrag an der Lieferung. Beanstandet DHL etwas (Fehler
  * ODER Hinweis), endet die Aktion mit der Meldung als Fehler — rot am Knopf,
- * damit niemand ein „ok" überliest.
+ * damit niemand ein „ok" überliest. Harmlose Hinweise (Vorausverfügung,
+ * Gewichtshinweis) stehen seit 2026-12-07 nur als Info dahinter
+ * (pruefErgebnis) und machen den Knopf nicht rot.
  */
 export async function adressePruefen(
   p: { weight_g?: number; dhl_product?: string },
@@ -157,10 +159,10 @@ export async function adressePruefen(
       ${`Adresse prüfen: ${message.slice(0, 300)}`}, ${ctx.actor})`.catch(() => undefined)
     throw err
   }
-  const text = pruefText(r.pruefung, r.adresse)
-  await sql`select log_event('stock_picking', ${pickingId}, ${r.pruefung.ok ? 'note' : 'error'},
+  const { ok, text } = pruefErgebnis(r.pruefung, r.adresse)
+  await sql`select log_event('stock_picking', ${pickingId}, ${ok ? 'note' : 'error'},
     ${`Adresse bei DHL geprüft: ${text}`.slice(0, 1000)}, ${ctx.actor})`
-  if (!r.pruefung.ok) throw new Error(text)
+  if (!ok) throw new Error(text)
   return { text, recordId: pickingId, daten: { ...r.pruefung } }
 }
 

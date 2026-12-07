@@ -14,6 +14,7 @@ import {
   fehlendeAdressfelder,
   meldungLesbar,
   ohneHarmloseHinweise,
+  pruefErgebnis,
   pruefAntwortAuswerten,
   pruefText,
   warnungenLesbar,
@@ -285,5 +286,29 @@ describe('Echte DHL-Antworten vom 2026-12-03 (validate=true)', () => {
   test('400 ganz ohne Einzelmeldung bleibt ein Fehler', () => {
     const p = pruefAntwortAuswerten(400, { status: { title: 'Bad Request', detail: 'Schemafehler', statusCode: 400 }, items: [] })!
     assert.equal(p.fehler.length, 1)
+  })
+})
+
+describe('Knopf „Adresse prüfen": harmlose Hinweise nur als Info', () => {
+  const VORAUS =
+    "Die Vorausverfügung wurde automatisch auf die Voreinstellung 'Rücksendung an den Absender bei Unzustellbarkeit' gesetzt"
+  const zeile = 'Jan Muster, Dorfstraße 5, 6911 Lochau, AT'
+
+  test('nur harmlose Hinweise: ok, ohne Entgelt-Satz, Info dahinter', () => {
+    const r = pruefErgebnis({ ok: false, fehler: [], hinweise: [VORAUS] }, zeile)
+    assert.equal(r.ok, true)
+    assert.match(r.text, /^Adresse ok/)
+    assert.match(r.text, /Info von DHL, kein Mangel: Die Vorausverfügung/)
+    assert.doesNotMatch(r.text, /Nachcodierungs-Entgelt/)
+  })
+
+  test('echter Hinweis daneben bleibt rot', () => {
+    const r = pruefErgebnis({ ok: false, fehler: [], hinweise: [VORAUS, 'Adresse nicht leitcodierbar'] }, zeile)
+    assert.equal(r.ok, false)
+    assert.match(r.text, /Nachcodierungs-Entgelt/)
+  })
+
+  test('Fehler bleiben Fehler', () => {
+    assert.equal(pruefErgebnis({ ok: false, fehler: ['PLZ ungültig'], hinweise: [VORAUS] }, zeile).ok, false)
   })
 })
