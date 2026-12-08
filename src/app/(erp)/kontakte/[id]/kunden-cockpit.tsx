@@ -26,6 +26,7 @@ import { adresseEntfernen, adresseHinzufuegen } from '../actions'
  */
 
 const BELEGART_JE_ZEILE: Partial<Record<ZeitleistenArt, LabelArt>> = {
+  ticket: 'support_ticket',
   bestellung: 'sale',
   sendung: 'shipment',
   rechnung: 'kundenrechnung',
@@ -34,6 +35,7 @@ const BELEGART_JE_ZEILE: Partial<Record<ZeitleistenArt, LabelArt>> = {
 }
 
 const ART_KURZ: Record<string, string> = {
+  ticket: 'Ticket',
   bestellung: 'Bestellung',
   sendung: 'Versand',
   rechnung: 'Rechnung',
@@ -162,12 +164,15 @@ export function Zeitleiste({
   art,
   suche,
   spur,
+  mitSupport,
 }: {
   partnerId: string
   zeilen: ZeitleistenZeile[]
   art?: ZeitleistenArt
   suche?: string
   spur?: string
+  /** Support-Tickets zeigen (Befugnis support:zugriff) — sonst fehlt auch der Filterknopf. */
+  mitSupport?: boolean
 }) {
   const basis = `/kontakte/${partnerId}`
   const mit = (neu: { art?: string }) => {
@@ -205,7 +210,7 @@ export function Zeitleiste({
           <Link className="btn" href={mit({})} aria-current={art ? undefined : 'true'} title="Zeigt alle Belege des Kunden.">
             Alle
           </Link>
-          {ZEITLEISTE_ARTEN.map((a) => (
+          {ZEITLEISTE_ARTEN.filter((a) => a.key !== 'ticket' || mitSupport).map((a) => (
             <Link
               key={a.key}
               className="btn"

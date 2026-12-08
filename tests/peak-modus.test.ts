@@ -104,6 +104,8 @@ describe('Peak-Modus: gesperrte Aktionen (geschlossene Liste)', () => {
       'integrationen.postfach_abgleichen',
       'integrationen.produktbilder_holen',
       'integrationen.shopify_preise_nachziehen',
+      'integrationen.support_abgleichen',
+      'integrationen.support_historie_starten',
       'integrationen.versand_abgleichen',
     ])
   })

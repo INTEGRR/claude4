@@ -2766,3 +2766,18 @@ tr.markiert > td { background: var(--warn-soft); }
 }
 .stammdaten-klappe { margin-bottom: 16px; }
 .stammdaten-klappe > summary { cursor: pointer; padding: 6px 0 10px; }
+
+/* --- Support (0162) --------------------------------------------------------- */
+.support-trockenlauf {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  font-size: 13.5px;
+}
+.mail-nachricht.notiz { border-left-color: var(--warn); background: var(--warn-soft); }
+.support-vorschlaege { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.support-leiste-offen td { min-width: 0 !important; padding-left: 10px; padding-right: 10px; }
+.support-leiste-offen td:nth-child(4) { display: none; }
+.support-leiste-offen .badge { white-space: normal; }

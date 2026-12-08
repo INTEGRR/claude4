@@ -9,9 +9,13 @@ import { transaktion } from '../../db/transaktion.ts'
 
 export const MAX_ROWS = 500
 
-/** Tabellen/Spalten, die die KI nie sehen darf. */
+/**
+ * Tabellen/Spalten, die die KI nie sehen darf. support_* (0162) ist
+ * Kundenpost: gesperrt, bis ein eigener, bewusst entschiedener Weg sie der KI
+ * gibt (Antwortentwürfe, Phase 5).
+ */
 const GESPERRT =
-  /\b(users|sessions|settings|password_hash|integration_jobs|login_versuche|portal_suchversuche|sprachprotokoll\w*|backup_codes|vertraute_geraete|totp_\w*|benachrichtigungen|upload_sitzungen)\b/i
+  /\b(users|sessions|settings|password_hash|integration_jobs|login_versuche|portal_suchversuche|sprachprotokoll\w*|backup_codes|vertraute_geraete|totp_\w*|benachrichtigungen|upload_sitzungen|support_\w*)\b/i
 
 /**
  * Finanztabellen und -funktionen — für Fragende OHNE Finanzen-Berechtigung

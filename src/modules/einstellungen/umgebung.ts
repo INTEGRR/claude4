@@ -17,7 +17,7 @@ export interface Variable {
 }
 
 export interface Anbindung {
-  schluessel: 'shopify' | 'dhl' | 'track17' | 'mail' | 'ki' | 'sprache' | 'telegram' | 'odoo' | 'google' | 'system'
+  schluessel: 'shopify' | 'dhl' | 'track17' | 'mail' | 'ki' | 'sprache' | 'telegram' | 'odoo' | 'google' | 'helpscout' | 'system'
   titel: string
   /** Umgebungsvariable, die die Anbindung durch eine Attrappe ersetzt (Tests, Staging). */
   fake?: string
@@ -133,6 +133,16 @@ export const ANBINDUNGEN: readonly Anbindung[] = [
       { name: 'GOOGLE_DIENSTKONTO_JSON', pflicht: true, zweck: 'Schlüsseldatei des Dienstkontos (JSON oder Base64) — Google Cloud → IAM → Dienstkonten' },
       { name: 'GOOGLE_EINKAUF_ABLAGE_ID', pflicht: true, zweck: 'ID der geteilten Ablage „Einkauf" (Dienstkonto als Inhaltsmanager eintragen)' },
       { name: 'EINKAUF_POSTFACH', pflicht: false, zweck: 'Einkaufspostfach (z. B. einkauf@…) — ab Stufe 2, domänenweite Delegation nur gmail.modify' },
+    ],
+  },
+  {
+    schluessel: 'helpscout',
+    titel: 'Help Scout (Support, nur lesend)',
+    fake: 'HELPSCOUT_FAKE',
+    variablen: [
+      { name: 'HELPSCOUT_APP_ID', pflicht: true, zweck: 'App ID der Help-Scout-App (Profil → My Apps) — KRNL liest damit nur mit' },
+      { name: 'HELPSCOUT_APP_SECRET', pflicht: true, zweck: 'App Secret dazu; KRNL holt und erneuert das Zugriffstoken selbst' },
+      { name: 'HELPSCOUT_POSTFACH_ID', pflicht: false, zweck: 'Nummer des Support-Postfachs — leer = KRNL liest die Postfächer aus (bei mehreren unter Support wählen)' },
     ],
   },
   {

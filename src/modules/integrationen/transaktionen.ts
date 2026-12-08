@@ -2,7 +2,7 @@ import { sql } from '@/db/client'
 
 /**
  * Transaktionslog für alle ausgehenden API-Aufrufe (Shopify, DHL, Mail, Telegram,
- * Google, EZB).
+ * Google, EZB, Help Scout).
  * Fire-and-forget: Das Protokoll darf nie den eigentlichen Ablauf brechen —
  * Fehler beim Schreiben werden verschluckt. Zugangsdaten (Header, Tokens,
  * Passwörter) werden hier nie übergeben; Payloads werden gekürzt.
@@ -11,7 +11,7 @@ import { sql } from '@/db/client'
 const MAX_PAYLOAD_CHARS = 20_000
 
 export interface Transaktion {
-  system: 'shopify' | 'dhl' | 'mail' | 'telegram' | 'google' | 'ezb' | 'track17'
+  system: 'shopify' | 'dhl' | 'mail' | 'telegram' | 'google' | 'ezb' | 'track17' | 'helpscout'
   kind: string
   reference?: string | null
   request?: unknown

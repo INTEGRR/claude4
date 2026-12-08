@@ -22,6 +22,7 @@ const IM_PEAK_AUSGENOMMEN = {
   'peak-modus.test.ts': 'prüft den Peak-Modus selbst und beginnt ohne Peak',
   'produkt-import.test.ts': 'Erstübernahme der Shop-Produkte ruht (Job shopify_product_import)',
   'shopify-historie.test.ts': 'Historien-Import und Preise nachziehen sind im Peak gesperrt',
+  'support-abgleich.test.ts': 'Support-Abgleich mit Help Scout ruht bzw. ist gesperrt (Cron support, Job support_historie)',
   'zulauf-verfolgung.test.ts': 'Zulauf-Sendungsverfolgung ruht (Jobs track17_*)',
 }
 

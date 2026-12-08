@@ -287,6 +287,13 @@ export const LABELS = {
     erledigt: 'Erledigt',
     ignoriert: 'Ignoriert',
   },
+  // Kundentickets (0162) — im Trockenlauf ein Spiegel des Help-Scout-Status.
+  support_ticket: {
+    offen: 'Offen',
+    wartend: 'Wartet auf Kunde',
+    geschlossen: 'Geschlossen',
+    spam: 'Spam',
+  },
   ki_vorschlag: {
     offen: 'Offen',
     angenommen: 'Angenommen',
@@ -502,6 +509,7 @@ const TON_JE_ART: Partial<Record<LabelArt, Record<string, Ton>>> = {
   absence: { cancel: 'neutral' },
   aufgabe: { offen: 'warn', verworfen: 'neutral' },
   ticket: { offen: 'warn', in_arbeit: 'info', behoben: 'success', verworfen: 'neutral' },
+  support_ticket: { offen: 'warn', wartend: 'info', geschlossen: 'success', spam: 'neutral' },
   ticket_schwere: { kritisch: 'danger', stoerend: 'warn', kosmetisch: 'neutral' },
   job: { pending: 'warn', running: 'info', failed: 'danger', skipped: 'neutral' },
   webhook: { pending: 'warn', running: 'info', failed: 'danger', skipped: 'neutral' },

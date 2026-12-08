@@ -21,6 +21,10 @@
       "schedule": "* * * * *"
     },
     {
+      "path": "/api/cron?task=support",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron?task=reconcile",
       "schedule": "*/15 * * * *"
     },

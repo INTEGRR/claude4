@@ -123,6 +123,7 @@ des `db`-Dienstes.
 | KI-Spur: eingehende Mails sichten, Dokumente lesen (Einkaufs-Agent, nur Entwürfe; ohne eingeschaltete Ebene „Einkauf" übersprungen) | minütlich | `/api/cron?task=ki` |
 | Bestellabgleich mit Shopify | Variante A: minütlich · B: alle 15 Min | `/api/cron?task=reconcile` |
 | Sendungsverfolgung: DHL (Ausgang) und Zulauf über 17TRACK | stündlich | `/api/cron?task=tracking` |
+| Support: geänderte Kundentickets aus Help Scout lesen (nur wenn angebunden, sendet nichts) | alle 5 Min | `/api/cron?task=support` |
 | Dienste-Wächter (Störungen → Telegram) | alle 5 Min | `/api/cron?task=wache` |
 | Aufräumen (Sitzungen, Geräte, Trackingdaten, Benachrichtigungen) | täglich | `/api/cron?task=housekeeping` |
 | Finanz-Tageslauf (Verträge, USt-Vorschlag) | täglich | `/api/cron?task=finanzen` |

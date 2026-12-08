@@ -166,6 +166,22 @@ export async function GET(request: Request) {
       })
     }
   }
+  if (sieht('support')) {
+    // Support-Tickets (0162): KRNL-Nummer, Help-Scout-Nummer, Absenderadresse, Betreff.
+    for (const r of await sql<{ id: string; nummer: string; betreff: string | null; kunde: string | null }[]>`
+      select t.id, t.nummer, t.betreff, coalesce(p.name, t.kunde_name, t.kunde_email) as kunde
+      from support_tickets t left join partners p on p.id = t.partner_id
+      where t.status <> 'spam'
+        and (t.nummer ilike ${muster} or t.extern_nummer = ${q.replace(/^#/, '')}
+             or t.kunde_email ilike ${muster} or t.betreff ilike ${muster})
+      order by coalesce(t.letzte_kundenmail_am, t.eroeffnet_am) desc nulls last limit 4`) {
+      treffer.push({
+        label: `${r.nummer} · ${r.betreff ?? '(ohne Betreff)'}`,
+        hinweis: `Support-Ticket${r.kunde ? ` · ${r.kunde}` : ''}`,
+        link: `/support/${r.id}`,
+      })
+    }
+  }
   if (sieht('kontakte')) {
     for (const r of await spurenSuchen(q, 5)) {
       treffer.push(kontaktTreffer(r))

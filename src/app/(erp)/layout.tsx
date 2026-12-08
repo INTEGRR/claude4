@@ -45,6 +45,7 @@ async function badges() {
       offene_eingaenge: number
       versandbereit: number
       offene_reparaturen: number
+      support_wartet: number
       retouren_offen: number
       beschaffung: number
       anwesend: number
@@ -79,6 +80,10 @@ async function badges() {
         where art = 'rechnung' and status = 'offen' and faellig_am < current_date and not probe)::int as rechnungen_ueberfaellig,
       (select count(*) from repair_orders
         where state not in ('shipped','cancel'))::int as offene_reparaturen,
+      -- Support (0162): offene Tickets, deren letzte Nachricht vom Kunden kommt.
+      (select count(*) from support_tickets
+        where status = 'offen' and letzte_kundenmail_am is not null
+          and letzte_kundenmail_am > coalesce(letzte_teamantwort_am, '-infinity'))::int as support_wartet,
       -- Retouren, an denen jemand etwas tun muss: entscheiden oder prüfen (0119).
       (select count(*) from retouren where status in ('angefragt','eingegangen'))::int as retouren_offen,
       (select count(*) from orderpoint_suggestions())::int as beschaffung,
@@ -312,9 +317,13 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
     },
     {
       label: 'Service',
-      items: sees('reparatur') && prozessAktiv('reparatur')
-        ? [{ href: '/reparatur', label: 'Reparaturen', count: counts.offene_reparaturen }]
-        : [],
+      items: [
+        ...(sees('reparatur') && prozessAktiv('reparatur')
+          ? [{ href: '/reparatur', label: 'Reparaturen', count: counts.offene_reparaturen }]
+          : []),
+        // Kundentickets (0162) — nur mit der Befugnis support:zugriff.
+        ...(sees('support') ? [{ href: '/support', label: 'Support', count: counts.support_wartet }] : []),
+      ],
     },
     {
       label: 'Personal',

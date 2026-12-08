@@ -149,19 +149,47 @@ export async function jetztOffen(kreis: string[]): Promise<OffenerPunkt[]> {
     order by datum desc nulls last`
 }
 
+/**
+ * Zeitleiste des Kunden. Support-Tickets (0162) kommen aus der eigenen Sicht
+ * support_zeitleiste dazu — nur mit `mitSupport` (Befugnis support:zugriff),
+ * sonst bleibt Kundenpost draußen.
+ */
 export async function zeitleiste(
   kreis: string[],
-  filter: { art?: ZeitleistenArt; suche?: string },
+  filter: { art?: ZeitleistenArt; suche?: string; mitSupport?: boolean },
 ): Promise<ZeitleistenZeile[]> {
   return sql<ZeitleistenZeile[]>`
     select art, datum::text as datum, nummer, titel, status, betrag::text as betrag, waehrung,
            ziel_modell, ziel_id, extern_link
-    from kunden_zeitleiste
+    from (
+      select partner_id, art, datum, nummer, titel, status, betrag, waehrung, ziel_modell, ziel_id, extern_link
+        from kunden_zeitleiste
+      union all
+      select partner_id, art, datum, nummer, titel, status, betrag, waehrung, ziel_modell, ziel_id, extern_link
+        from support_zeitleiste where ${filter.mitSupport === true}
+    ) z
     where partner_id = any(${kreis}::uuid[])
       and (${filter.art ?? null}::text is null or art = ${filter.art ?? null})
       and ${textPasst(filter.suche, [sql`coalesce(nummer, '')`, sql`titel`])}
     order by datum desc nulls last
     limit 200`
+}
+
+/** Offene Support-Tickets des Kunden (0162) für „Jetzt offen" — nur für Benutzer mit support:zugriff aufrufen. */
+export async function offeneTickets(kreis: string[]): Promise<OffenerPunkt[]> {
+  return sql<OffenerPunkt[]>`
+    select 'ticket' as art, t.nummer,
+           coalesce(nullif(t.betreff, ''), '(ohne Betreff)')
+             || case when t.letzte_kundenmail_am is not null
+                          and t.letzte_kundenmail_am > coalesce(t.letzte_teamantwort_am, '-infinity')
+                     then ' · wartet auf uns' else ' · wartet auf Kunde' end as text,
+           t.status::text as status,
+           coalesce(t.letzte_kundenmail_am, t.eroeffnet_am, t.created_at)::text as datum,
+           null::text as betrag, null::text as waehrung,
+           'support_ticket' as ziel_modell, t.id as ziel_id, null::text as extern_link
+    from support_tickets t
+    where t.partner_id = any(${kreis}::uuid[]) and t.status in ('offen', 'wartend')
+    order by datum desc nulls last`
 }
 
 export async function geraete(kreis: string[]): Promise<Geraet[]> {

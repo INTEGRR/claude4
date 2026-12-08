@@ -9,6 +9,70 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-08 — Support: Kundentickets aus Help Scout mitlesen (Trockenlauf)
+
+Betreiber: KRNL bekommt ein eigenes Ticketsystem, das Help Scout ablösen
+soll. Zuerst läuft es nur mit: Help Scout bleibt das Werkzeug, mit dem
+geantwortet wird, KRNL liest die Tickets und hängt sie an den Kunden. In
+diesem Trockenlauf geht **keine einzige Mail an Kunden**. Zweite Phase des
+Support-Plans (erste: Kunden-Cockpit, 2026-12-07).
+
+- **Name „Support"** (`/support`, `support_tickets`, Nummern `SUP/00001`):
+  `/tickets` sind in KRNL bereits die internen Fehlertickets.
+- **Eigene Tabellen** `support_tickets` und `support_nachrichten` (0162),
+  Muster vom Einkaufspostfach übernommen, dessen Tabellen (`mail_*`) aber
+  nicht mitbenutzt: Kundenpost und Lieferantenpost haben andere Regeln,
+  andere Berechtigte und andere KI-Wege. Tabellen für Entwürfe und Wissen
+  kommen erst in ihren Phasen (keine leeren Tabellen auf Vorrat).
+- **Quelle im Trockenlauf ist nur Help Scout** (Inbox API 2.0, Anmeldung
+  als App mit `HELPSCOUT_APP_ID`/`HELPSCOUT_APP_SECRET`). Cron
+  `/api/cron?task=support` alle fünf Minuten holt, was sich seit dem
+  letzten Lauf geändert hat (Merker in `settings['support_helpscout']`,
+  zwei Minuten Überlappung, Zeitbudget 40 s, Übernahme idempotent über
+  `unique (quelle, extern_id)`). Help Scout liefert kein Änderungsdatum
+  mit, der Merker ist deshalb der Beginn des Laufs.
+- **Die ganze Historie wird übernommen**: Der erste Lauf setzt den Merker
+  und startet den Job `support_historie`, der sich seitenweise selbst
+  weiterreicht (Muster `shopify_order_backfill`). Von Hand neu startbar.
+- **Postfach**: `HELPSCOUT_POSTFACH_ID` ist freiwillig. Fehlt sie, liest
+  KRNL die Postfächer aus; gibt es genau eines, nimmt es dieses, sonst
+  wählt ein Admin auf `/support`.
+- **Versandsperre in Schichten**, vom Wächter `tests/support.test.ts`
+  erzwungen: (1) im Modul und in den Support-Seiten gibt es keinen
+  Mailversand (kein Resend, kein Gmail-Senden, kein Outbox-Mailjob);
+  (2) der Help-Scout-Client kann nur lesen (`hsLesen`, GET) — der einzige
+  POST ist die Anmeldung in `helpscout-token.ts`; (3) der Status kennt
+  nichts wie „gesendet" oder „freigegeben"; (4) es gibt keine Aktion zum
+  Antworten und keinen Kopieren-Knopf; (5) jede Seite trägt das Band
+  „Trockenlauf — nichts wird gesendet."
+- **Der Status spiegelt Help Scout** (`offen`, `wartend`, `geschlossen`,
+  `spam`) und wird in KRNL nicht von Hand geändert. Deshalb gibt es noch
+  keinen Prozess; die Aktionen sind prozessfrei (Vorbild `mail_thread`).
+  Ein Prozess entsteht, wenn KRNL die Tickets selbst führt (Umstieg).
+- **Zuordnung zum Kunden nur, wenn sie eindeutig ist**
+  (`support_ticket_zuordnen`): Die Absenderadresse muss auf genau einen
+  Hauptkontakt zeigen (Stammdaten, zugeordnete Adressen, Bestellungen,
+  Retouren). Sonst bleibt das Ticket offen für `support.kunde_zuordnen`;
+  eine Zuordnung von Hand wird nie überschrieben.
+- **Berechtigung**: neuer Bereich `support` hinter der Befugnis
+  `support:zugriff` (wie `finanzen:zugriff`). Kundenpost ist nicht für
+  jeden Mitarbeiter gedacht. Abgleich, Historie und Postfachwahl nur Admin.
+- **Tickets im Kunden-Cockpit**: eigene Sicht `support_zeitleiste`, die
+  nur für Berechtigte zur Zeitleiste dazugenommen wird; die Sichten aus
+  0161 bleiben unverändert. Die Schnellsuche findet Ticketnummern ebenfalls
+  nur für Berechtigte.
+- **KI liest die Tickets vorerst nicht**: `support_*` steht auf der
+  Sperrliste des SQL-Werkzeugs. Die KI-Entwürfe sind eine eigene Phase mit
+  eigener Entscheidung.
+- **Peak**: Cron und Historien-Job ruhen im Peak, die Abgleiche von Hand
+  sind dann gesperrt.
+- Protokoll: Jeder Abruf steht in `api_transactions` (System `helpscout`),
+  ohne Inhalt der Antwort; die Anmeldung ohne Geheimnis.
+
+Nur gegen die Attrappe (`HELPSCOUT_FAKE=1`) und die Help-Scout-Doku
+geprüft, nicht gegen das echte Konto — das zeigt erst der erste Lauf in
+Produktion. Doku: [module/support.md](module/support.md).
+
 ## 2026-12-07 — Kunden-Cockpit und Suche über jede Spur
 
 Betreiber: Jeder Kunde bekommt ein Cockpit, in dem alles hängt, was zu ihm

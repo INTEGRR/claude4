@@ -21,6 +21,8 @@ import { ausloeserAktiv, shopifyModus } from '@/modules/integrationen/shopify-mo
 import { dhlConfigured } from '@/modules/versand/dhl'
 import { postfachKonfiguriert } from '@/modules/google/auth'
 import { postfachAbgleichen } from '@/modules/einkauf/postfach-abgleich'
+import { helpscoutKonfiguriert } from '@/modules/support/helpscout-token'
+import { supportAbgleichen } from '@/modules/support/abgleich'
 import { cronImPeakPausiert } from '@/modules/einstellungen/peak-logik'
 import { peakAktiv, peakUhrzeit } from '@/modules/einstellungen/peak'
 import { cronHerzschlag } from '@/modules/einstellungen/peak-check'
@@ -35,14 +37,15 @@ export const maxDuration = 60
  *   /api/cron?task=jobs          jede Minute   - Outbox abarbeiten, Telegram senden
  *   /api/cron?task=mail          jede Minute   - Einkaufspostfach abgleichen (Gmail)
  *   /api/cron?task=ki            jede Minute   - KI-Spur: Mails sichten, Dokumente lesen (0109)
+ *   /api/cron?task=support       alle 5 Min    - Support-Tickets aus Help Scout mitlesen (nur lesend, 0162)
  *   /api/cron?task=reconcile     alle 15 Min   - Abgleich mit Shopify
  *   /api/cron?task=tracking      stündlich     - DHL-Sendungsstatus + Zulauf über 17TRACK (0112)
  *   /api/cron?task=housekeeping  täglich       - Aufräumen
  *   /api/cron?task=einkauf       täglich       - Einkaufs-Zusammenfassung (Telegram)
  *   /api/cron?task=sicherheit    täglich       - Sicherheits-Check, Telegram nur bei Befunden (0132)
  *
- * Im Peak-Modus (Entscheidungslog 2026-11-29) ruhen `mail`, `ki` und
- * `tracking`; alles andere läuft weiter.
+ * Im Peak-Modus (Entscheidungslog 2026-11-29) ruhen `mail`, `ki`,
+ * `tracking` und `support`; alles andere läuft weiter.
  */
 export async function GET(request: Request) {
   // Beginn dieses Aufrufs — die Adress-Eingangsprüfung (DHL, bis 8 s je
@@ -140,6 +143,12 @@ export async function GET(request: Request) {
       case 'mail': {
         if (!postfachKonfiguriert()) return NextResponse.json({ skipped: 'Einkaufspostfach nicht konfiguriert' })
         return NextResponse.json({ task, ...(await postfachAbgleichen()) })
+      }
+
+      case 'support': {
+        // Kundentickets aus Help Scout mitlesen — nur GET, gesendet wird nichts (0162).
+        if (!helpscoutKonfiguriert()) return NextResponse.json({ skipped: 'Help Scout nicht konfiguriert' })
+        return NextResponse.json({ task, ...(await supportAbgleichen()) })
       }
 
       case 'ki': {

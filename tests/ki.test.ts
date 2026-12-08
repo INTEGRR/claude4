@@ -38,6 +38,8 @@ describe('KI: SQL-Werkzeug (Schutzmechanismen)', () => {
       'select value from settings',
       'select password_hash from partners',
       'select * from integration_jobs',
+      'select text from support_nachrichten',
+      'select titel from support_zeitleiste',
       'select code_hash from backup_codes',
       'select token_hash from vertraute_geraete',
       'select totp_secret from partners',
@@ -427,6 +429,8 @@ describe('KI: Schema-Doku wächst mit dem Schema (Wächter)', () => {
     'nutzungs_zaehler',         // Lern-Gedächtnis des Befehlsfelds, personenbezogen
     'shopify_webhook_events',   // Shopify-Rohpayloads, nur für den Import
     'upload_sitzungen',         // Google-Upload-Adressen sind selbst Berechtigungen — per Sperrliste blockiert
+    'support_tickets',          // Kundenpost (0162) — per Sperrliste blockiert
+    'support_nachrichten',
   ])
 
   test('jede Tabelle ist dokumentiert oder bewusst versteckt', async () => {

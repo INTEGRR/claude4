@@ -88,6 +88,8 @@ export type Area =
   | 'einstellungen'
   | 'fehler'
   | 'aufgaben'
+  // Kundenpost (0162): nur mit persönlicher Befugnis, siehe BEFUGNIS_AREAS.
+  | 'support'
   // Feine Bereiche der Werker-Sicht (2026-11-29) — siehe Kopfkommentar.
   | 'stuecklisten'
   | 'bestand'
@@ -99,7 +101,7 @@ const ALL_AREAS: Area[] = [
   'verkauf', 'einkauf', 'fertigung', 'lager', 'versand', 'reparatur',
   'produkte', 'kontakte', 'auswertungen', 'finanzen', 'ki', 'scanner',
   'personal', 'zeiterfassung', 'integrationen', 'einstellungen', 'fehler',
-  'aufgaben', 'stuecklisten', 'bestand', 'tickets', 'vorgaenge', 'kosten',
+  'aufgaben', 'stuecklisten', 'bestand', 'tickets', 'vorgaenge', 'kosten', 'support',
 ]
 
 /** Bereiche, in denen die Rolle arbeiten (schreiben) darf. */
@@ -134,9 +136,11 @@ const READ_AREAS: Record<Role, Area[]> = {
  * Bereiche, die eine persönliche Befugnis statt der Rollenmatrix verlangen:
  * Finanzen (Gehälter-Summen, Kontostände) ist keine Frage der Rolle, sondern
  * des Vertrauens — Administratoren (beide) immer, alle anderen nur mit vergebener Befugnis.
+ * Support (0162) ebenso: Kundenpost liest nur, wem sie anvertraut ist.
  */
 const BEFUGNIS_AREAS: Partial<Record<Area, Befugnis>> = {
   finanzen: 'finanzen:zugriff',
+  support: 'support:zugriff',
 }
 
 export function canAccess(rollen: Rollen, area: Area, befugnisse: readonly string[] = []): boolean {
@@ -185,6 +189,7 @@ export const AREA_LABELS: Record<Area, string> = {
   tickets: 'Tickets',
   vorgaenge: 'Anfragen und Vorgänge',
   kosten: 'Preise, Kosten und Umsätze',
+  support: 'Support (Kundentickets)',
 }
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -208,6 +213,7 @@ export const ALL_ROLES = Object.keys(ROLE_LABELS) as Role[]
 export const BEFUGNISSE = {
   'einkauf:freigabe': 'Bestellungen freigeben',
   'finanzen:zugriff': 'Finanzen einsehen und buchen (Cashflow, Verträge, Zahlungen)',
+  'support:zugriff': 'Support: Kundentickets und Kundenpost lesen und zuordnen',
 } as const
 
 export type Befugnis = keyof typeof BEFUGNISSE

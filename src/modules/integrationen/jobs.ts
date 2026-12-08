@@ -444,6 +444,24 @@ const handlers = {
     return sicherheitsCheckEinreihen(typeof payload.datum === 'string' ? payload.datum : undefined)
   },
 
+  /**
+   * Historie der Support-Tickets aus Help Scout, ein Häppchen je Lauf (nur
+   * lesend, support/abgleich.ts, 0162). Der Schlüssel trägt den Start des
+   * Laufs, damit ein späterer Neustart nicht an alten Schlüsseln hängen bleibt.
+   */
+  async support_historie(payload) {
+    const { historieHaeppchen } = await import('@/modules/support/abgleich')
+    const seite = Number(payload.seite) > 0 ? Number(payload.seite) : 1
+    const lauf = typeof payload.lauf === 'string' ? payload.lauf : 'ohne'
+    const r = await historieHaeppchen(seite)
+    if (r.naechste) {
+      await sql`select enqueue_job('support_historie', ${sql.json({ seite: r.naechste, lauf })},
+                                   ${`support-historie:${lauf}:${r.naechste}`})`
+      return `${plural(r.tickets, 'Ticket', 'Tickets')} übernommen (bis Seite ${r.naechste - 1} von ${r.seiten}) — nächste Seite eingereiht`
+    }
+    return `${plural(r.tickets, 'Ticket', 'Tickets')} übernommen — Historie vollständig`
+  },
+
   /** Einkaufs-Agent sichtet eine eingehende Nachricht (ki/einkauf-agent.ts, 0109, Spur „ki"). */
   async ki_mail_triage(payload) {
     const { mailTriage } = await import('@/modules/ki/einkauf-agent')

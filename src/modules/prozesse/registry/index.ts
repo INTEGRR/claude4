@@ -24,6 +24,7 @@ import { NOTIZEN } from './notizen.ts'
 import { PERSONAL } from './personal.ts'
 import { PRODUKTE } from './produkte.ts'
 import { REPARATUR } from './reparatur.ts'
+import { SUPPORT } from './support.ts'
 import { VERKAUF } from './verkauf.ts'
 import { VERKAUF_SHOP } from './verkauf-shop.ts'
 import { VERSAND } from './versand.ts'
@@ -62,6 +63,7 @@ export const REGISTRY = {
   ...PERSONAL,
   ...PRODUKTE,
   ...REPARATUR,
+  ...SUPPORT,
   ...VERKAUF,
   ...VERKAUF_SHOP,
   ...VERSAND,

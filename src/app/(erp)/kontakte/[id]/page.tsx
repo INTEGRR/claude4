@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { sql } from '@/db/client'
 import { requireArea } from '@/modules/auth'
+import { canAccess } from '@/modules/auth/permissions'
 import { ActionForm } from '@/components/action-button'
 import { Badge, Card, Empty, PageHeader, TableWrap } from '@/components/ui'
 import { RecordComments } from '@/components/record-comments'
@@ -15,6 +16,7 @@ import {
   cockpitWarnungen,
   geraete as geraeteLaden,
   jetztOffen,
+  offeneTickets,
   kundenAdressen,
   kundenKreis,
   zeitleiste,
@@ -38,7 +40,9 @@ export default async function KontaktPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ art?: string; zq?: string; spur?: string }>
 }) {
-  await requireArea('kontakte')
+  const user = await requireArea('kontakte')
+  // Kundenpost (Support-Tickets, 0162) nur mit der Befugnis support:zugriff.
+  const mitSupport = canAccess(user.rollen, 'support', user.befugnisse)
   const { id } = await params
   const sp = await searchParams
 
@@ -79,7 +83,7 @@ export default async function KontaktPage({
   const art = istZeitleistenArt(sp.art) ? sp.art : undefined
   const suche = sp.zq?.trim() ? sp.zq.trim().slice(0, 100) : undefined
   const spur = sp.spur?.trim() ? sp.spur.trim().slice(0, 100) : undefined
-  const cockpit = partner.is_customer ? await cockpitLaden(id, { art, suche }) : null
+  const cockpit = partner.is_customer ? await cockpitLaden(id, { art, suche, mitSupport }) : null
 
   const children = await sql<
     { id: string; name: string; partner_type: string; email: string | null; city: string | null }[]
@@ -208,7 +212,7 @@ export default async function KontaktPage({
           <div className="cockpit-raster">
             <div>
               <JetztOffen punkte={cockpit.offen} />
-              <Zeitleiste partnerId={id} zeilen={cockpit.zeilen} art={art} suche={suche} spur={spur} />
+              <Zeitleiste partnerId={id} zeilen={cockpit.zeilen} art={art} suche={suche} spur={spur} mitSupport={mitSupport} />
             </div>
             <div>
               <GeraeteKarte geraete={cockpit.geraete} />
@@ -563,16 +567,17 @@ export default async function KontaktPage({
 
 async function cockpitLaden(
   partnerId: string,
-  filter: { art?: Parameters<typeof zeitleiste>[1]['art']; suche?: string },
+  filter: { art?: Parameters<typeof zeitleiste>[1]['art']; suche?: string; mitSupport: boolean },
 ) {
   const kreis = await kundenKreis(partnerId)
-  const [kopf, warnungen, offen, zeilen, geraete, adressen] = await Promise.all([
+  const [kopf, warnungen, offen, tickets, zeilen, geraete, adressen] = await Promise.all([
     cockpitKopf(kreis),
     cockpitWarnungen(kreis),
     jetztOffen(kreis),
+    filter.mitSupport ? offeneTickets(kreis) : [],
     zeitleiste(kreis, filter),
     geraeteLaden(kreis),
     kundenAdressen(kreis),
   ])
-  return { kopf, warnungen, offen, zeilen, geraete, adressen }
+  return { kopf, warnungen, offen: [...tickets, ...offen], zeilen, geraete, adressen }
 }

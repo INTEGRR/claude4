@@ -6,6 +6,8 @@
  */
 
 export const ZEITLEISTE_ARTEN = [
+  // Support-Tickets (0162) — nur sichtbar mit der Befugnis support:zugriff.
+  { key: 'ticket', label: 'Tickets' },
   { key: 'bestellung', label: 'Bestellungen' },
   { key: 'sendung', label: 'Versand' },
   { key: 'rechnung', label: 'Geld' },
@@ -41,6 +43,7 @@ const ZIEL_PFAD: Record<string, string> = {
   retoure: '/versand/retouren/',
   repair_order: '/reparatur/',
   vorgang: '/vorgaenge/',
+  support_ticket: '/support/',
 }
 
 /** Detailseite hinter einer Zeile der Zeitleiste oder einer Spur; null, wenn es keine gibt. */

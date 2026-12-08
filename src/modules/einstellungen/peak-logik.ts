@@ -40,7 +40,7 @@ export type PeakZustand = 'aus' | 'geplant' | 'aktiv'
 export const PEAK_HOECHSTDAUER_STUNDEN = 12
 
 /** Geplante Aufgaben, die im Peak ruhen. Alle holen von selbst nach, was liegen blieb. */
-export const PEAK_PAUSIERTE_CRONS = ['mail', 'ki', 'tracking'] as const
+export const PEAK_PAUSIERTE_CRONS = ['mail', 'ki', 'tracking', 'support'] as const
 
 export function cronImPeakPausiert(task: string): boolean {
   return (PEAK_PAUSIERTE_CRONS as readonly string[]).includes(task)

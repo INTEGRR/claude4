@@ -121,6 +121,8 @@ der [AGENTS.md](../AGENTS.md).
   Steuern, Zahlungsbedingungen, Kontakte.
 - [module/kunden-cockpit.md](module/kunden-cockpit.md) — Kunden-Cockpit
   (alles zu einem Kunden auf einer Seite) und Schnellsuche über jede Spur.
+- [module/support.md](module/support.md) — Support: Kundentickets aus Help
+  Scout mitlesen (Trockenlauf, nichts wird gesendet), Versandsperre.
 - [module/integrationen.md](module/integrationen.md) — Shopify-Sync,
   Webhooks, Outbox, Ereignis-Monitor.
 - [module/kennzahlen.md](module/kennzahlen.md) — Auswertungen und

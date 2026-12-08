@@ -66,6 +66,7 @@ const SEITEN: { href: string; label: string; area: Area; prozess?: string[] }[] 
   { href: '/lager/lose', label: 'Lose & Serien', area: 'bestand' },
   { href: '/lager/inventur', label: 'Inventur', area: 'bestand' },
   { href: '/reparatur', label: 'Reparaturen', area: 'reparatur', prozess: ['reparatur'] },
+  { href: '/support', label: 'Support (Kundentickets aus Help Scout, Trockenlauf)', area: 'support' },
   { href: '/zeiterfassung', label: 'Zeiterfassung', area: 'zeiterfassung' },
   { href: '/personal', label: 'Mitarbeiter', area: 'personal' },
   { href: '/personal/schichtplan', label: 'Schichtplan', area: 'personal' },

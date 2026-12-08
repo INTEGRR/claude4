@@ -23,6 +23,7 @@ import * as notizen from './registry/notizen-ausfuehren.ts'
 import * as personal from './registry/personal-ausfuehren.ts'
 import * as produkte from './registry/produkte-ausfuehren.ts'
 import * as reparatur from './registry/reparatur-ausfuehren.ts'
+import * as support from './registry/support-ausfuehren.ts'
 import * as verkauf from './registry/verkauf-ausfuehren.ts'
 import * as verkaufShop from './registry/verkauf-shop-ausfuehren.ts'
 import * as versand from './registry/versand-ausfuehren.ts'
@@ -373,6 +374,12 @@ export const AUSFUEHRUNG = {
   'versand.versandregel_schalten': versand.versandregelSchalten,
   'versand.versandregel_loeschen': versand.versandregelLoeschen,
   'versand.versandregel_verschieben': versand.versandregelVerschieben,
+
+  'support.kunde_zuordnen': support.kundeZuordnen,
+  'support.zuordnung_loesen': support.zuordnungLoesen,
+  'integrationen.support_abgleichen': support.supportAbgleichenAusfuehren,
+  'integrationen.support_historie_starten': support.supportHistorieStarten,
+  'integrationen.support_postfach_waehlen': support.supportPostfachWaehlen,
 
   'integrationen.klaerfall_aufloesen': integrationen.klaerfallAufloesen,
   'integrationen.klaerfaelle_aufloesen': integrationen.klaerfaelleAufloesen,

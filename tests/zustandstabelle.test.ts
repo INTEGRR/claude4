@@ -48,6 +48,7 @@ const ENUM_ART: Record<string, LabelArt> = {
   sale_state: 'sale',
   shift_state: 'shift',
   shipment_state: 'shipment',
+  support_status: 'support_ticket',
   webhook_status: 'webhook',
   werkzeug_status: 'werkzeug',
 }

@@ -204,6 +204,14 @@ export const JOB_KATALOG = {
     peak: 'pause',
     spur: 'ki',
   },
+  support_historie: {
+    label: 'Alte Support-Tickets übernehmen',
+    beschreibung:
+      'Liest die Historie der Kundentickets Seite für Seite aus Help Scout (nur lesend, 0162) und reiht die nächste ' +
+      'Seite ein, bis alle übernommen sind. Sendet nichts.',
+    faehigkeit: 'support:historie_lesen',
+    peak: 'pause',
+  },
 } satisfies Record<string, JobEintrag>
 
 export type JobKind = keyof typeof JOB_KATALOG
