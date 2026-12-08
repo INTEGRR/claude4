@@ -9,6 +9,18 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-08 — Packen ohne Artikel-Scan: Warnung bei mehr als einem Stück
+
+Ergänzt den Eintrag darunter. Füllt der erneute Scan des VERSAND-Codes
+die Positionen und gehört mehr als ein Stück ins Paket (mehrere
+Positionen oder Menge über 1), hält der Packtisch im Zwischenschritt
+„Inhalt prüfen" an: eine Warnung mit der Stückzahl blinkt orange/rot, die
+Ansage sagt „Mehrere Artikel im Paket", und erst ein weiterer Scan des
+Versand-Codes (oder „Alles drin") führt in die Bestätigung. Grund: ohne
+Artikel-Scan ist das vergessene zweite Teil der naheliegende Fehler. Ein
+Paket mit genau einem Stück läuft ohne Zwischenhalt. Nur Arbeitsplatz,
+Ansagen-Katalog (Stand 2) und Stil; die Aktion ist unverändert.
+
 ## 2026-12-08 — Packen ohne Artikel-Scan: erneuter Scan des Versand-Codes füllt die Positionen
 
 Auf den Fertigungszetteln stehen derzeit keine Artikel-Barcodes, der

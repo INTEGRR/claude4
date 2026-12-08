@@ -314,7 +314,11 @@ deutschem Windows liefert „WH-OUT-00003" statt „WH/OUT/00003"
    gescannt oder abgehakt, füllt der erneute Scan des VERSAND-Codes alle
    Positionen auf Soll („alles wie geplant im Paket", wie in der
    Fertigung) und wechselt in die Bestätigung. Ein angefangenes Paket mit
-   Teilmengen bleibt gesperrt, bis es vollständig ist.
+   Teilmengen bleibt gesperrt, bis es vollständig ist. **Gehört mehr als
+   ein Stück ins Paket** (mehrere Positionen oder Menge über 1), blinkt
+   vorher eine Warnung orange/rot mit der Stückzahl („Inhalt prüfen");
+   erst ein weiterer Scan des VERSAND-Codes (oder „Alles drin") führt in
+   die Bestätigung.
 3. **VERSAND-Code erneut scannen**, wenn alles im Paket ist → Bestätigung
    mit Gewichts-/Produktfeld (vorbelegt aus der Versandregel) → dritter
    Scan oder Knopf führt `versand.packtisch_abschliessen` aus: Label,

@@ -24,7 +24,10 @@ import { bildKlein } from '@/modules/shared/bild'
  * Positionen füllen sich sichtbar auf Soll, der nächste Scan schließt ab.
  */
 
-type Phase = 'idle' | 'work' | 'confirm' | 'booking' | 'done'
+// 'pruefen' (2026-12-08): Zwischenhalt nach dem Auffüllen per Versand-Code,
+// wenn mehr als ein Stück ins Paket gehört — blinkende Warnung, ein
+// zusätzlicher Scan bestätigt den Inhalt.
+type Phase = 'idle' | 'work' | 'pruefen' | 'confirm' | 'booking' | 'done'
 
 interface Feedback {
   text: ReactNode
@@ -41,6 +44,7 @@ const TON_WORT: Record<Feedback['tone'], string> = {
 const PHASE_ANZEIGE: Record<Phase, { led: string; wort: string }> = {
   idle: { led: 'on', wort: 'Bereit' },
   work: { led: 'on', wort: 'Packen' },
+  pruefen: { led: 'warn', wort: 'Inhalt prüfen' },
   confirm: { led: 'warn', wort: 'Bestätigen' },
   booking: { led: 'warn', wort: 'Bucht' },
   done: { led: 'ok', wort: 'Versandfertig' },
@@ -160,6 +164,7 @@ export function Packtisch({
     ? doc.lines.every((l) => (counts[l.variantId] ?? 0) >= Number(l.qty))
     : false
   const anyScanned = Object.values(counts).some((c) => c > 0)
+  const stueckGesamt = doc ? doc.lines.reduce((s, l) => s + Number(l.qty), 0) : 0
   const fertigeZeilen = doc
     ? doc.lines.filter((l) => (counts[l.variantId] ?? 0) >= Number(l.qty)).length
     : 0
@@ -293,6 +298,20 @@ export function Packtisch({
           // Positionen füllen sich sichtbar auf Soll, der nächste Scan
           // schließt ab. Angefangene Pakete (Teilmengen) bleiben gesperrt.
           setCounts(Object.fromEntries(doc.lines.map((l) => [l.variantId, Number(l.qty)])))
+          if (stueckGesamt > 1) {
+            // Mehr als ein Stück: nicht still durchwinken — blinkende
+            // Warnung, erst ein weiterer Scan führt in die Bestätigung.
+            setPhase('pruefen')
+            say(
+              <>
+                Achtung: <span className="mono">{stueckGesamt}</span> Artikel gehören in dieses
+                Paket — Inhalt prüfen, dann Versand-Code erneut scannen
+              </>,
+              'warn',
+              'mehrere_artikel',
+            )
+            return
+          }
           setPhase('confirm')
           say(
             'Alle Positionen als im Paket übernommen — Versand-Code erneut scannen erstellt das Label',
@@ -310,6 +329,21 @@ export function Packtisch({
       } else {
         scanProduct(code)
       }
+      return
+    }
+    if (phase === 'pruefen') {
+      if (!isDocCode) {
+        say('Mehrere Artikel im Paket — zum Bestätigen bitte den Versand-Code scannen', 'warn', 'mehrere_artikel')
+        return
+      }
+      if (!complete) {
+        // Im Zwischenhalt mit − zurückgezählt: zurück ins Packen.
+        setPhase('work')
+        say('Noch nicht alles im Paket — erst alle Positionen scannen', 'warn', 'nicht_komplett')
+        return
+      }
+      setPhase('confirm')
+      say('Inhalt bestätigt — Versand-Code erneut scannen erstellt das Label', 'ok', 'label_bestaetigen')
       return
     }
     if (phase === 'confirm') {
@@ -645,6 +679,27 @@ export function Packtisch({
                   disabled={!complete && anyScanned}
                 >
                   Abschließen
+                </button>
+              </>
+            )}
+
+            {phase === 'pruefen' && (
+              <>
+                <div className="packtisch-mehr-warnung" role="alert">
+                  <strong>
+                    Achtung: <span className="mono">{stueckGesamt}</span> Artikel in diesem Paket
+                  </strong>
+                  <span>
+                    Positionen wurden ohne Artikel-Scan übernommen. Inhalt prüfen, dann
+                    Versand-Code erneut scannen.
+                  </span>
+                </div>
+                <button title="Bestätigt, dass alle Artikel im Paket sind, und wechselt zur Bestätigung — noch ohne Label."
+                  type="button"
+                  className="big"
+                  onClick={() => onScan(doc.number)}
+                >
+                  Alles drin
                 </button>
               </>
             )}

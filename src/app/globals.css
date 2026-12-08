@@ -938,6 +938,24 @@ label.field > span, .field > .feld-titel {
   padding: 0;
 }
 
+/* Packtisch (2026-12-08): mehr als ein Stück ohne Artikel-Scan übernommen —
+   die Warnung blinkt zwischen Orange und Rot, bis der Inhalt bestätigt ist. */
+.packtisch-mehr-warnung {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 2px solid var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+  animation: packtisch-mehr-blinken 0.9s steps(1, end) infinite;
+}
+@keyframes packtisch-mehr-blinken {
+  50% { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .packtisch-mehr-warnung { animation: none; }
+}
 .scanner-feedback {
   padding: 12px 20px;
   font-size: 15px;

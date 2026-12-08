@@ -19,6 +19,7 @@ export const ANSAGEN = {
   rueckstand: 'Nicht alles vollständig. Der Rest geht in den Rückstand.',
   soll_uebernommen: 'Sollmengen übernommen. Zum Buchen nochmal scannen.',
   bestaetigen: 'Zum Buchen nochmal scannen.',
+  mehrere_artikel: 'Achtung. Mehrere Artikel im Paket. Prüfen und nochmal scannen.',
   label_bestaetigen: 'Alles im Paket. Nochmal scannen für das Label.',
   gebucht: 'Gebucht.',
   versandfertig: 'Versandfertig. Das Label kommt.',
@@ -34,7 +35,7 @@ export type AnsageSchluessel = keyof typeof ANSAGEN
 export const ANSAGE_SCHLUESSEL = Object.keys(ANSAGEN) as AnsageSchluessel[]
 
 /** Stand der Sätze — ändert sich ein Text, hier hochzählen (Browser-Cache). */
-export const ANSAGE_STAND = '1'
+export const ANSAGE_STAND = '2'
 
 export function istAnsage(wert: string): wert is AnsageSchluessel {
   return Object.hasOwn(ANSAGEN, wert)
