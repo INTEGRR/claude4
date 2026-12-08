@@ -18,6 +18,10 @@ import { bildKlein } from '@/modules/shared/bild'
  *
  * Anders als am Scanner gibt es KEINE Teilmengen: das Paket ist erst dann
  * ein Paket, wenn alles drin ist — die Aktion prüft serverseitig dasselbe.
+ *
+ * Ohne einen einzigen Artikel-Scan heißt der erneute Scan des VERSAND-Codes
+ * „alles wie geplant im Paket" (2026-12-08, wie in der Fertigung): die
+ * Positionen füllen sich sichtbar auf Soll, der nächste Scan schließt ab.
  */
 
 type Phase = 'idle' | 'work' | 'confirm' | 'booking' | 'done'
@@ -155,6 +159,7 @@ export function Packtisch({
   const complete = doc
     ? doc.lines.every((l) => (counts[l.variantId] ?? 0) >= Number(l.qty))
     : false
+  const anyScanned = Object.values(counts).some((c) => c > 0)
   const fertigeZeilen = doc
     ? doc.lines.filter((l) => (counts[l.variantId] ?? 0) >= Number(l.qty)).length
     : 0
@@ -282,6 +287,20 @@ export function Packtisch({
     const isDocCode = scanGleich(code, doc.number)
     if (phase === 'work') {
       if (isDocCode) {
+        if (!anyScanned) {
+          // Ohne einen einzigen Artikel-Scan heißt der erneute Scan „alles
+          // wie geplant im Paket" (2026-12-08, Muster der Fertigung): die
+          // Positionen füllen sich sichtbar auf Soll, der nächste Scan
+          // schließt ab. Angefangene Pakete (Teilmengen) bleiben gesperrt.
+          setCounts(Object.fromEntries(doc.lines.map((l) => [l.variantId, Number(l.qty)])))
+          setPhase('confirm')
+          say(
+            'Alle Positionen als im Paket übernommen — Versand-Code erneut scannen erstellt das Label',
+            'ok',
+            'soll_uebernommen',
+          )
+          return
+        }
         if (!complete) {
           say('Noch nicht alles im Paket — erst alle Positionen scannen', 'warn', 'nicht_komplett')
           return
@@ -615,13 +634,15 @@ export function Packtisch({
                 <div className="muted">
                   {complete
                     ? 'Alles im Paket — Versand-Code erneut scannen zum Abschließen.'
-                    : 'Artikel scannen oder mit + abhaken. Teilmengen gibt es am Packtisch nicht.'}
+                    : anyScanned
+                      ? 'Artikel scannen oder mit + abhaken. Teilmengen gibt es am Packtisch nicht.'
+                      : 'Artikel scannen — oder Versand-Code erneut scannen, wenn alles wie geplant im Paket ist.'}
                 </div>
                 <button title="Wechselt zur Bestätigung mit Gewicht und DHL-Produkt — noch ohne Label."
                   type="button"
                   className="big"
                   onClick={() => onScan(doc.number)}
-                  disabled={!complete}
+                  disabled={!complete && anyScanned}
                 >
                   Abschließen
                 </button>
@@ -655,7 +676,7 @@ export function Packtisch({
                   </div>
                   <div className="muted">
                     Label wird erstellt, der Warenausgang gebucht und Shopify mit Tracking
-                    benachrichtigt. Zum Buchen den Versand-Code ein drittes Mal scannen — oder den
+                    benachrichtigt. Zum Buchen den Versand-Code noch einmal scannen — oder den
                     Knopf nutzen.
                   </div>
                 </div>

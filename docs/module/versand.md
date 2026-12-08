@@ -310,6 +310,11 @@ deutschem Windows liefert „WH-OUT-00003" statt „WH/OUT/00003"
 2. **Artikel scannen** (SKU- oder Artikel-Barcode vom Zettel bzw. vom
    Produkt) oder per +/− abhaken; fremde Artikel lehnt der Tisch mit
    Fehlerton ab.
+   **Ohne Artikel-Scan (seit 2026-12-08):** Wurde noch kein Artikel
+   gescannt oder abgehakt, füllt der erneute Scan des VERSAND-Codes alle
+   Positionen auf Soll („alles wie geplant im Paket", wie in der
+   Fertigung) und wechselt in die Bestätigung. Ein angefangenes Paket mit
+   Teilmengen bleibt gesperrt, bis es vollständig ist.
 3. **VERSAND-Code erneut scannen**, wenn alles im Paket ist → Bestätigung
    mit Gewichts-/Produktfeld (vorbelegt aus der Versandregel) → dritter
    Scan oder Knopf führt `versand.packtisch_abschliessen` aus: Label,

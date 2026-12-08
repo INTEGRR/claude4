@@ -9,6 +9,24 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-08 — Packen ohne Artikel-Scan: erneuter Scan des Versand-Codes füllt die Positionen
+
+Auf den Fertigungszetteln stehen derzeit keine Artikel-Barcodes, der
+Packablauf verlangte aber jede Position per Artikel-Scan (oder einzeln
+per +). Jetzt gilt am Packtisch dasselbe Muster wie in der Fertigung:
+Wurde noch kein Artikel gescannt, füllt der erneute Scan des
+VERSAND-Codes alle Positionen sichtbar auf Soll und wechselt in die
+Bestätigung; der nächste Scan (oder der Knopf) schließt ab — also Zettel
+dreimal scannen: laden, füllen, abschließen. Bewusst in Kauf genommen:
+die Gegenprobe „richtiger Artikel im Paket" entfällt auf diesem Weg, der
+Packer bestätigt den Inhalt mit dem Scan. Unverändert: Wer einen Artikel
+scannt, muss das Paket vollständig scannen (keine Teilmengen), und die
+Aktion `versand.packtisch_abschliessen` prüft serverseitig weiter
+„gepackt ⊇ Soll" — sie bekommt jetzt die Sollmengen gemeldet. Label,
+Warenausgang, Kartonage und Shop-Rückmeldung laufen wie bisher. Nur die
+Arbeitsplatz-Hülle ist geändert (`src/app/(erp)/packtisch/packtisch.tsx`),
+keine Migration. Ablauf: [module/versand.md](module/versand.md).
+
 ## 2026-12-08 — Vorname des Kunden auf dem Fertigungszettel
 
 Der Fertigungszettel (großes Etikett und DIN A4) nennt in der Kopfzeile
