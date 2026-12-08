@@ -1,6 +1,7 @@
 import { createElement as h, type ReactElement } from 'react'
 import { Document, Page, Path, Svg, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import { date, qty } from '../shared/format.ts'
+import { kundenVorname } from '../shared/vorname.ts'
 import {
   type ArtikeletikettLayout,
   type CodeMasse,
@@ -62,6 +63,10 @@ export interface FertigungsetikettDaten {
   weitere?: string[] | null
   /** Nummer der Lieferung — der VERSAND-Barcode unten. */
   lieferung?: string | null
+  /** Feld `vorname` am Kontakt des Auftrags — der Zettel druckt „für <Vorname>" (2026-12-08). */
+  kundeVorname?: string | null
+  /** Kontakt ist eine Firma: dann steht kein Vorname auf dem Zettel. */
+  kundeFirma?: boolean | null
 }
 
 export interface ArtikeletikettDaten {
@@ -172,6 +177,7 @@ export function fertigungszettelPlan(d: FertigungsetikettDaten) {
     kacheln: zettelKacheln({ produktName, gehaeuse: d.gehaeuse, merkmale: d.merkmale ?? [] }),
     hinweis: d.hinweis?.trim() || null,
     weitere: zettelWeitere(d.weitere),
+    vorname: d.auftrag ? kundenVorname({ vorname: d.kundeVorname, kunde: d.kunde, firma: d.kundeFirma }) : null,
     auftrag: d.auftrag ? `Auftrag ${d.shopifyName ? `${d.shopifyName} · ` : ''}${d.auftrag}` : null,
     codeOben: d.number,
     codeUnten: d.lieferung?.trim() || null,
@@ -272,7 +278,7 @@ function fertigungszettelSeite(d: FertigungsetikettDaten, format: EtikettFormat,
       h(
         View,
         { style: { flexGrow: 1, flexShrink: 1 } },
-        zeile(`FERTIGUNG · ${qty(d.menge)} ${d.einheit}`.toUpperCase(), f(7.5), klein),
+        zeile(`FERTIGUNG · ${qty(d.menge)} ${d.einheit}${plan.vorname ? ` · für ${plan.vorname}` : ''}`.toUpperCase(), f(7.5), klein),
         zeile(plan.kopf.modell, f(14), { ...fett, maxLines: 2, lineHeight: 1.08 }),
         ...(plan.kopf.ausfuehrung ? [zeile(plan.kopf.ausfuehrung, f(9), fett)] : []),
       ),

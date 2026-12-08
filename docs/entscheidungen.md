@@ -9,6 +9,27 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-08 — Vorname des Kunden auf dem Fertigungszettel
+
+Der Fertigungszettel (großes Etikett und DIN A4) nennt in der Kopfzeile
+den Vornamen des Kunden: „FERTIGUNG · 1 STÜCK · FÜR MAX". Quelle ist das
+Feld `vorname` am Kontakt des Verkaufsauftrags; ist es leer, das erste
+Wort des Anzeigenamens. Der Rückgriff ist nötig, weil der Shop-Import
+bisher nur den Anzeigenamen „Vorname Nachname" schreibt und fast kein
+Kontakt das Feld gepflegt hat. Er wird nur beim Drucken abgeleitet, die
+Kontakte selbst bleiben unverändert (0068: Bestandsdaten nicht raten).
+Kein Vorname steht bei Firmen, bei Lagerfertigung und wenn das erste Wort
+eine Mail-Adresse, „Unbekannt", eine Anrede oder ein Titel ist — lieber
+kein Name als ein falscher. Das kompakte Fertigungsetikett bleibt wie es
+ist (es druckt schon den ganzen Kundennamen). Derselbe Vorname steht
+auch dort, wo ein gescannter Fertigungsauftrag aufgeht — als Marke
+„für Max" neben der Nummer am Fertigungsauftrag und in der
+Scanner-Station unter der Belegnummer —, damit schon gedruckte Zettel
+nicht neu gedruckt werden müssen. Eine Regel für alle drei Stellen:
+`src/modules/shared/vorname.ts`. Offen: der Shop-Import
+könnte Vor- und Nachname künftig getrennt speichern.
+Fachdoku: [module/fertigung.md](module/fertigung.md).
+
 ## 2026-12-08 — Support: Kundentickets aus Help Scout mitlesen (Trockenlauf)
 
 Betreiber: KRNL bekommt ein eigenes Ticketsystem, das Help Scout ablösen

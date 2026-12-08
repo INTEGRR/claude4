@@ -43,6 +43,7 @@ import {
   fertigungszettelPlan,
 } from '../src/modules/druck/etikett-pdf.ts'
 import { merkmalKurzcode } from '../src/modules/shared/artikelnummer.ts'
+import { kundenVorname } from '../src/modules/shared/vorname.ts'
 import { scanVarianten } from '../src/modules/shared/scan.ts'
 import { aktionPruefen } from '../src/modules/prozesse/torwaechter.ts'
 
@@ -320,6 +321,19 @@ describe('Fertigungszettel auf großem Etikett (2026-11-29)', () => {
     assert.equal(zettelNummer('Founders Edition Nr. 17, 18'), '17, 18', 'mehrere Stück: wie geliefert')
     assert.equal(zettelNummer(null), null, 'normale Tastatur: kein Nummernfeld')
     assert.equal(zettelNummer('ohne Nummer'), null)
+  })
+
+  test('Vorname des Kunden: Feld am Kontakt, sonst erstes Wort des Namens — nie bei Firmen (2026-12-08)', () => {
+    assert.equal(kundenVorname({ vorname: ' Anna Maria ', kunde: 'Anna Maria Müller' }), 'Anna Maria')
+    assert.equal(kundenVorname({ kunde: 'Max Mustermann' }), 'Max')
+    assert.equal(kundenVorname({ vorname: 'Max', kunde: 'Muster GmbH', firma: true }), null, 'Firma: kein Vorname')
+    assert.equal(kundenVorname({ kunde: 'max@example.com' }), null, 'Mail-Adresse als Name')
+    assert.equal(kundenVorname({ kunde: 'Unbekannt' }), null)
+    assert.equal(kundenVorname({ kunde: 'Dr. Anna von Weiz' }), null, 'Titel: nicht raten')
+    assert.equal(kundenVorname({ kunde: 'M. Beispiel' }), null, 'abgekürzt: nicht raten')
+    assert.equal(kundenVorname({ kunde: null }), null)
+    assert.equal(fertigungszettelPlan({ ...FOUNDERS, kunde: 'Max Mustermann' }).vorname, 'Max')
+    assert.equal(fertigungszettelPlan({ ...FOUNDERS, kunde: 'Max Mustermann', auftrag: null }).vorname, null, 'Lagerfertigung')
   })
 
   test('Kacheln: Gehäuse aus der Stückliste, dann je Merkmal eine — mit den Kürzeln der Artikelnummer', () => {

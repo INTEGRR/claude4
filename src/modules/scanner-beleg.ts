@@ -1,5 +1,6 @@
 import { sql } from '@/db/client'
 import { scanVarianten } from '@/modules/shared/scan'
+import { kundenVorname } from '@/modules/shared/vorname'
 import { type PacktischDoc, packtischBelegLaden } from '@/modules/versand/packtisch-beleg'
 import { fertigungHalt, fertigungHinfaellig, haltSatz, hinfaelligText } from '@/modules/fertigung/bestellaenderung'
 
@@ -115,11 +116,18 @@ export async function scanBelegLaden(code: string, rechte: ScanRechte): Promise<
       product: string
       qty_to_produce: number
       qty_produced: number
+      kunde: string | null
+      vorname: string | null
+      firma: boolean | null
     }[]
   >`
     select mo.id, mo.number, mo.state, variant_display_name(mo.variant_id) as product,
-           mo.qty_to_produce, mo.qty_produced
-    from manufacturing_orders mo where mo.number = any(${kandidaten}::text[])
+           mo.qty_to_produce, mo.qty_produced,
+           p.name as kunde, p.vorname, p.is_company as firma
+    from manufacturing_orders mo
+    left join sales_orders so on so.id = mo.sales_order_id
+    left join partners p on p.id = so.partner_id
+    where mo.number = any(${kandidaten}::text[])
     order by (mo.number = ${code}) desc
     limit 1`
 
@@ -156,13 +164,14 @@ export async function scanBelegLaden(code: string, rechte: ScanRechte): Promise<
       where m.production_id = ${mo.id} and m.reference = 'Komponentenverbrauch'
         and m.state not in ('done', 'cancel')
       order by m.created_at`
+    const vorname = kundenVorname(mo)
     const doc: ScannerDoc = {
       type: 'mo',
       id: mo.id,
       number: mo.number,
       state: mo.state,
       label: 'Fertigungsauftrag',
-      sub: mo.product,
+      sub: vorname ? `${mo.product} · für ${vorname}` : mo.product,
       remaining: Number(mo.qty_to_produce) - Number(mo.qty_produced),
       lines,
     }

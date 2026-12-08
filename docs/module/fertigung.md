@@ -130,7 +130,7 @@ statt des kompakten Etiketts den Fertigungszettel:
 | Bereich | Inhalt |
 |---|---|
 | ganz oben | Barcode **Fertigung** (MO-Nummer) |
-| Kopf | Modell, Ausführung, Menge; **Nr.** groß — nur bei nummerierten Auflagen |
+| Kopf | Modell, Ausführung, Menge, **„für <Vorname>"** des Kunden (seit 2026-12-08: Feld Vorname am Kontakt, sonst das erste Wort des Namens; nicht bei Firmen und Lagerfertigung — derselbe Vorname steht als Marke „für <Vorname>" am Kopf des Fertigungsauftrags und in der Scanner-Station unter der Belegnummer, `src/modules/shared/vorname.ts`); **Nr.** groß — nur bei nummerierten Auflagen |
 | Kacheln (bis zu vier, je mit Kästchen zum Abhaken) | Gehäuse (aus dem Gehäuse-Teil der Stückliste), dann je Merkmal der Variante eine Kachel: großer Kurzcode (FR4, JGA, FSP …) und Klartext |
 | schwarzer Balken | Hinweis zum Auftrag (Notiz am Verkaufsauftrag und am Fertigungsauftrag) — entfällt ohne Hinweis |
 | gestrichelter Kasten | weitere Artikel derselben Bestellung — entfällt, wenn es keine gibt |

@@ -12,6 +12,7 @@ import { Statusleiste } from '@/components/statusleiste'
 import { ResponsibleForm } from '@/components/responsible-form'
 import { RecordComments } from '@/components/record-comments'
 import { date, dateTime, LABELS, money, qty, schreibschutzGrund } from '@/modules/shared/format'
+import { kundenVorname } from '@/modules/shared/vorname'
 import {
   cancelMo,
   checkAvailability,
@@ -51,6 +52,8 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
       bom_id: string | null
       partner_id: string | null
       partner_name: string | null
+      partner_vorname: string | null
+      partner_firma: boolean | null
       qty_to_produce: number
       qty_produced: number
       state: string
@@ -75,6 +78,7 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
   >`
     select mo.id, mo.number, variant_display_name(mo.variant_id) as product, mo.variant_id,
            pv.template_id, mo.bom_id, so.partner_id, pa.name as partner_name,
+           pa.vorname as partner_vorname, pa.is_company as partner_firma,
            mo.qty_to_produce, mo.qty_produced, mo.state, mo.scheduled_date, mo.date_done,
            mo.user_id, mo.priority, mo.origin,
            mo.material_cost, mo.labor_cost, mo.unit_cost,
@@ -183,12 +187,18 @@ export default async function MoPage({ params }: { params: Promise<{ id: string 
   const remaining = Number(mo.qty_to_produce) - Number(mo.qty_produced)
   // Statusleuchte der Werkstattanzeige: erledigt = grün, storniert = aus,
   // laufend = Akzent (der einzige Punkt der Seite, der glüht).
+  const vorname = kundenVorname({ vorname: mo.partner_vorname, kunde: mo.partner_name, firma: mo.partner_firma })
   const moLed = mo.state === 'done' ? 'ok' : mo.state === 'cancel' ? 'off' : 'on'
 
   return (
     <>
       <PageHeader
-        title={<span className="mono">{mo.number}</span>}
+        title={
+          <>
+            <span className="mono">{mo.number}</span>
+            {vorname && <span className="badge info" style={{ marginLeft: 10, verticalAlign: 'middle' }}>für {vorname}</span>}
+          </>
+        }
         subtitle={
           <>
             <BereichsLink darf={siehtProdukte} href={`/produkte/${mo.template_id}`}>{mo.product}</BereichsLink> · {qty(mo.qty_to_produce)}{' '}

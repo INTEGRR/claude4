@@ -53,7 +53,9 @@ export async function fertigungsetikettDaten(moIds: readonly string[]): Promise<
              join operation_types ot on ot.id = pk.operation_type_id
              where pk.origin_model = 'sales_order' and pk.origin_id = mo.sales_order_id
                and ot.kind = 'delivery' and pk.state <> 'cancel'
-             order by pk.created_at desc limit 1) as lieferung
+             order by pk.created_at desc limit 1) as lieferung,
+           -- Vorname des Kunden auf dem Zettel (2026-12-08).
+           p.vorname as "kundeVorname", p.is_company as "kundeFirma"
     from manufacturing_orders mo
     join product_variants pv on pv.id = mo.variant_id
     join product_templates pt on pt.id = pv.template_id
