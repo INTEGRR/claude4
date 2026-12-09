@@ -506,6 +506,14 @@ export default async function SchnittstellenPage() {
         <Variablen stand={stand.odoo} />
       </Card>
 
+      <Card title="Help Scout (Support, nur lesend)" actions={<Link title="Öffnet die Support-Tickets mit dem Stand des Abgleichs." className="btn small" href="/support">Support</Link>}>
+        <Stand stand={stand.helpscout} />
+        <p className="small muted" style={{ margin: 0 }}>
+          KRNL liest die Kundentickets aus Help Scout nur mit — es antwortet nicht und sendet nichts an Kunden.
+        </p>
+        <Variablen stand={stand.helpscout} />
+      </Card>
+
       <Card title="Google Workspace (Einkauf)">
         <Stand stand={stand.google} wache={wache.google} />
         <p className="small muted" style={{ margin: '0 0 10px' }}>
