@@ -259,6 +259,7 @@ const handlers = {
       attachments: payload.pdf_base64
         ? [{ filename: `${order.number}.pdf`, content: String(payload.pdf_base64) }]
         : undefined,
+      bezug: { anlass: 'bestellung_lieferant', modell: 'purchase_order', recordId: orderId },
     })
 
     await sql`update purchase_orders set state = 'sent' where id = ${orderId} and state = 'draft'`
@@ -496,9 +497,12 @@ const handlers = {
         rma: string | null
         retoure: string | null
         bestellung: string | null
+        repair_order_id: string | null
+        retoure_id: string | null
+        sales_order_id: string | null
       }[]
     >`
-      select rl.shipment_number, rl.qr_link,
+      select rl.shipment_number, rl.qr_link, rl.repair_order_id, rl.retoure_id, rl.sales_order_id,
              coalesce(rt.email, so.ship_email, p.email) as email,
              coalesce(so.ship_name, p.name) as name, r.number as rma,
              rt.nummer as retoure, so.shopify_order_name as bestellung
@@ -542,6 +546,11 @@ const handlers = {
       attachments: payload.pdf_base64
         ? [{ filename: `Retourenlabel-${label.shipment_number}.pdf`, content: String(payload.pdf_base64) }]
         : undefined,
+      bezug: label.repair_order_id
+        ? { anlass: 'retourenlabel', modell: 'repair_order', recordId: label.repair_order_id }
+        : label.retoure_id
+          ? { anlass: 'retourenlabel', modell: 'retoure', recordId: label.retoure_id }
+          : { anlass: 'retourenlabel', modell: 'sales_order', recordId: label.sales_order_id },
     })
 
     await sql`update return_labels set emailed_at = now() where id = ${labelId}`
@@ -563,6 +572,7 @@ const handlers = {
         `<ul>${r.positionen.map((p) => `<li>${htmlSicher(`${p.menge} × ${p.bezeichnung}`)}</li>`).join('')}</ul>` +
         `<p>Wir prüfen die Anfrage und schicken dir das Retourenlabel per Mail. Bitte schick die Ware erst los, ` +
         `wenn du das Label hast.</p>`,
+      bezug: { anlass: 'retoure_eingang', modell: 'retoure', recordId: String(payload.retoure_id) },
     })
     return `Eingangsbestätigung an ${r.email} gesendet (${r.nummer})`
   },
@@ -581,6 +591,7 @@ const handlers = {
         `${r.bestellung ? ` zur Bestellung ${htmlSicher(r.bestellung)}` : ''} nicht annehmen.</p>` +
         (r.ablehnungsgrund ? `<p>${htmlSicher(r.ablehnungsgrund)}</p>` : '') +
         `<p>Bei Fragen antworte einfach auf diese Mail.</p>`,
+      bezug: { anlass: 'retoure_ablehnung', modell: 'retoure', recordId: String(payload.retoure_id) },
     })
     return `Ablehnung an ${r.email} gesendet (${r.nummer})`
   },
@@ -609,6 +620,7 @@ const handlers = {
         `<strong>${htmlSicher(v.number)}</strong>.</p>` +
         `<p>Wir prüfen die Anfrage und melden uns mit einem Retourenlabel für den Versand ` +
         `oder mit einer Rückfrage. Bitte schick dein Board erst los, wenn du das Label hast.</p>`,
+      bezug: { anlass: 'anfrage_bestaetigung', modell: 'vorgang', recordId: vorgangId },
     })
     return `Eingangsbestätigung an ${email} gesendet`
   },

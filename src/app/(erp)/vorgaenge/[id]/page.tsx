@@ -7,6 +7,7 @@ import { ActionForm } from '@/components/action-button'
 import { FeldEingabe } from '@/components/feld-eingabe'
 import { ProzessAktionen } from '@/components/prozess-aktionen'
 import { ProzessPanel } from '@/components/prozess-panel'
+import { MailVerlauf } from '@/components/mail-verlauf'
 import { RecordComments } from '@/components/record-comments'
 import { Card, PageHeader } from '@/components/ui'
 import { naechsteAngebote } from '@/modules/prozesse/angebote'
@@ -77,9 +78,9 @@ export default async function VorgangDetail({
   // Alle eigenen Felder des Ablaufs — mit Typ/Auswahl, denn hier wird
   // EDITIERT, nicht nur angezeigt.
   const defs = await sql<
-    { name: string; label: string; typ: string; auswahl: string[] | null }[]
+    { name: string; label: string; typ: string; auswahl: string[] | null; gruppe: string | null }[]
   >`
-    select name, label, typ, auswahl from feld_definitionen
+    select name, label, typ, auswahl, gruppe from feld_definitionen
     where modell = 'vorgang' and (prozess_code is null or prozess_code = ${v.prozess_code})
     order by prozess_code nulls last, sequence, name`
   const zusatz = v.zusatz ?? {}
@@ -87,6 +88,9 @@ export default async function VorgangDetail({
   // Werte ohne Definition (Feld nachträglich entfernt) gehen nicht verloren.
   const verwaist = Object.entries(zusatz).filter(([name]) => !bekannt.has(name))
 
+  // Felder mit Gruppe (0163) stehen unter ihrer Überschrift, in der
+  // Reihenfolge, in der die Gruppen zuerst vorkommen; der Rest davor.
+  const gruppen: { titel: string | null; felder: FormularFeld[] }[] = []
   const felder: FormularFeld[] = defs.map((f) => ({
     name: `zusatz.${f.name}`,
     label: f.label,
@@ -97,6 +101,16 @@ export default async function VorgangDetail({
     ...(f.auswahl?.length ? { auswahl: f.auswahl } : {}),
     ...(zusatz[f.name] != null ? { vorgabe: zusatz[f.name] } : {}),
   }))
+  defs.forEach((f, i) => {
+    const titel = f.gruppe?.trim() || null
+    const gruppe = gruppen.find((g) => g.titel === titel)
+    if (gruppe) {
+      gruppe.felder.push(felder[i])
+    } else {
+      gruppen.push({ titel, felder: [felder[i]] })
+    }
+  })
+  gruppen.sort((a, b) => Number(a.titel !== null) - Number(b.titel !== null))
 
   const partner = await sql<{ id: string; name: string }[]>`
     select id, name from partners order by name limit 500`
@@ -238,13 +252,16 @@ export default async function VorgangDetail({
               </Auswahl>
             </label>
           </div>
-          {felder.length > 0 && (
-            <div className="row" style={{ flexWrap: 'wrap', marginTop: 8 }}>
-              {felder.map((f) => (
-                <FeldEingabe key={f.name} feld={f} />
-              ))}
-            </div>
-          )}
+          {gruppen.map((g) => (
+            <fieldset key={g.titel ?? ''} className="feldgruppe">
+              {g.titel && <legend>{g.titel}</legend>}
+              <div className="row">
+                {g.felder.map((f) => (
+                  <FeldEingabe key={f.name} feld={f} />
+                ))}
+              </div>
+            </fieldset>
+          ))}
           <div className="actions" style={{ marginTop: 10 }}>
             <button title="Speichert Titel, Kunde und Felder; der Ablauf bleibt, wo er ist." className="primary small" type="submit">Speichern</button>
             <span className="muted small">
@@ -259,6 +276,8 @@ export default async function VorgangDetail({
           </p>
         )}
       </Card>
+
+      <MailVerlauf modell="vorgang" recordId={v.id} />
 
       <RecordComments model="vorgang" recordId={v.id} path={`/vorgaenge/${v.id}`} />
 

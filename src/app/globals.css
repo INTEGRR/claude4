@@ -686,6 +686,47 @@ label.field > span, .field > .feld-titel {
 .row > * { flex: 1; min-width: 160px; }
 .row > .shrink { flex: 0 0 auto; min-width: 0; }
 
+/* Feldgruppen der Details-Karte (Vorgangsseite, 0163): Überschrift je Gruppe,
+   kurze Felder bleiben kurz statt sich über die ganze Breite zu ziehen. */
+.feldgruppe { border: 0; padding: 0; margin: 14px 0 0; min-width: 0; }
+.feldgruppe > legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--text-muted);
+}
+.feldgruppe > .row { align-items: flex-start; }
+.feldgruppe > .row > label.field { flex: 1 1 200px; max-width: 360px; margin-bottom: 8px; }
+.feldgruppe > .row > label.field:has(textarea) { flex: 1 1 100%; max-width: 900px; }
+.feldgruppe textarea { line-height: 1.5; resize: vertical; }
+
+/* Mailverlauf: aufklappbare Zeile je vom System verschickter E-Mail. */
+.mailverlauf { list-style: none; margin: 0; padding: 0; }
+.mailverlauf li { border-bottom: 1px solid var(--border); }
+.mailverlauf li:last-child { border-bottom: none; }
+.mailverlauf summary { cursor: pointer; padding: 9px 0; font-size: 13px; }
+.mailverlauf-kopf { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mailverlauf .meta {
+  display: block;
+  color: var(--text-muted);
+  font-family: var(--font-mono), monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  margin: 3px 0 0 16px;
+}
+.mailverlauf-inhalt { padding: 2px 0 12px 16px; }
+.mailverlauf-text {
+  white-space: pre-wrap;
+  font-size: 13.5px;
+  line-height: 1.55;
+  max-width: 720px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 

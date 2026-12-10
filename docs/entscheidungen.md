@@ -9,6 +9,39 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-10 — Mailverlauf: was KRNL verschickt, steht am Beleg und im Kunden-Cockpit
+
+Bisher war von einer System-Mail nur „Betreff an Adresse" bekannt, 30 Tage
+lang im Transaktionsprotokoll, ohne Inhalt und ohne Belegbezug. Jetzt
+schreibt `sendMail` jede E-Mail (auch die nicht versendete und die vom
+Maildienst abgelehnte) mit Empfänger, Betreff, Inhalt, Anlass und Beleg in
+`system_mails` (Migration 0163). Jeder Aufrufer muss seinen Anlass nennen
+(`bezug`, Katalog `MAIL_ANLAESSE` in `modules/shared/mail-verlauf.ts`).
+Die Karte „E-Mails vom System" zeigt den Verlauf kontextbezogen: an der
+Reparaturanfrage und am Reparaturauftrag (jeweils auch die Mails des
+anderen), am Verkaufsauftrag (samt Rücksendungen), an der Lieferung, an
+der Rücksendung, und gesammelt im Kunden-Cockpit (über den Kontakt am
+Beleg oder eine seiner Mail-Adressen). Angezeigt wird der Inhalt als Text,
+nie als HTML. Bewusst so: keine neue Aktion (nur Anzeige plus Protokoll an
+der einen Versandstelle); das Transaktionsprotokoll bleibt unverändert;
+die Mails des Einkaufspostfachs (`mail_*`, Gmail) und die Kundenpost des
+Supports sind andere Dinge und bleiben unberührt; `system_mails` wird nicht
+automatisch geleert (Geschäftspost, wenige Zeilen). Der Altbestand aus dem
+Transaktionsprotokoll wird ohne Inhalt übernommen. Grenze: Bestell- und
+Versandbestätigungen verschickt Shopify, nicht KRNL — sie stehen nicht im
+Verlauf. Doku: [module/integrationen.md](module/integrationen.md).
+
+## 2026-12-10 — Vorgangsmaske: mehrzeilige Felder und Feldgruppen
+
+Die Details-Karte eines Vorgangs stellte alle eigenen Felder in eine Reihe
+einzeiliger Eingaben — die Fehlerbeschreibung einer Reparaturanfrage war
+abgeschnitten. `feld_definitionen` kennt jetzt den Typ `mehrzeilig`
+(Textfeld, Höhe nach Inhalt) und eine optionale `gruppe` (Überschrift in
+der Details-Karte); die Reparaturanfrage nutzt beides (Kontakt, Adresse,
+Anliegen). Die Maske bleibt generisch und kennt keinen Prozess beim Namen —
+die Gliederung ist Daten am Feld (Migration 0163). Werte und Ablauf sind
+unverändert.
+
 ## 2026-12-08 — Packen ohne Artikel-Scan: Warnung bei mehr als einem Stück
 
 Ergänzt den Eintrag darunter. Füllt der erneute Scan des VERSAND-Codes

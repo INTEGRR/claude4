@@ -842,7 +842,7 @@ export const EINSTELLUNGEN = {
               .max(40)
               .regex(/^[a-z][a-z0-9_]*$/, 'Kleinbuchstaben, Ziffern und Unterstriche'),
             label: z.string().min(1).max(80).describe('Beschriftung in der Maske, in Kundensprache'),
-            typ: z.enum(['text', 'nummer', 'schalter', 'auswahl', 'datum']),
+            typ: z.enum(['text', 'mehrzeilig', 'nummer', 'schalter', 'auswahl', 'datum']),
             pflicht: z.boolean().default(false),
             auswahl: z.array(z.string()).optional().describe('Werte bei typ=auswahl'),
             schritte: z
@@ -950,7 +950,7 @@ export const EINSTELLUNGEN = {
         .max(40)
         .regex(/^[a-z][a-z0-9_]*$/, 'Kleinbuchstaben, Ziffern und Unterstriche'),
       label: z.string().min(1).max(80),
-      typ: z.enum(['text', 'nummer', 'schalter', 'auswahl', 'datum']),
+      typ: z.enum(['text', 'mehrzeilig', 'nummer', 'schalter', 'auswahl', 'datum']),
       pflicht: z.boolean().default(false),
       auswahl: z.array(z.string()).optional().describe('Werte für typ auswahl'),
       schritte: z

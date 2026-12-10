@@ -11,6 +11,17 @@ import { Auswahl } from '@/components/auswahl'
  * Client-Komponenten lebt. Der Ist-Wert eines Feldes kommt über
  * `feld.vorgabe` — wer eine Maske mit Bestandsdaten rendert, setzt sie dort.
  */
+/**
+ * Höhe eines mehrzeiligen Feldes nach seinem Inhalt: ein langer Text (die
+ * Fehlerbeschreibung eines Kunden) soll ohne Scrollen lesbar sein, ein
+ * leeres Feld klein bleiben. Grob gerechnet mit 110 Zeichen je Zeile.
+ */
+export function zeilenFuer(vorgabe: unknown): number {
+  if (typeof vorgabe !== 'string' || !vorgabe) return 3
+  const zeilen = vorgabe.split('\n').reduce((summe, zeile) => summe + Math.max(1, Math.ceil(zeile.length / 110)), 0)
+  return Math.min(14, Math.max(3, zeilen + 1))
+}
+
 export function FeldEingabe({
   feld,
   optionen,
@@ -92,7 +103,7 @@ export function FeldEingabe({
           <span>{feld.label}</span>
           <textarea
             name={name}
-            rows={3}
+            rows={zeilenFuer(vorgabe)}
             required={feld.pflicht}
             defaultValue={typeof vorgabe === 'string' ? vorgabe : undefined}
           />

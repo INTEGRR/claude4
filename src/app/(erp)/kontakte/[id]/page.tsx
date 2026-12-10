@@ -5,6 +5,7 @@ import { requireArea } from '@/modules/auth'
 import { canAccess } from '@/modules/auth/permissions'
 import { ActionForm } from '@/components/action-button'
 import { Badge, Card, Empty, PageHeader, TableWrap } from '@/components/ui'
+import { MailVerlauf } from '@/components/mail-verlauf'
 import { RecordComments } from '@/components/record-comments'
 import { TagEditor } from '@/components/tag-editor'
 import { date } from '@/modules/shared/format'
@@ -213,6 +214,7 @@ export default async function KontaktPage({
             <div>
               <JetztOffen punkte={cockpit.offen} />
               <Zeitleiste partnerId={id} zeilen={cockpit.zeilen} art={art} suche={suche} spur={spur} mitSupport={mitSupport} />
+              <MailVerlauf partnerId={id} />
             </div>
             <div>
               <GeraeteKarte geraete={cockpit.geraete} />

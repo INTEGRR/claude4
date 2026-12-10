@@ -195,6 +195,7 @@ export async function serviceHinweisSenden(
         `${daten.bestellnummer ? ` · Bestellung ${htmlSicher(daten.bestellnummer)}` : ''}</p>` +
         `<p>${htmlSicher(daten.fehlerbeschreibung).replace(/\n/g, '<br>')}</p>` +
         `<p><a href="${basis}/vorgaenge/${id}">Anfrage im ERP öffnen</a></p>`,
+      bezug: { anlass: 'service_hinweis', modell: 'vorgang', recordId: id },
     })
   } catch (err) {
     console.warn('[reparaturanfrage] Hinweis-Mail fehlgeschlagen', err)

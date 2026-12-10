@@ -1,4 +1,5 @@
 import 'server-only'
+import type { MailBezug } from './mail-verlauf'
 
 /**
  * E-Mail-Versand über Resend. Ohne API-Key wird die Mail nur protokolliert -
@@ -16,6 +17,8 @@ export interface MailInput {
   subject: string
   html: string
   attachments?: MailAttachment[]
+  /** Anlass und Beleg — steht im Mailverlauf (system_mails, 0163). */
+  bezug: MailBezug
 }
 
 /** Nutzertext für HTML-Mails maskieren — Namen und Freitexte kommen von außen. */
@@ -36,6 +39,7 @@ export async function sendMail(mail: MailInput): Promise<void> {
   const key = process.env.RESEND_API_KEY
   const from = process.env.MAIL_FROM ?? 'ERP <noreply@example.com>'
   const { logTransaction } = await import('./transaktionen')
+  const { mailProtokollieren } = await import('./mail-verlauf')
 
   if (!key) {
     console.info(`[mail] Kein RESEND_API_KEY gesetzt — E-Mail an ${mail.to} nicht versendet: ${mail.subject}`)
@@ -44,6 +48,7 @@ export async function sendMail(mail: MailInput): Promise<void> {
       request: { subject: mail.subject },
       error: 'nicht versendet (RESEND_API_KEY fehlt)',
     })
+    await mailProtokollieren(mail, 'nicht_versendet', 'Mailversand ist nicht eingerichtet (RESEND_API_KEY fehlt)')
     return
   }
 
@@ -70,6 +75,7 @@ export async function sendMail(mail: MailInput): Promise<void> {
       statusCode: res.status, request: { subject: mail.subject },
       error: text.slice(0, 500), durationMs: Date.now() - start,
     })
+    await mailProtokollieren(mail, 'fehler', `${res.status}: ${text.slice(0, 500)}`)
     throw new Error(`E-Mail-Versand fehlgeschlagen (${res.status}): ${text}`)
   }
   await logTransaction({
@@ -77,4 +83,5 @@ export async function sendMail(mail: MailInput): Promise<void> {
     statusCode: res.status, request: { subject: mail.subject },
     durationMs: Date.now() - start,
   })
+  await mailProtokollieren(mail, 'gesendet')
 }

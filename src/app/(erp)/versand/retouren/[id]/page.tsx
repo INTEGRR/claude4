@@ -7,6 +7,7 @@ import { sql } from '@/db/client'
 import { ActionButton, ActionForm } from '@/components/action-button'
 import { Auswahl } from '@/components/auswahl'
 import { Badge, Card, PageHeader, TableWrap } from '@/components/ui'
+import { MailVerlauf } from '@/components/mail-verlauf'
 import { RecordComments } from '@/components/record-comments'
 import { ProzessPanel } from '@/components/prozess-panel'
 import { dateTime, money, qty } from '@/modules/shared/format'
@@ -279,6 +280,8 @@ export default async function RetourePage({
           )}
         </Card>
       )}
+
+      <MailVerlauf modell="retoure" recordId={id} />
 
       <RecordComments model="retoure" recordId={id} path={`/versand/retouren/${id}`} />
 

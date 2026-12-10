@@ -6,6 +6,7 @@ import { ActionButton, ActionForm } from '@/components/action-button'
 import { Badge, Card, Empty, PageHeader, TableWrap } from '@/components/ui'
 import { MehrMenue } from '@/components/mehr-menue'
 import { Statusleiste } from '@/components/statusleiste'
+import { MailVerlauf } from '@/components/mail-verlauf'
 import { RecordComments } from '@/components/record-comments'
 import { date, isoDatum, money, qty } from '@/modules/shared/format'
 import { TagEditor } from '@/components/tag-editor'
@@ -867,6 +868,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </TableWrap>
         </Card>
       )}
+
+      <MailVerlauf modell="sales_order" recordId={id} />
 
       <RecordComments model="sales_order" recordId={id} path={`/verkauf/${id}`} />
     </>

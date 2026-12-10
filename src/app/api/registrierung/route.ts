@@ -85,6 +85,7 @@ export async function POST(request: Request) {
           `${daten.telefon ? ` · ${htmlSicher(daten.telefon)}` : ''}</p>` +
           `<p>Nutzer: ${htmlSicher(daten.nutzer || '—')} · Heute: ${htmlSicher(daten.heutiges_system || '—')}</p>` +
           `<p>${htmlSicher(daten.ablauf).replace(/\n/g, '<br>')}</p>`,
+        bezug: { anlass: 'registrierung_hinweis' },
       })
     } catch (err) {
       console.warn('[registrierung] Hinweis-Mail fehlgeschlagen', err)

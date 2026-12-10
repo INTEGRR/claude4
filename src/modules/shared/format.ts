@@ -231,6 +231,11 @@ export const LABELS = {
     bezahlt: 'Bezahlt',
     storniert: 'Storniert',
   },
+  system_mail: {
+    gesendet: 'Gesendet',
+    nicht_versendet: 'Nicht versendet',
+    fehler: 'Fehler',
+  },
   retoure: {
     angefragt: 'Angefragt',
     genehmigt: 'Genehmigt',
@@ -506,6 +511,7 @@ export function schreibschutzPruefen(art: LabelArt, zustand: string, beleg: stri
  */
 const TON_JE_ART: Partial<Record<LabelArt, Record<string, Ton>>> = {
   retoure: { genehmigt: 'info', eingegangen: 'info', geprueft: 'warn' },
+  system_mail: { gesendet: 'success', nicht_versendet: 'warn', fehler: 'danger' },
   absence: { cancel: 'neutral' },
   aufgabe: { offen: 'warn', verworfen: 'neutral' },
   ticket: { offen: 'warn', in_arbeit: 'info', behoben: 'success', verworfen: 'neutral' },

@@ -9,6 +9,7 @@ import { Badge, Card, Empty, PageHeader, TableWrap } from '@/components/ui'
 import { MehrMenue } from '@/components/mehr-menue'
 import { ResponsibleForm } from '@/components/responsible-form'
 import { TagEditor } from '@/components/tag-editor'
+import { MailVerlauf } from '@/components/mail-verlauf'
 import { RecordComments } from '@/components/record-comments'
 import { ProzessPanel } from '@/components/prozess-panel'
 import { date, dateTime, qty, schreibschutzGrund } from '@/modules/shared/format'
@@ -464,6 +465,8 @@ export default async function RepairPage({
           </div>
         )}
       </Card>
+
+      <MailVerlauf modell="repair_order" recordId={id} />
 
       <RecordComments model="repair_order" recordId={id} path={`/reparatur/${id}`} />
 

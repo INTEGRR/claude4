@@ -1861,6 +1861,14 @@ Ausnahme vom Torwächter bleibt ein Codepfad; danach läuft alles wie oben
 10 Minuten) bekommen die Nummer der ersten Anfrage. Entscheidungslog
 2026-10-01, Einrichtung in [website.md](website.md).
 
+**Seit 2026-12-10 (0163):** Die Details-Karte der Anfrage gliedert die
+Felder in Kontakt, Adresse und Anliegen, die Fehlerbeschreibung ist ein
+mehrzeiliges Textfeld (`feld_definitionen.gruppe`, Typ `mehrzeilig` — für
+jeden Vorgangs-Prozess nutzbar). Die Karte „E-Mails vom System" zeigt, was
+KRNL dem Kunden zu Anfrage und Reparaturauftrag geschickt hat
+(Eingangsbestätigung, Retourenlabel) — siehe
+[module/integrationen.md](module/integrationen.md), Abschnitt Mailverlauf.
+
 **Prozess `reparatur` v2** (per `prozess_version_kopieren`, v1 archiviert):
 neue Schritte `retourenlabel` (`reparatur.retourenlabel_senden` →
 `awaiting_device`, optional), `eingang` (`reparatur.geraet_eingegangen` →

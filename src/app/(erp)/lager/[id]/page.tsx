@@ -9,6 +9,7 @@ import { Badge, Card, PageHeader, TableWrap } from '@/components/ui'
 import { MehrMenue } from '@/components/mehr-menue'
 import { ResponsibleForm } from '@/components/responsible-form'
 import { LandedCosts } from '@/components/landed-costs'
+import { MailVerlauf } from '@/components/mail-verlauf'
 import { RecordComments } from '@/components/record-comments'
 import { ProzessPanel } from '@/components/prozess-panel'
 import { VerfolgungKurz } from '@/components/sendungsverfolgung'
@@ -567,6 +568,8 @@ export default async function PickingPage({ params }: { params: Promise<{ id: st
       {siehtKosten && picking.kind === 'receipt' && picking.state === 'done' && (
         <LandedCosts pickingId={id} />
       )}
+
+      <MailVerlauf modell="stock_picking" recordId={id} />
 
       <RecordComments model="stock_picking" recordId={id} path={`/lager/${id}`} />
 

@@ -789,6 +789,36 @@ Filtern rein in `shop-artikel-liste.ts` (Test `tests/shop-artikel-liste.test.ts`
 
 Resend + React-Email-Vorlage „Bestellung": Betreff `Bestellung {number} — {Firmenname}`, Bestell-PDF als Anhang, Empfänger = Lieferanten-E-Mail, Reply-To = Einkaufs-Postfach. Versand als Outbox-Job (Retry bei Fehlern), Protokoll am Beleg. Ebenfalls über diesen Kanal: DHL-Retourenlabel-Mail an Kunden (siehe Versand-Modul).
 
+## Mailverlauf — was das System verschickt (seit 2026-12-10, 0163)
+
+Jede E-Mail, die KRNL über `sendMail` (Resend) verschickt, steht mit
+Empfänger, Betreff, Inhalt, Anlass und Beleg in `system_mails`. Geschrieben
+wird an genau einer Stelle (`modules/integrationen/mail.ts` ruft
+`mailProtokollieren`), ein Fehler beim Protokollieren bricht den Versand
+nicht. Status: `gesendet`, `nicht_versendet` (kein `RESEND_API_KEY` — die
+Mail ist nie beim Empfänger angekommen), `fehler` (Maildienst hat
+abgelehnt; der Outbox-Job wiederholt, jeder Versuch ist eine Zeile).
+
+| Anlass | Empfänger | Beleg |
+| --- | --- | --- |
+| Eingangsbestätigung Reparaturanfrage | Kunde | Vorgang |
+| Retourenlabel | Kunde | Reparaturauftrag bzw. Rücksendung |
+| Eingangsbestätigung / Ablehnung Rücksendeanfrage | Kunde | Rücksendung |
+| Bestellung an Lieferant | Lieferant | Bestellung |
+| Hinweis an den Service (neue Reparaturanfrage) | intern | Vorgang |
+| Hinweis neue Registrierung | intern | — |
+
+Anzeige: Karte „E-Mails vom System" (`components/mail-verlauf.tsx`) an
+Vorgang, Reparaturauftrag, Verkaufsauftrag, Lieferung und Rücksendung —
+jeweils mit den Mails der fachlich zugehörigen Belege — und gesammelt im
+Kunden-Cockpit. Eine neue System-Mail braucht einen Eintrag in
+`MAIL_ANLAESSE` (`modules/shared/mail-verlauf.ts`) und nennt ihn im
+`bezug` des Aufrufs; ohne ihn baut der Code nicht.
+
+Nicht im Verlauf: Bestell- und Versandbestätigungen (verschickt Shopify),
+die Lieferantenpost des Einkaufspostfachs (`mail_*`) und die Kundenpost
+des Supports.
+
 ## Peak-Modus (seit 2026-11-29)
 
 Für Produktstarts und Aktionen: ein geplantes Zeitfenster, in dem der
