@@ -2,6 +2,9 @@ import { z } from 'zod'
 import { positionenSchema, type PositionsZeile, type RegistrierteAktion } from './typen.ts'
 import { plural } from '../../shared/format.ts'
 
+/** Abrechnung des Auftrags: normal, kostenfreies Muster oder Leihgabe (0166). */
+const OHNE_BERECHNUNG = z.enum(['normal', 'muster', 'leihgabe'])
+
 const DATUM = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Datum als JJJJ-MM-TT')
 
 /**
@@ -149,7 +152,7 @@ export const VERKAUF = {
     label: 'Kopffelder ändern',
     bereich: 'verkauf',
     beschreibung:
-      'Verkäufer, Kundenreferenz, Termine, Zahlungsbedingung und Incoterm — nur solange der Auftrag nicht gesperrt ist.',
+      'Verkäufer, Kundenreferenz, Termine, Zahlungsbedingung, Incoterm und Abrechnung (normal, kostenfreies Muster, Leihgabe) — nur solange der Auftrag nicht gesperrt ist.',
     bindung: 'beleg',
     modell: 'sales_order',
     prozessfrei: true,
@@ -161,6 +164,7 @@ export const VERKAUF = {
       payment_term_id: z.string().optional(),
       incoterm_code: z.string().max(10).optional(),
       incoterm_location: z.string().max(100).optional(),
+      ohne_berechnung: OHNE_BERECHNUNG.optional(),
     }),
     formdata: (fd) => ({
       user_id: String(fd.get('user_id') ?? '') || undefined,
@@ -170,8 +174,35 @@ export const VERKAUF = {
       payment_term_id: String(fd.get('payment_term_id') ?? '') || undefined,
       incoterm_code: String(fd.get('incoterm_code') ?? '') || undefined,
       incoterm_location: String(fd.get('incoterm_location') ?? '').trim() || undefined,
+      // Die Auswahl steht nur im Formular, solange sie änderbar ist — fehlt
+      // das Feld (grau = nicht gesendet), bleibt die Abrechnung unberührt.
+      ohne_berechnung: fd.has('ohne_berechnung')
+        ? (String(fd.get('ohne_berechnung')) as 'normal' | 'muster' | 'leihgabe')
+        : undefined,
     }),
     revalidate: ['/verkauf/:id'],
+  },
+
+  'verkauf.ohne_berechnung_setzen': {
+    label: 'Muster oder Leihgabe setzen',
+    bereich: 'verkauf',
+    ki: true,
+    beschreibung:
+      'Markiert einen Auftrag als kostenfreies Muster (Presse, Influencer) oder als Leihgabe — oder nimmt die ' +
+      'Markierung zurück (art = normal). Es entsteht keine Rechnung; alle Positionen bekommen 100 % Rabatt, der ' +
+      'Preis bleibt als Warenwert stehen. Fertigung, Lieferung und Versand laufen unverändert. Nicht bei ' +
+      'Shop-Aufträgen und nicht mehr, sobald etwas geliefert oder berechnet ist.',
+    bindung: 'beleg',
+    modell: 'sales_order',
+    prozessfrei: true,
+    schema: z.object({ art: OHNE_BERECHNUNG }),
+    zusammenfassung: (p) =>
+      p.art === 'muster'
+        ? 'als kostenfreies Muster markieren'
+        : p.art === 'leihgabe'
+          ? 'als Leihgabe markieren'
+          : 'wieder normal berechnen',
+    revalidate: ['/verkauf/:id', '/verkauf'],
   },
 
   'verkauf.sperren': {

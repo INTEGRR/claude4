@@ -14,6 +14,7 @@ export interface VerkaufZeile {
   number: string
   state: string
   locked: boolean
+  ohne_berechnung: 'muster' | 'leihgabe' | null
   delivery_status: string
   source: string
   shopify_order_name: string | null
@@ -38,7 +39,7 @@ export async function verkaufAuftraege(
 ): Promise<VerkaufZeile[]> {
   const t = sqlTag
   return db<VerkaufZeile[]>`
-    select count(*) over ()::int as gesamt, so.id, so.number, so.state, so.locked, so.delivery_status,
+    select count(*) over ()::int as gesamt, so.id, so.number, so.state, so.locked, so.ohne_berechnung, so.delivery_status,
            so.source, so.shopify_order_name, so.partner_id, p.name as partner_name, so.order_date,
            (select gross from sales_order_total(so.id)) as gross,
            (select count(*) from manufacturing_orders mo

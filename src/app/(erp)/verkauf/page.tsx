@@ -21,6 +21,7 @@ interface Row {
   number: string
   state: string
   locked: boolean
+  ohne_berechnung: 'muster' | 'leihgabe' | null
   delivery_status: string
   source: string
   shopify_order_name: string | null
@@ -64,7 +65,7 @@ export default async function VerkaufPage({
   }
 
   const rows = await sql<Row[]>`
-    select count(*) over () as gesamt, so.id, so.number, so.state, so.locked, so.delivery_status,
+    select count(*) over () as gesamt, so.id, so.number, so.state, so.locked, so.ohne_berechnung, so.delivery_status,
            so.source, so.shopify_order_name, so.partner_id, p.name as partner_name, so.order_date,
            (select gross from sales_order_total(so.id)) as gross,
            (select count(*) from manufacturing_orders mo
@@ -179,6 +180,7 @@ export default async function VerkaufPage({
                         <span className="muted small"> · {r.shopify_order_name}</span>
                       )}
                       {/* Sperre ist ein Betriebszustand: Leuchte plus Wort, nicht nur ein graues Chip. */}
+                      {r.ohne_berechnung && <span className="badge info" style={{ marginLeft: 6 }}>{r.ohne_berechnung === 'leihgabe' ? 'Leihgabe' : 'Muster'}</span>}
                       {r.locked && (
                         <span className="nowrap" style={{ marginLeft: 8 }}>
                           <span className="led warn" /> <span className="mono-label">Gesperrt</span>
@@ -311,6 +313,7 @@ async function VerkaufMitLeiste({
                       <td className="mono">
                         <Link href={`/verkauf/${r.id}`}>{r.number}</Link>
                         {r.shopify_order_name && <span className="muted small"> · {r.shopify_order_name}</span>}
+                        {r.ohne_berechnung && <span className="badge info" style={{ marginLeft: 6 }}>{r.ohne_berechnung === 'leihgabe' ? 'Leihgabe' : 'Muster'}</span>}
                         {r.locked && (
                           <span className="nowrap" style={{ marginLeft: 8 }}>
                             <span className="led warn" /> <span className="mono-label">Gesperrt</span>

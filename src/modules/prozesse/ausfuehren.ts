@@ -337,6 +337,7 @@ export const AUSFUEHRUNG = {
   'verkauf.zurueck_auf_angebot': verkauf.zurueckAufAngebot,
   'verkauf.kopf_aendern': verkauf.kopfAendern,
   'verkauf.sperren': verkauf.sperren,
+  'verkauf.ohne_berechnung_setzen': verkauf.ohneBerechnungSetzen,
   'verkauf.position_hinzufuegen': verkauf.positionHinzufuegen,
   'verkauf.position_entfernen': verkauf.positionEntfernen,
   'verkauf.rechnung_erstellen': verkauf.rechnungErstellen,

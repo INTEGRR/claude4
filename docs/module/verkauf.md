@@ -24,6 +24,42 @@ sale: Sperren/Entsperren über Flag `locked` (kein eigener Status — Odoo-18-Ve
 - **Stornieren** (`cancel_sales_order`, Stand 0110): offene Lieferungen samt Reservierung → `cancel`; nicht begonnene Fertigungsaufträge werden storniert (seit 0029), angebrochene bleiben mit Hinweis; offene Druckaufträge und wartende Shop-Rückmeldungen werden zurückgezogen; danach storniert der Nachlauf DHL-Labels nicht übergebener Sendungen (ausgebucht, aber nicht übergeben → Aufgabe fürs Lager). **Shop-Aufträge storniert Shopify** (Entscheidungslog 2026-10-02): kein Knopf, sondern der Link „In Shopify stornieren"; KRNL meldet keinen Storno an Shopify.
 - **Sperren**: `locked = true` → Beleg schreibgeschützt (UI + DB-Check in Update-Funktionen).
 
+## Ohne Berechnung: kostenfreies Muster oder Leihgabe (Migration 0166, seit 2026-12-11)
+
+Für Ware, die ohne Berechnung rausgeht: Muster an Presse, Influencer und
+Ähnliches, oder eine Leihgabe. Der Ablauf ist derselbe wie bei jedem
+Auftrag — Bestätigen, Fertigung, Lieferung, Versand —, nur berechnet wird
+nichts.
+
+- **Setzen:** am Auftrag unter „Details" im Feld **Abrechnung**
+  „Kostenfreies Muster" oder „Leihgabe" wählen und speichern (Registry
+  `verkauf.ohne_berechnung_setzen`, auch über `verkauf.kopf_aendern`). Geht
+  im Angebot und am bestätigten Auftrag, solange noch nichts geliefert oder
+  berechnet ist. Nicht bei Shop-Bestellungen — die rechnet der Shop ab.
+- **Keine Rechnung:** die Automatik überspringt den Auftrag bei der
+  Lieferung, „Rechnung erstellen" von Hand lehnt die Datenbank mit Grund
+  ab. Also auch keine Fälligkeit, keine Mahnung, kein DATEV-Satz. In der
+  Statusleiste des Auftrags fehlt die Stufe „Berechnet".
+- **Positionen:** alle bekommen 100 % Rabatt
+  (`sales_order_ohne_berechnung_setzen`), jede später hinzugefügte
+  ebenfalls (Trigger). Der **Preis der Position bleibt stehen** — er ist
+  der Warenwert. Zurück auf „Normal" = der Rabatt von vorher kommt zurück
+  (`sales_order_lines.rabatt_vor_ohne_berechnung`).
+- **Auswertungen:** 0 € Umsatz; Stückzahlen, Teilebedarf (Abverkauf) und
+  Wareneinsatz zählen normal — die Marge sinkt um die Kosten.
+- **Zoll (Drittland):** das Zolldokument nimmt den Preis der Position als
+  Warenwert, nicht den rabattierten Betrag; Art der Sendung „Handelsware".
+- **Leihgabe:** vorerst nur die Kennzeichnung. Rückgabe, Frist und Bestand
+  beim Entleiher verfolgt KRNL nicht; kommt das Gerät zurück, wird es wie
+  bisher von Hand eingebucht.
+- **Finden:** Schild „Muster" bzw. „Leihgabe" in der Auftragsliste, Hinweis
+  am Auftrag, Filterfeld „Muster oder Leihgabe" in der Filterleiste.
+- **Wenn das Feld grau ist:** der Tooltip nennt den Grund
+  (`sales_order_ohne_berechnung_aenderbar`) — gesperrt, storniert oder
+  schon geliefert/berechnet. Danach hilft nur ein neuer Auftrag.
+
+Tests: `tests/prozesse/ohne-berechnung.test.ts`.
+
 ## Auftragspositionen
 
 Produkt-Auswahl auf **Varianten-Ebene** (Suche über SKU/Name inkl. Attributwerte). Felder: Variante, Beschreibung, Menge, Maßeinheit, Einzelpreis, Rabatt %, Steuersatz, berechnete Spalten **Geliefert** und **Abgerechnet**. Strukturzeilen `section`/`note` für Gliederung.

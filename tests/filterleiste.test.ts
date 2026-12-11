@@ -451,7 +451,7 @@ const SCHNAPPSCHUSS: Record<string, string[]> = {
   // Schritt 4 (2026-12-06): lesende Listen.
   'verkauf-auftraege': [
     'kunde', 'status', 'lieferstatus', 'bestelldatum', 'produkt', 'land', 'herkunft', 'shop_projekt',
-    'positionen', 'auftrag', 'tag', 'sku', 'fertigung', 'angehalten', 'gesperrt', 'summe',
+    'positionen', 'auftrag', 'tag', 'sku', 'fertigung', 'angehalten', 'gesperrt', 'muster', 'summe',
   ],
   'lager-transfers': [
     'art', 'status', 'termin', 'partner', 'produkt', 'ueberfaellig', 'quelle', 'verkauf', 'auftrag', 'land',

@@ -252,6 +252,7 @@ function beschriftung(name: string): string {
     bill_date: 'Rechnungsdatum',
     checked: 'Geprüft',
     locked: 'Gesperrt',
+    ohne_berechnung: 'Abrechnung (normal, Muster, Leihgabe)',
     amount: 'Betrag',
     basis: 'Verteilung nach',
     cost_type: 'Kostenart',

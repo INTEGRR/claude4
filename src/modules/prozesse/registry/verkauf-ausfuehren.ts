@@ -148,9 +148,12 @@ export async function kopfAendern(
     payment_term_id?: string
     incoterm_code?: string
     incoterm_location?: string
+    ohne_berechnung?: 'normal' | 'muster' | 'leihgabe'
   },
   ctx: AktionsKontext,
 ): Promise<AktionsErgebnis> {
+  // Derselbe Weg wie die eigene Aktion — kein zweiter Dialekt für die Auswahl.
+  if (p.ohne_berechnung !== undefined) await ohneBerechnungSetzen({ art: p.ohne_berechnung }, ctx)
   await sql`
     update sales_orders set
       user_id = ${p.user_id ?? null},
@@ -162,6 +165,25 @@ export async function kopfAendern(
       incoterm_location = ${p.incoterm_location ?? null}
     where id = ${ctx.recordId!} and state <> 'cancel' and not locked`
   return { recordId: ctx.recordId }
+}
+
+/**
+ * Ohne Berechnung (0166): kostenfreies Muster oder Leihgabe. Die Datenbank
+ * setzt die Positionen auf 100 % Rabatt, sperrt die Rechnung und prüft, ob der
+ * Auftrag das noch erlaubt (kein Shop-Auftrag, nichts geliefert oder berechnet).
+ */
+export async function ohneBerechnungSetzen(
+  p: { art: 'normal' | 'muster' | 'leihgabe' },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  const [r] = await sql<{ geaendert: boolean }[]>`
+    select sales_order_ohne_berechnung_setzen(${ctx.recordId!}, ${p.art === 'normal' ? null : p.art}, ${ctx.actor}) as geaendert`
+  const text = {
+    muster: 'Als kostenfreies Muster markiert — ohne Berechnung, es entsteht keine Rechnung.',
+    leihgabe: 'Als Leihgabe markiert — ohne Berechnung, es entsteht keine Rechnung.',
+    normal: 'Der Auftrag wird wieder normal berechnet.',
+  }[p.art]
+  return { recordId: ctx.recordId, text: r.geaendert ? text : undefined }
 }
 
 export async function sperren(

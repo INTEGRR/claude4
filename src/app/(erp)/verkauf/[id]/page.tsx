@@ -67,6 +67,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       origin_model: string | null
       origin_id: string | null
       origin_label: string | null
+      ohne_berechnung: 'muster' | 'leihgabe' | null
     }[]
   >`
     select so.*, p.name as partner_name,
@@ -234,12 +235,18 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 ? 'erledigt'
                 : 'aktuell') as 'erledigt' | 'aktuell' | 'offen',
           },
-        ]
+          // 0166: Muster und Leihgabe werden nicht berechnet — die Stufe entfällt.
+        ].filter((stufe) => stufe.name !== 'Berechnet' || !order.ohne_berechnung)
       : []
   // Option (c), 0129: Positionen ändert bei Shop-Aufträgen Shopify, bei B2B nur bis zur ersten Lieferung.
   const [{ grund: positionenGrund }] = await sql<{ grund: string | null }[]>`
     select sales_order_positionen_aenderbar(${id}) as grund`
   const positionenAenderbar = editable && !positionenGrund
+  // Ohne Berechnung (0166): Muster/Leihgabe ist änderbar, solange nichts geliefert oder berechnet ist.
+  const [{ grund: ohneBerechnungGrund }] = await sql<{ grund: string | null }[]>`
+    select sales_order_ohne_berechnung_aenderbar(${id}) as grund`
+  const ohneBerechnungAenderbar = editable && !ohneBerechnungGrund
+  const ohneBerechnungName = order.ohne_berechnung === 'leihgabe' ? 'Leihgabe' : 'Kostenfreies Muster'
 
   // Lieferstatus-Schild als Weg: genau eine offene (oder überhaupt nur eine)
   // Lieferung → direkt dorthin, sonst die Transfers des Auftrags.
@@ -398,6 +405,16 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </div>
       )}
 
+      {/* Ohne Berechnung (0166): Ablauf wie immer, nur ohne Rechnung. */}
+      {order.ohne_berechnung && order.state !== 'cancel' && (
+        <div className="notice info">
+          <strong>{ohneBerechnungName}</strong> — die Ware geht ohne Berechnung raus, es entsteht keine Rechnung.
+          Fertigung, Lieferung und Versand laufen wie bei jedem Auftrag. Der Preis der Positionen bleibt als Warenwert
+          stehen (Zolldokument bei Auslandssendungen).
+          {order.ohne_berechnung === 'leihgabe' && <> Die Rückgabe verfolgt KRNL nicht — bitte selbst nachhalten.</>}
+        </div>
+      )}
+
       {order.locked && (
         <div className="notice info">
           Der Auftrag ist gesperrt und kann nicht geändert werden. Zum Bearbeiten bitte entsperren.
@@ -541,9 +558,28 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               <span>Incoterm-Ort</span>
               <input name="incoterm_location" defaultValue={kopf.incoterm_location ?? ''} disabled={!editable} />
             </label>
+            {/* Ohne Berechnung (0166): bei Shop-Aufträgen gar nicht, sonst
+                änderbar, bis etwas geliefert oder berechnet ist. */}
+            {!shopAuftrag && (
+              <label
+                className="field"
+                title={
+                  ohneBerechnungAenderbar
+                    ? 'Kostenfreies Muster (Presse, Influencer) oder Leihgabe: die Ware geht ohne Berechnung raus, es entsteht keine Rechnung. Fertigung, Lieferung und Versand laufen normal.'
+                    : (ohneBerechnungGrund ?? 'Der Auftrag ist gesperrt oder storniert.')
+                }
+              >
+                <span>Abrechnung</span>
+                <Auswahl name="ohne_berechnung" defaultValue={order.ohne_berechnung ?? 'normal'} disabled={!ohneBerechnungAenderbar}>
+                  <option value="normal">Normal (mit Rechnung)</option>
+                  <option value="muster">Kostenfreies Muster</option>
+                  <option value="leihgabe">Leihgabe</option>
+                </Auswahl>
+              </label>
+            )}
             {editable && (
               <div className="shrink field">
-                <button title="Speichert Verkäufer, Referenz, Termine, Zahlungsbedingung und Incoterm." type="submit">Speichern</button>
+                <button title="Speichert Verkäufer, Referenz, Termine, Zahlungsbedingung, Incoterm und Abrechnung." type="submit">Speichern</button>
               </div>
             )}
           </div>
@@ -596,7 +632,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                         <span className="mono">{qty(l.qty_delivered)}</span>
                       </span>
                     </td>
-                    <td className="num">{money(l.price_unit, order.currency)}</td>
+                    <td className="num">
+                      {money(l.price_unit, order.currency)}
+                      {Number(l.discount) > 0 && <div className="small muted">− {qty(l.discount)} % Rabatt</div>}
+                    </td>
                     <td className="num">{qty(l.tax_rate)} %</td>
                     <td className="num">{money(l.subtotal, order.currency)}</td>
                     {positionenAenderbar && (

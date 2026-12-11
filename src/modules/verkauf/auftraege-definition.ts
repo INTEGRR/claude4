@@ -178,6 +178,13 @@ export const VERKAUF_AUFTRAEGE: SqlListe = {
       bedingung: (t) => t`so.locked`,
     },
     {
+      schluessel: 'muster',
+      label: 'Muster oder Leihgabe',
+      typ: 'janein',
+      hinweis: 'Der Auftrag geht ohne Berechnung raus (kostenfreies Muster oder Leihgabe).',
+      bedingung: (t) => t`so.ohne_berechnung is not null`,
+    },
+    {
       schluessel: 'summe',
       label: 'Summe',
       typ: 'zahl',

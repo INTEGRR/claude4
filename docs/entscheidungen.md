@@ -9,6 +9,30 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-11 — Ohne Berechnung: kostenfreies Muster oder Leihgabe am Verkaufsauftrag
+
+Manchmal geht Ware umsonst raus (Muster an Presse, Influencer) oder nur
+leihweise. Der Ablauf ist bis auf die Zahlung derselbe. Entschieden
+(Patrick, 11.12.): am Auftrag wählt man unter „Abrechnung" zwischen normal,
+**Kostenfreies Muster** und **Leihgabe**; bei beiden entsteht **keine
+Rechnung** — auch kein Beleg über 0 €. Fertigung, Lieferung und Versand
+laufen unverändert.
+
+Umsetzung ohne zweite Rechenregel: die Kennzeichnung sperrt die Rechnung
+(Automatik überspringt den Auftrag, von Hand lehnt die Datenbank ab) und
+setzt alle Positionen auf 100 % Rabatt, der Preis der Position bleibt
+stehen. Dadurch sind Auftragssumme und Umsatz 0 (`sale_line_subtotal`),
+ohne dass eine Auswertung umgebaut wird; ohne Rechnung gibt es weder
+Fälligkeit noch Mahnung noch DATEV-Satz. Stückzahlen, Teilebedarf und
+Wareneinsatz zählen normal mit. Das Zolldokument nimmt weiter den Preis der
+Position als Warenwert, Art der Sendung „Handelsware".
+
+Grenzen: nur Aufträge, die in KRNL angelegt sind (Shop-Bestellungen rechnet
+der Shop ab), und nur, solange nichts geliefert oder berechnet ist. Die
+Leihgabe ist vorerst nur eine Kennzeichnung: Rückgabe, Frist und Bestand
+beim Entleiher verfolgt KRNL nicht. Migration 0166, Registry
+`verkauf.ohne_berechnung_setzen`; Doku:
+[module/verkauf.md](module/verkauf.md) → „Ohne Berechnung".
 ## 2026-12-11 — Versand: Label ohne Auftrag an einen Kontakt
 
 Bisher entstand ein DHL-Versandlabel nur an einer Lieferung oder am
