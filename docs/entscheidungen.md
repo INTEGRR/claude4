@@ -9,6 +9,17 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-11 — Druck-Programm für den PC: auch Versand und Lager dürfen es laden
+
+Der Versand-PC ist mit einem Lager-Konto angemeldet, die Einstellungen
+sieht es nicht. Entschieden (Patrick, 11.12.): Das Paket je PC
+(`/api/druck/paket?pc=1`) dürfen auch Versand und Lager laden, über den
+Knopf „Druck-Programm für diesen PC laden" auf der Seite `/druck`. Das
+Paket enthält das Agent-Token — das liegt auf dem Druck-PC ohnehin im
+Klartext, dieselben Leute bedienen ihn. Das Paket je Drucker und alle
+Einstellungen bleiben bei Administratoren. Doku:
+[module/versand.md](module/versand.md) → „Druck-Warteschlange".
+
 ## 2026-12-11 — Druck: die Warteschlange lebt in KRNL, Windows bekommt einen Auftrag nach dem anderen
 
 Auslöser: Am 10.12. gingen 32 Fertigungszettel als 73 Einzelaufträge an
