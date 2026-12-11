@@ -358,6 +358,7 @@ export const AUSFUEHRUNG = {
   'versand.adresse_hinweis_erledigt': versand.adresseHinweisErledigt,
   'versand.gewichte_aus_shopify': versand.gewichteAusShopifyUebernehmen,
   'versand.packzettel_drucken': versand.packzettelDrucken,
+  'versand.zolldokument_drucken': versand.zolldokumentErneutDrucken,
   'versand.retourenlabel_erstellen': versand.retourenlabelErstellen,
   'versand.retoure_anlegen': versandRetoure.retoureAnlegen,
   'versand.retoure_genehmigen': versandRetoure.retoureGenehmigen,

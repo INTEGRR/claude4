@@ -326,6 +326,17 @@ deutschem Windows liefert „WH-OUT-00003" statt „WH/OUT/00003"
    benachrichtigt den Kunden). Die Gegenprobe „gescannt ⊇ Soll" läuft
    serverseitig noch einmal — der Arbeitsplatz ist nur die Hülle um die
    Registry-Aktion (docs/prozesse.md, Abschnitt „Packtisch").
+4. **Nur Drittland (seit 2026-12-11): Abfrage „Zolldokument (CN23)
+   gedruckt?"** Gehört ein Zolldokument zur Sendung, blinkt nach dem Buchen
+   eine Abfrage: Blatt aus dem A4-Drucker nehmen, ankleben, dann den
+   VERSAND-Code dieser Sendung **noch einmal scannen** (oder „OK, klebt").
+   Erst dann ist die Sendung fertig; ein anderer Zettel startet vorher kein
+   neues Paket. Kam nichts aus dem Drucker: **„Erneut drucken"**
+   (`versand.zolldokument_drucken`) druckt nur das Zolldokument noch einmal,
+   Label und Buchung bleiben, wie sie sind. Sagt die Meldung „wartet noch am
+   Drucker", hat der Drucker den ersten Auftrag noch nicht abgeholt: Drucker
+   prüfen. Ohne A4-Drucker am Platz öffnet das PDF im Tab. Später findet man
+   das Dokument unter Versand › Sendungen › „Zoll".
 
 Druckt die Brücke am Platz des PCs (siehe „Arbeitsplätze und Drucker"),
 kommt das Label still aus dem Labeldrucker des Tisches — **ohne**

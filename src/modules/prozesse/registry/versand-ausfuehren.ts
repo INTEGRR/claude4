@@ -270,7 +270,48 @@ export async function packtischAbschliessen(
     text: `Sendung ${sendung} abgeschlossen — Ware gebucht, Shop-Rückmeldung eingereiht.${druck.gedruckt ? ` ${druck.meldung}` : ''}${zoll ? ` ${zoll}` : ''}`,
     recordId: pickingId,
     ...(druck.gedruckt ? {} : { link: `/api/label/${shipmentId}` }),
+    // Der Packtisch fragt danach ab, ob das CN23 wirklich aus dem Drucker kam
+    // (Entscheidungslog 2026-12-11) — der Druckauftrag allein beweist es nicht.
+    ...(mitZoll?.ja ? { daten: { zolldokument: true } } : {}),
   }
+}
+
+/**
+ * Zolldokument erneut drucken (Entscheidungslog 2026-12-11): nur der Druck —
+ * kein neues Label, keine Buchung. Wartet der erste Auftrag noch am Drucker,
+ * wird nicht doppelt eingereiht; die Meldung sagt dann, dass der Drucker hängt.
+ */
+export async function zolldokumentErneutDrucken(
+  _p: object,
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  const pickingId = ctx.recordId!
+  const [sendung] = await sql<{ id: string }[]>`
+    select id from shipments
+    where picking_id = ${pickingId} and state <> 'cancelled' and zoll_pdf is not null
+    order by created_at desc limit 1`
+  if (!sendung) throw new Error('Zu dieser Lieferung gibt es kein Zolldokument (CN23).')
+  const ziel = await zielDrucker(ctx.arbeitsplatzId, 'packzettel')
+  const druck = await drucken(
+    'packzettel',
+    { art: 'zolldokument', shipmentId: sendung.id },
+    { arbeitsplatzId: ctx.arbeitsplatzId, von: ctx.actor },
+    ziel,
+  )
+  if (!druck.gedruckt) {
+    return {
+      text: 'Kein A4-Drucker am Arbeitsplatz — das Zolldokument (CN23) öffnet im Browser, bitte von dort drucken.',
+      link: `/api/label/${sendung.id}?dok=zoll`,
+      recordId: pickingId,
+    }
+  }
+  const text = druck.wartete
+    ? `Zolldokument (CN23) wartet noch am Drucker — „${ziel?.name ?? 'Drucker'}" hat den ersten Auftrag noch nicht gedruckt. Bitte den Drucker prüfen.`
+    : `Zolldokument (CN23) erneut gedruckt: ${druck.meldung.replace(/^Gedruckt /, '')}`
+  await sql`select log_event('stock_picking', ${pickingId}, 'note',
+    ${druck.wartete ? 'Zolldokument (CN23): Neudruck verlangt, der erste Druckauftrag wartet noch am Drucker' : 'Zolldokument (CN23) erneut gedruckt'},
+    ${ctx.actor})`
+  return { text, recordId: pickingId, daten: { wartete: Boolean(druck.wartete) } }
 }
 
 export async function labelStornieren(

@@ -9,6 +9,32 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-11 — Packtisch: Abfrage „Zolldokument gedruckt?" nach dem Buchen
+
+Das CN23 einer Drittland-Sendung (Schweiz, UK …) wird seit 2026-12-02 mit
+dem Label automatisch auf dem A4-Drucker eingereiht. Hängt der Drucker,
+merkte es am Packtisch niemand: die Meldung stand nur klein in der
+Erfolgszeile. Jetzt hält der Packtisch nach dem Buchen an, wenn ein
+Zolldokument zur Sendung gehört (neue Phase „Zolldokument", blinkende
+Abfrage wie bei „mehr als ein Stück", eigene Ansage): „Zolldokument (CN23)
+gedruckt? Bitte ankleben." Bestätigt wird ohne Maus mit einem weiteren Scan
+des Versand-Codes dieser Sendung oder mit „OK, klebt". Ein fremder Zettel
+startet in dieser Phase kein neues Paket, Esc und „Abbrechen" sind
+abgeschaltet. „Erneut drucken" führt die neue Registry-Aktion
+`versand.zolldokument_drucken` aus (prozessfrei, an der Lieferung): nur der
+Druck des schon gespeicherten PDFs, kein neues Label, keine Buchung, ein
+Protokolleintrag an der Lieferung. Wartet der erste Auftrag noch am
+Drucker, wird nicht doppelt eingereiht, die Meldung sagt dann „wartet noch
+am Drucker"; ohne A4-Drucker öffnet das PDF im Tab.
+`versand.packtisch_abschliessen` meldet das CN23 dafür strukturiert
+(`daten.zolldokument`). Bewusst so: Die Abfrage steht NACH dem Buchen, weil
+das CN23 erst mit dem Label bei DHL entsteht; die Bestätigung wird nicht
+gespeichert (sie ist eine Erinnerung am Platz, kein Belegzustand); der
+Handweg „Label erstellen" in der Versandliste bleibt unverändert. Grenze:
+Ob das Blatt wirklich aus dem Drucker kam, weiß KRNL weiter nicht, das
+bestätigt der Mensch. Doku: docs/module/versand.md („Packtisch"), Test:
+tests/prozesse/druckwege.test.ts.
+
 ## 2026-12-10 — Mailverlauf: was KRNL verschickt, steht am Beleg und im Kunden-Cockpit
 
 Bisher war von einer System-Mail nur „Betreff an Adresse" bekannt, 30 Tage

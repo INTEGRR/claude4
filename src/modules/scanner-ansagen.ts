@@ -23,6 +23,7 @@ export const ANSAGEN = {
   label_bestaetigen: 'Alles im Paket. Nochmal scannen für das Label.',
   gebucht: 'Gebucht.',
   versandfertig: 'Versandfertig. Das Label kommt.',
+  zolldokument: 'Achtung. Zolldokument ankleben. Dann nochmal scannen.',
   nicht_gefunden: 'Nicht gefunden.',
   wartet_fertigung: 'Wartet noch auf die Fertigung.',
   schon_erledigt: 'Schon erledigt.',

@@ -344,6 +344,57 @@ describe('Zolldokument', () => {
     assert.match(dateiname, /^zoll-/)
   })
 
+  test('Packtisch: der Abschluss meldet das CN23 an die Oberfläche; Neudruck ohne neues Label und ohne Buchung', async () => {
+    const [{ id: a4 }] = await h.sql<{ id: string }[]>`select id from drucker where name = 'A4 Packtisch 1'`
+    const p = await schweiz('DW-CH-3')
+    const r = await aktionAusfuehrenGeprueft(
+      'versand.packtisch_abschliessen',
+      { recordId: p, parameter: { gepackt: { 'DW-CH-3': 1 } }, arbeitsplatzId: platz.pack1 },
+      ADMIN,
+    )
+    assert.equal(r.daten?.zolldokument, true, 'der Packtisch fragt das CN23 ab')
+    const [sendung] = await h.sql<{ id: string }[]>`select id from shipments where picking_id = ${p}`
+    const zollOffen = async () =>
+      (await offeneAuftraege(a4)).filter((a) => a.art === 'zolldokument' && a.shipment_id === sendung.id).length
+    assert.equal(await zollOffen(), 1)
+
+    // Der erste Auftrag wartet noch (Drucker hängt): nicht doppelt einreihen, aber es sagen.
+    const wartet = await aktionAusfuehrenGeprueft('versand.zolldokument_drucken', { recordId: p, arbeitsplatzId: platz.pack1 }, ADMIN)
+    assert.match(wartet.text ?? '', /wartet noch am Drucker/)
+    assert.equal(wartet.daten?.wartete, true)
+    assert.equal(await zollOffen(), 1)
+
+    // Der erste Auftrag ist weg (abgeholt): der Neudruck reiht genau einen neuen ein.
+    await h.sql`update druckauftraege set status = 'gedruckt' where shipment_id = ${sendung.id} and art = 'zolldokument'`
+    const neu = await aktionAusfuehrenGeprueft('versand.zolldokument_drucken', { recordId: p, arbeitsplatzId: platz.pack1 }, ADMIN)
+    assert.match(neu.text ?? '', /erneut gedruckt: auf A4 Packtisch 1/)
+    assert.equal(await zollOffen(), 1)
+
+    // Nichts neu gebucht: weiter genau eine Sendung, die Lieferung bleibt erledigt.
+    const [{ n }] = await h.sql<{ n: number }[]>`select count(*)::int as n from shipments where picking_id = ${p}`
+    assert.equal(n, 1)
+    const [{ state }] = await h.sql<{ state: string }[]>`select state from stock_pickings where id = ${p}`
+    assert.equal(state, 'done')
+
+    // Ohne A4-Weg am Platz: das PDF öffnet im Browser.
+    const browser = await aktionAusfuehrenGeprueft('versand.zolldokument_drucken', { recordId: p, arbeitsplatzId: platz.pack2 }, ADMIN)
+    assert.match(browser.link ?? '', /\?dok=zoll$/)
+  })
+
+  test('Inland: kein Zolldokument — der Abschluss meldet keins, der Neudruck lehnt mit Klartext ab', async () => {
+    const p = await lieferung('DW-DE-9')
+    const r = await aktionAusfuehrenGeprueft(
+      'versand.packtisch_abschliessen',
+      { recordId: p, parameter: { gepackt: { 'DW-DE-9': 1 } }, arbeitsplatzId: platz.pack1 },
+      ADMIN,
+    )
+    assert.equal(r.daten?.zolldokument, undefined)
+    await assert.rejects(
+      aktionAusfuehrenGeprueft('versand.zolldokument_drucken', { recordId: p, arbeitsplatzId: platz.pack1 }, ADMIN),
+      /kein Zolldokument/,
+    )
+  })
+
   test('ohne A4-Weg: das Label geht raus, die Meldung sagt, dass das CN23 von Hand gedruckt werden muss', async () => {
     const p = await schweiz('DW-CH-2')
     const r = await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: p, arbeitsplatzId: platz.pack2 }, ADMIN)

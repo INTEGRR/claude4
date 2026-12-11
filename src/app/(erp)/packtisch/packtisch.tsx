@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { adressePruefen, artikelgewichtSetzen, packtischFertig } from './actions'
+import { adressePruefen, artikelgewichtSetzen, packtischFertig, zolldokumentDrucken } from './actions'
 import { isActionError, isActionInfo } from '@/modules/shared/action'
 import type { PacktischDoc } from '@/modules/versand/packtisch-beleg'
 import { type AnsageSchluessel, ansageFuerFehler } from '@/modules/scanner-ansagen'
@@ -22,12 +22,20 @@ import { bildKlein } from '@/modules/shared/bild'
  * Ohne einen einzigen Artikel-Scan heißt der erneute Scan des VERSAND-Codes
  * „alles wie geplant im Paket" (2026-12-08, wie in der Fertigung): die
  * Positionen füllen sich sichtbar auf Soll, der nächste Scan schließt ab.
+ *
+ * Drittland (2026-12-11): gehört ein Zolldokument (CN23) zur Sendung, fragt
+ * der Packtisch nach dem Buchen blinkend ab, ob es gedruckt wurde und klebt —
+ * bestätigt wird mit einem weiteren Scan des Versand-Codes (oder „OK"),
+ * „Erneut drucken" druckt nur das CN23 nach. Erst danach ist die Sendung
+ * fertig; ein fremder Zettel startet vorher kein neues Paket.
  */
 
 // 'pruefen' (2026-12-08): Zwischenhalt nach dem Auffüllen per Versand-Code,
 // wenn mehr als ein Stück ins Paket gehört — blinkende Warnung, ein
 // zusätzlicher Scan bestätigt den Inhalt.
-type Phase = 'idle' | 'work' | 'pruefen' | 'confirm' | 'booking' | 'done'
+// 'zoll' (2026-12-11): Zwischenhalt NACH dem Buchen, wenn ein CN23 zur
+// Sendung gehört — erst der bestätigende Scan macht 'done' daraus.
+type Phase = 'idle' | 'work' | 'pruefen' | 'confirm' | 'booking' | 'zoll' | 'done'
 
 interface Feedback {
   text: ReactNode
@@ -47,6 +55,7 @@ const PHASE_ANZEIGE: Record<Phase, { led: string; wort: string }> = {
   pruefen: { led: 'warn', wort: 'Inhalt prüfen' },
   confirm: { led: 'warn', wort: 'Bestätigen' },
   booking: { led: 'warn', wort: 'Bucht' },
+  zoll: { led: 'warn', wort: 'Zolldokument' },
   done: { led: 'ok', wort: 'Versandfertig' },
 }
 
@@ -112,6 +121,7 @@ export function Packtisch({
   const [dhlProduct, setDhlProduct] = useState<string>('')
   const [labelLink, setLabelLink] = useState<string | null>(null)
   const [pruefend, setPruefend] = useState(false)
+  const [zollDruckt, setZollDruckt] = useState(false)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [flash, setFlash] = useState<'ok' | 'error' | null>(null)
 
@@ -267,6 +277,21 @@ export function Packtisch({
       // darunter ab. Druckt die Brücke, öffnet nichts (kein Doppeldruck).
       if (link) window.open(link, '_blank', 'noopener')
       const druckText = !link && result && 'info' in result ? result.info : null
+      const mitZoll = Boolean(result && 'daten' in result && result.daten?.zolldokument)
+      if (mitZoll) {
+        // Gebucht ist die Sendung schon — fertig ist sie erst, wenn das CN23
+        // am Paket klebt. Der Druckauftrag allein beweist das nicht.
+        setPhase('zoll')
+        say(
+          <>
+            <span className="mono">{doc.number}</span> gebucht — Zolldokument (CN23) gedruckt?
+            Ankleben, dann Versand-Code erneut scannen
+          </>,
+          'warn',
+          'zolldokument',
+        )
+        return
+      }
       say(
         <>
           <span className="mono">{doc.number}</span> versandfertig —{' '}
@@ -351,6 +376,16 @@ export function Packtisch({
       else say('Zum Abschließen bitte den Versand-Code scannen', 'warn', 'label_bestaetigen')
       return
     }
+    if (phase === 'zoll') {
+      if (isDocCode) zollBestaetigen()
+      else
+        say(
+          'Erst das Zolldokument (CN23) bestätigen — Versand-Code dieser Sendung scannen',
+          'warn',
+          'zolldokument',
+        )
+      return
+    }
     if (phase === 'done') {
       // Der nächste Zettel startet direkt den nächsten Vorgang — im
       // Scanfeld entscheidet wieder dessen Nummer (Paket, Eingang, MO).
@@ -360,6 +395,39 @@ export function Packtisch({
       }
       reset()
       void loadDoc(code)
+    }
+  }
+
+  function zollBestaetigen() {
+    if (!doc) return
+    setPhase('done')
+    say(
+      <>
+        <span className="mono">{doc.number}</span> versandfertig — Zolldokument bestätigt
+      </>,
+      'ok',
+      'gebucht',
+    )
+  }
+
+  // Zoll-Abfrage: nur das CN23 noch einmal drucken — Label und Buchung
+  // bleiben, wie sie sind. Ohne A4-Drucker öffnet das PDF im Tab.
+  async function zollErneutDrucken() {
+    if (!doc || zollDruckt) return
+    setZollDruckt(true)
+    try {
+      const result = await zolldokumentDrucken(doc.pickingId)
+      if (isActionError(result)) say(result.error, 'error', 'fehler')
+      else if (isActionInfo(result)) {
+        if (result.link) window.open(result.link, '_blank', 'noopener')
+        const wartete = Boolean('daten' in result && result.daten?.wartete)
+        say(result.info, wartete || result.link ? 'warn' : 'ok')
+      }
+    } catch (err) {
+      say(err instanceof Error ? err.message : 'Druck fehlgeschlagen', 'error', 'fehler')
+    } finally {
+      setZollDruckt(false)
+      refocus()
     }
   }
 
@@ -442,7 +510,7 @@ export function Packtisch({
             onScan(e.currentTarget.value)
             e.currentTarget.value = ''
           }
-          if (e.key === 'Escape' && phase !== 'booking') reset()
+          if (e.key === 'Escape' && phase !== 'booking' && phase !== 'zoll') reset()
         }}
         onBlur={(e) => {
           if (!fokusBleibtFrei(e.relatedTarget)) refocus()
@@ -552,7 +620,7 @@ export function Packtisch({
                 <div>
                   <div className="mono-label">Lieferadresse</div>
                   <div className="small">{doc.adresse.join(', ')}</div>
-                  {!doc.labelVorhanden && phase !== 'done' && (
+                  {!doc.labelVorhanden && phase !== 'done' && phase !== 'zoll' && (
                     <button
                       className="small"
                       type="button"
@@ -566,9 +634,12 @@ export function Packtisch({
                   )}
                 </div>
               )}
-              <button title="Bricht das Packen dieser Sendung ab; gescannte Mengen verfallen." className="small" type="button" onClick={reset}>
-                Abbrechen (Esc)
-              </button>
+              {/* In der Zoll-Abfrage ist schon gebucht — kein Abbrechen daran vorbei. */}
+              {phase !== 'zoll' && (
+                <button title="Bricht das Packen dieser Sendung ab; gescannte Mengen verfallen." className="small" type="button" onClick={reset}>
+                  Abbrechen (Esc)
+                </button>
+              )}
             </div>
           </header>
 
@@ -637,7 +708,7 @@ export function Packtisch({
                       type="button"
                       className="small"
                       onClick={() => adjust(l.variantId, -1, Number(l.qty))}
-                      disabled={phase === 'booking' || count === 0}
+                      disabled={phase === 'booking' || phase === 'zoll' || count === 0}
                       aria-label="eins weniger"
                     >
                       −
@@ -651,7 +722,7 @@ export function Packtisch({
                       type="button"
                       className="small"
                       onClick={() => adjust(l.variantId, +1, Number(l.qty))}
-                      disabled={phase === 'booking' || full}
+                      disabled={phase === 'booking' || phase === 'zoll' || full}
                       aria-label="eins mehr"
                     >
                       +
@@ -749,6 +820,38 @@ export function Packtisch({
                     </>
                   )}
                 </button>
+              </>
+            )}
+
+            {phase === 'zoll' && (
+              <>
+                <div className="packtisch-mehr-warnung" role="alert">
+                  <strong>Zolldokument (CN23) gedruckt?</strong>
+                  <span>
+                    Diese Sendung geht ins Zoll-Ausland. Das Zolldokument kommt aus dem
+                    A4-Drucker — bitte ankleben, dann Versand-Code erneut scannen. Nichts
+                    gekommen? „Erneut drucken" druckt nur das Zolldokument, das Label bleibt.
+                  </span>
+                </div>
+                <div className="actions" style={{ gap: 12 }}>
+                  <button
+                    title="Druckt nur das Zolldokument (CN23) noch einmal — kein neues Label, keine neue Buchung."
+                    type="button"
+                    className="big"
+                    onClick={() => void zollErneutDrucken()}
+                    disabled={zollDruckt}
+                  >
+                    {zollDruckt ? 'Druckt…' : 'Erneut drucken'}
+                  </button>
+                  <button
+                    title="Bestätigt, dass das Zolldokument (CN23) am Paket klebt — wie der erneute Scan des Versand-Codes."
+                    type="button"
+                    className="primary big"
+                    onClick={zollBestaetigen}
+                  >
+                    OK, klebt
+                  </button>
+                </div>
               </>
             )}
 

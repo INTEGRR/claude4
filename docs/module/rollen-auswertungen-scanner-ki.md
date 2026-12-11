@@ -226,7 +226,7 @@ entscheidet:
 
 | Gescannt | Ablauf |
 |---|---|
-| Packzettel / Lieferung (`WH/OUT/…`, Auftrags- oder Shop-Nummer) | Packen: Artikel gegenscannen (oder ohne Artikel-Scan den Zettel erneut scannen: Positionen füllen sich auf Soll), dann Label, Warenausgang, Kartonage und Shop-Rückmeldung (`versand.packtisch_abschliessen`, docs/module/versand.md) |
+| Packzettel / Lieferung (`WH/OUT/…`, Auftrags- oder Shop-Nummer) | Packen: Artikel gegenscannen (oder ohne Artikel-Scan den Zettel erneut scannen: Positionen füllen sich auf Soll), dann Label, Warenausgang, Kartonage und Shop-Rückmeldung (`versand.packtisch_abschliessen`, docs/module/versand.md); bei Drittland-Sendungen danach die Abfrage „Zolldokument gedruckt?", bestätigt mit einem weiteren Scan des Zettels |
 | Wareneingang, interner Transfer (`WH/IN/…`, `WH/INT/…`) | Checkliste, Doppelscan bucht (`picking_validate`) |
 | Fertigungsauftrag (`WH/MO/…`) | Komponenten-Checkliste, Doppelscan meldet fertig (`mo_produce`) |
 

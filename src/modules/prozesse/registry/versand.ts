@@ -80,6 +80,25 @@ export const VERSAND = {
     revalidate: ['/versand'],
   },
 
+  // Neudruck ohne Zustandswechsel (Entscheidungslog 2026-12-11): der Knopf
+  // „Erneut drucken" in der Zoll-Abfrage des Packtischs — Label und Buchung
+  // bleiben unberührt.
+  'versand.zolldokument_drucken': {
+    label: 'Zolldokument (CN23) erneut drucken',
+    bereich: 'versand',
+    prozessfrei: true,
+    beschreibung:
+      'Druckt das bei DHL schon erzeugte Zolldokument (CN23) der Sendung einer Lieferung noch ' +
+      'einmal — auf dem A4-Drucker des Arbeitsplatzes, sonst öffnet das PDF im Browser. Es wird ' +
+      'kein neues Label erstellt und nichts gebucht; gespeichert wird nur ein Protokolleintrag ' +
+      'an der Lieferung.',
+    bindung: 'beleg',
+    modell: 'stock_picking',
+    schema: z.object({}),
+    zusammenfassung: () => 'Zolldokument (CN23) erneut drucken',
+    formdata: () => ({}),
+  },
+
   'versand.packtisch_abschliessen': {
     label: 'Packtisch: Sendung abschließen',
     bereich: 'versand',
