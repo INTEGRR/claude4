@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { sql } from '@/db/client'
 import { redirect } from 'next/navigation'
 import { ActionButton } from '@/components/action-button'
 import { AutoAktualisieren } from '@/components/auto-aktualisieren'
@@ -40,7 +41,16 @@ export default async function DruckPage() {
   if (!DRUCK_BEREICHE.some((b) => canWrite(user.rollen, b, user.befugnisse))) redirect('/?verweigert=druck')
 
   const aktiv = await druckbrueckeAktiv()
-  const drucker = aktiv ? await druckerMitLage(await arbeitsplatzIdDesGeraets()) : []
+  const platzId = await arbeitsplatzIdDesGeraets()
+  const drucker = aktiv ? await druckerMitLage(platzId) : []
+  // Das Druck-Programm für diesen PC (0164): Versand und Lager laden es hier,
+  // ohne Zugang zu den Einstellungen. Stehen am Platz dieses PCs Drucker,
+  // kommen genau die ins Paket, sonst alle aktiven.
+  const darfPaket = canWrite(user.rollen, 'versand', user.befugnisse) || canWrite(user.rollen, 'lager', user.befugnisse)
+  const [amPlatz] = platzId
+    ? await sql<{ n: number }[]>`select count(*)::int as n from drucker where aktiv and work_center_id = ${platzId}`
+    : [{ n: 0 }]
+  const paketPlatz = amPlatz.n > 0 ? platzId : null
   const auftraege = new Map(
     await Promise.all(drucker.map(async (d) => [d.id, await auftraegeVon(d.id)] as const)),
   )
@@ -52,11 +62,22 @@ export default async function DruckPage() {
         title="Druck"
         subtitle="Was wartet, was gerade beim Drucker liegt und was nicht gedruckt wurde — die Seite lädt sich selbst neu."
         actions={
-          istAdmin(user.rollen) ? (
-            <Link className="btn small" href="/einstellungen/arbeitsplaetze" title="Drucker, Druckwege und das Paket für den Druck-PC.">
-              Drucker einrichten
-            </Link>
-          ) : undefined
+          <>
+            {aktiv && darfPaket && (
+              <a
+                className="btn small"
+                href={`/api/druck/paket?pc=1${paketPlatz ? `&platz=${paketPlatz}` : ''}`}
+                title="Lädt das Druck-Programm für diesen PC (ZIP): entpacken, KRNL-Druck-einrichten.cmd doppelklicken."
+              >
+                Druck-Programm für diesen PC laden
+              </a>
+            )}
+            {istAdmin(user.rollen) && (
+              <Link className="btn small" href="/einstellungen/arbeitsplaetze" title="Drucker, Druckwege und das Paket für den Druck-PC.">
+                Drucker einrichten
+              </Link>
+            )}
+          </>
         }
       />
 

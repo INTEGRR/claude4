@@ -520,7 +520,10 @@ neu starten (fragt nach Administratorrechten), Protokoll, Beenden. Das
 Knopf je Standort unter Einstellungen → Arbeitsplätze; ohne `platz` alle
 aktiven Drucker) enthält Tray-Programm, Agent, `drucker.json` (Adresse,
 Token, die aktiven Drucker dieses Standorts), `KRNL-Druck-starten.cmd`,
-`KRNL-Druck-einrichten.cmd` und `LIESMICH.txt`. **Ein Doppelklick auf
+`KRNL-Druck-einrichten.cmd` und `LIESMICH.txt`. Laden dürfen es Administratoren und, über den Knopf „Druck-Programm für
+diesen PC laden" auf der Seite `/druck`, auch Versand und Lager (das
+Paket je Drucker bleibt bei Administratoren). Windows-Administratorrechte
+braucht die Einrichtung nicht — nur „Druckdienst neu starten". **Ein Doppelklick auf
 `KRNL-Druck-einrichten.cmd` richtet alles ein:** alte Autostarts der
 Druckbrücke weg, neuer Autostart, Programm starten. Das Tray-Programm
 beendet beim Start die alte Druckbrücke (Fenster `druckbruecke-starten.cmd`

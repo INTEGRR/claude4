@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { NextResponse } from 'next/server'
 import { currentUser } from '@/modules/auth'
+import { canWrite, istAdmin } from '@/modules/auth/permissions'
 import { sql } from '@/db/client'
 import { idOderNull } from '@/modules/druck/routing'
 import { druckbrueckeKonfig } from '@/modules/versand/druckbruecke'
@@ -12,7 +13,8 @@ import { zipErstellen } from '@/modules/shared/zip'
  * GET /api/druck/paket?drucker_id=… — das Druckbrücken-Paket für EINEN
  * Drucker (0087) als ZIP: Agent, Startskript mit Adresse, Token,
  * Drucker-ID und Windows-Druckername, Autostart, Anleitung. Ohne
- * drucker_id das Alt-Paket je PC (?name=…&ziel=…&drucker=…). Nur für Administratoren, weil das Paket das
+ * drucker_id das Alt-Paket je PC (?name=…&ziel=…&drucker=…). Nur für Administratoren (das Paket je PC, ?pc=1,
+ * auch für Versand und Lager), weil das Paket das
  * Agent-Token enthält; ohne aktive Druckbrücke gibt es nichts zu laden.
  * Mit ?pc=1 das Paket für EINEN PC mit ALLEN aktiven Druckern samt
  * Tray-Programm (0164, Windows).
@@ -24,7 +26,14 @@ import { zipErstellen } from '@/modules/shared/zip'
 export async function GET(request: Request) {
   const nutzer = await currentUser()
   if (!nutzer) return NextResponse.json({ error: 'Nicht angemeldet' }, { status: 401 })
-  if (nutzer.role !== 'admin') {
+  // Das Paket je PC (?pc=1) darf auch laden, wer in Versand oder Lager
+  // arbeitet: es wird am Druck-PC eingerichtet, und dort liegt das
+  // Agent-Token ohnehin im Klartext. Alles andere bleibt bei Administratoren.
+  const anfrageVorab = new URL(request.url)
+  const darfPcPaket =
+    anfrageVorab.searchParams.has('pc') &&
+    (canWrite(nutzer.rollen, 'versand', nutzer.befugnisse) || canWrite(nutzer.rollen, 'lager', nutzer.befugnisse))
+  if (!istAdmin(nutzer.rollen) && !darfPcPaket) {
     return NextResponse.json({ error: 'Nur für Administratoren' }, { status: 403 })
   }
 
