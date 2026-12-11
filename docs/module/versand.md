@@ -680,6 +680,8 @@ Eine Lieferung kann 1..n Sendungen haben (Multicollo-Erweiterung vorgesehen; ers
 
 **Suche in der Karte „Sendungen"** (2026-12-06): Sendungsnummer, Lieferung, Reparatur, Kunde, Auftrag und Shop-Nummer — Parameter `sq` (`q` gehört Versandbereit auf derselben Seite); jedes Wort muss vorkommen, `%`/`_` wörtlich, Blättern behält die Suche ([filterleiste.md](filterleiste.md#schritt-5-schnellsuche-der-übrigen-listen)).
 
+Eine Sendung hängt an genau einem von dreien: Lieferung (`picking_id`), Rückversand einer Reparatur (`repair_order_id`, 0081) oder — [Label ohne Auftrag](#label-ohne-auftrag-versandlabel-seit-2026-12-11-migration-0165) — direkt an einem Kontakt (`partner_id`, 0165).
+
 Felder: Lieferung (`picking_id`), Verkaufsauftrag, DHL-Produkt (`V01PAK` national, `V62KP` Kleinpaket, `V54EPAK` Europaket, `V53WPAK` International), `billing_number`, Gewicht (aus Produktgewichten summiert, editierbar), Versicherungswert, Regelname, `shipment_number` (= Trackingnummer), `tracking_url`, Label-Pfad (Storage), Status, `shopify_fulfillment_id`, Fehlerinfo.
 
 **Status-Maschine:**
@@ -723,6 +725,40 @@ Storno bleibt möglich.
   `stock_pickings` hätte bei ausgebuchten Lieferungen (Ersatz-Label) deren
   Trigger berührt.
 - **Fehler:** DHL-Aufruf läuft als synchrone Aktion mit klarer Fehlermeldung (kein stiller Outbox-Retry — der Packer steht am Tisch und braucht das Label jetzt); bei Teilerfolgen im Batch einzelne Fehler anzeigen. Seit 2026-10-01 in Klartext: KRNL fragt DHL mit `Accept-Language: de-DE`, übersetzt Feldpfade und bekannte englische Texte (`dhl-validierung.ts`) — „DHL lehnt die Sendung ab: PLZ passt nicht zum Ort" statt „consignee.postalCode: …"; Meldungen zum Absender (Firmendaten) tragen „Absender:" davor. Eine unvollständige Lieferadresse nennt die fehlenden Felder, bevor DHL gefragt wird.
+
+## Label ohne Auftrag (`/versand/label`, seit 2026-12-11, Migration 0165)
+
+Für alles, was ohne Verkaufsauftrag verschickt wird (Ersatzteil, Unterlagen,
+Kleinkram an Presse oder Partner): Knopf **„Label ohne Auftrag"** oben im
+Versand.
+
+1. **Kontakt wählen** — Suche in allen aktiven Kontakten (Kunden und
+   Lieferanten); wer fehlt, wird über „+ Neu anlegen" direkt angelegt.
+2. Die **Adresse des Kontakts** steht danach in den Feldern und lässt sich
+   für dieses eine Label ändern (anderer Empfängername, Firma als zweite
+   Zeile, abweichende Anschrift). Der Kontakt selbst bleibt unverändert.
+3. **Gewicht** (kg, Pflicht) und optional ein **Vermerk** (steht als
+   Referenz auf dem Label und in der Karte „Sendungen").
+4. **„Label erstellen"** — Registry-Aktion `versand.label_ohne_auftrag`:
+   DHL-Produkt nach Zielland (`V01PAK` Deutschland, `V54EPAK` EU), Druck am
+   Labeldrucker des Arbeitsplatzes; ohne Drucker öffnet sich das PDF.
+
+Was es **nicht** tut: kein Warenausgang, kein Kartonagenverbrauch, keine
+Meldung an Shopify, keine Versicherung. Ware mit Bestand gehört in einen
+Verkaufsauftrag. **Drittland geht nicht** (DHL verlangt Zolldaten je
+Artikel) — die Aktion sagt das, bevor DHL gefragt wird.
+
+Die Sendung hängt direkt am Kontakt (`shipments.partner_id`; die Adresse
+auf dem Label in `empfaenger`, der Vermerk in `referenz`). Sie erscheint in
+der Karte „Sendungen" als „ohne Auftrag", lässt sich dort und auf
+`/versand/label` stornieren und läuft im Tracking-Sync mit. Erstellen und
+Storno stehen im Verlauf des Kontakts. Scheitert das Speichern nach dem
+DHL-Aufruf, wird das Label sofort wieder storniert.
+
+**Nichts zu sehen?** Der Knopf „Label erstellen" ist grau, solange kein
+Kontakt gewählt oder DHL nicht eingerichtet ist. „Adresse unvollständig"
+nennt die fehlenden Felder — in den Feldern ergänzen oder am Kontakt
+pflegen.
 
 ## Adresse prüfen (DHL validate, seit 2026-10-01)
 

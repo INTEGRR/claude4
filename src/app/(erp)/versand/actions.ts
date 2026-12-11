@@ -33,6 +33,11 @@ export async function createReturnLabel(formData: FormData): Promise<ActionResul
   return serverAktion('versand.retourenlabel_erstellen', { formData })
 }
 
+/** Label ohne Auftrag (0165): Versandlabel an einen Kontakt, ohne Lieferung. */
+export async function labelOhneAuftrag(formData: FormData): Promise<ActionResult> {
+  return serverAktion('versand.label_ohne_auftrag', { formData })
+}
+
 export async function artikelgewichtSetzen(formData: FormData): Promise<ActionResult> {
   return serverAktion('versand.artikelgewicht_setzen', { formData })
 }

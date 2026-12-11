@@ -187,6 +187,8 @@ export default async function VersandPage({
       picking_id: string | null
       repair_id: string | null
       repair_number: string | null
+      ohne_auftrag: boolean
+      referenz: string | null
       customer: string | null
       customer_id: string | null
       shopify_fulfillment_id: string | null
@@ -201,7 +203,8 @@ export default async function VersandPage({
            s.zoll_pdf is not null as hat_zoll,
            s.created_at, p.number as picking_number, p.id as picking_id,
            r.id as repair_id, r.number as repair_number,
-           coalesce(part.name, rpart.name) as customer, coalesce(part.id, rpart.id) as customer_id,
+           coalesce(part.name, rpart.name, mpart.name) as customer, coalesce(part.id, rpart.id, mpart.id) as customer_id,
+           s.partner_id is not null as ohne_auftrag, s.referenz,
            s.shopify_fulfillment_id,
            s.last_tracking_event as last_event,
            s.last_tracking_check,
@@ -218,10 +221,13 @@ export default async function VersandPage({
     left join partners part on part.id = p.partner_id
     left join repair_orders r on r.id = s.repair_order_id
     left join partners rpart on rpart.id = r.partner_id
+    -- … oder direkt zu einem Kontakt: Label ohne Auftrag (0165).
+    left join partners mpart on mpart.id = s.partner_id
     left join sales_orders sso on sso.id = s.sales_order_id
     -- Schnellsuche der Karte (Schritt 5): eigener Parameter sq — q gehört Versandbereit.
     where ${textPasst(suchbegriff(params.sq), [
       sql`s.shipment_number`, sql`p.number`, sql`r.number`, sql`part.name`, sql`rpart.name`,
+      sql`mpart.name`, sql`s.referenz`,
       sql`sso.number`, sql`sso.shopify_order_name`,
     ])}
     order by s.created_at desc
@@ -245,6 +251,7 @@ export default async function VersandPage({
               </span>
             </span>
             <Link title="Öffnet den Arbeitsvorrat zum Kommissionieren." className="btn" href="/kommissionieren">Kommissionieren</Link>
+            <Link title="Erstellt ein DHL-Label an einen Kontakt, ohne Lieferung und ohne Auftrag." className="btn" href="/versand/label">Label ohne Auftrag</Link>
             <Link title="Öffnet die Retouren und Retourenlabels." className="btn" href="/versand/retouren">Retourenlabels</Link>
             <ActionButton title="Fragt bei DHL den Status der offenen Sendungen ab." action={refreshTracking}>Tracking aktualisieren</ActionButton>
           </>
@@ -775,6 +782,10 @@ export default async function VersandPage({
                       ) : s.repair_id ? (
                         <Link href={`/reparatur/${s.repair_id}`} title="Rückversand einer Reparatur">
                           {s.repair_number}
+                        </Link>
+                      ) : s.ohne_auftrag ? (
+                        <Link href="/versand/label" title="Label ohne Auftrag — Sendung direkt an einen Kontakt">
+                          ohne Auftrag{s.referenz ? ` · ${s.referenz}` : ''}
                         </Link>
                       ) : (
                         '—'

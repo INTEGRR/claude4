@@ -331,6 +331,55 @@ export const VERSAND = {
     revalidate: ['/versand/retouren'],
   },
 
+  // Label ohne Auftrag (0165, Entscheidungslog 2026-12-11): Werkzeug wie das
+  // Retourenlabel — kein Beleg, kein Zustandswechsel, kein Warenausgang.
+  'versand.label_ohne_auftrag': {
+    label: 'Label ohne Auftrag erstellen',
+    bereich: 'versand',
+    beschreibung:
+      'Erstellt ein DHL-Versandlabel an einen Kontakt, ohne Lieferung und ohne Auftrag — z. B. ' +
+      'für ein Ersatzteil oder einen Brief mit Sendungsnummer. Die Adresse kommt aus dem Kontakt; ' +
+      'mitgegebene Adressfelder gelten nur für dieses Label. Kein Warenausgang, keine Shop-Meldung. ' +
+      'Nur Deutschland und EU (Drittland braucht Zolldaten aus einem Auftrag).',
+    bindung: 'frei',
+    prozessfrei: true,
+    schema: z.object({
+      partner_id: z.string().guid('Bitte einen Kontakt auswählen'),
+      weight_g: z.number().positive('Bitte das Gewicht angeben').max(31500, 'Höchstens 31,5 kg je Paket'),
+      reference: z.string().max(35).optional().describe('Vermerk auf dem Label, z. B. „Muster Presse"'),
+      dhl_product: z.string().max(20).optional().describe('DHL-Produkt überschreiben'),
+      empfaenger_name: z.string().max(100).optional().describe('Name auf dem Label (leer = wie im Kontakt)'),
+      empfaenger_firma: z.string().max(100).optional(),
+      empfaenger_strasse: z.string().max(100).optional(),
+      empfaenger_hausnummer: z.string().max(20).optional(),
+      empfaenger_zusatz: z.string().max(100).optional(),
+      empfaenger_plz: z.string().max(12).optional(),
+      empfaenger_ort: z.string().max(100).optional(),
+      empfaenger_land: z.string().max(3).optional().describe('Ländercode, z. B. DE'),
+    }),
+    zusammenfassung: (p) => `Label ohne Auftrag, ${p.weight_g} g${p.reference ? ` — ${p.reference}` : ''}`,
+    formdata: (fd) => {
+      // Ein Feld, das im Formular steht, gilt — auch leer; fehlt es, gilt der Kontakt.
+      const text = (k: string) => (fd.has(k) ? String(fd.get(k) ?? '') : undefined)
+      const kg = Number(String(fd.get('gewicht_kg') ?? '').replace(',', '.'))
+      return {
+        partner_id: String(fd.get('partner_id') ?? ''),
+        weight_g: fd.get('weight_g') ? Number(fd.get('weight_g')) : Math.round(kg * 1000),
+        reference: String(fd.get('reference') ?? '') || undefined,
+        dhl_product: String(fd.get('dhl_product') ?? '') || undefined,
+        empfaenger_name: text('empfaenger_name'),
+        empfaenger_firma: text('empfaenger_firma'),
+        empfaenger_strasse: text('empfaenger_strasse'),
+        empfaenger_hausnummer: text('empfaenger_hausnummer'),
+        empfaenger_zusatz: text('empfaenger_zusatz'),
+        empfaenger_plz: text('empfaenger_plz'),
+        empfaenger_ort: text('empfaenger_ort'),
+        empfaenger_land: text('empfaenger_land'),
+      }
+    },
+    revalidate: ['/versand', '/versand/label'],
+  },
+
   // --- Kartonagen (Versand-Konfiguration, nur Admin) -------------------------
 
   'versand.kartonage_speichern': {

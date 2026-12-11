@@ -3,6 +3,7 @@ import {
   adresseFuerPickingPruefen,
   cancelShipmentById,
   consumePackagingForPicking,
+  createLabelForPartner,
   createLabelForPicking,
   createReturnLabelForPartner,
   queueFulfillmentForPicking,
@@ -583,6 +584,55 @@ export async function retourenlabelErstellen(p: {
 }): Promise<AktionsErgebnis> {
   await createReturnLabelForPartner(p.partner_id, { reference: p.reference })
   return { text: 'Retourenlabel erstellt und an den Kunden gemailt.' }
+}
+
+/** Label ohne Auftrag (0165): Label an einen Kontakt, gedruckt am Labeldrucker des Platzes. */
+export async function labelOhneAuftrag(
+  p: {
+    partner_id: string
+    weight_g: number
+    reference?: string
+    dhl_product?: string
+    empfaenger_name?: string
+    empfaenger_firma?: string
+    empfaenger_strasse?: string
+    empfaenger_hausnummer?: string
+    empfaenger_zusatz?: string
+    empfaenger_plz?: string
+    empfaenger_ort?: string
+    empfaenger_land?: string
+  },
+  ctx: AktionsKontext,
+): Promise<AktionsErgebnis> {
+  const ziel = await zielDrucker(ctx.arbeitsplatzId, 'versandlabel')
+  const label = await createLabelForPartner(p.partner_id, {
+    weightG: p.weight_g,
+    reference: p.reference,
+    product: p.dhl_product,
+    printFormat: ziel?.dhlFormat ?? undefined,
+    actor: ctx.actor,
+    adresse: {
+      name: p.empfaenger_name,
+      company: p.empfaenger_firma,
+      street: p.empfaenger_strasse,
+      house_number: p.empfaenger_hausnummer,
+      addition: p.empfaenger_zusatz,
+      zip: p.empfaenger_plz,
+      city: p.empfaenger_ort,
+      country_code: p.empfaenger_land,
+    },
+  })
+  const druck = await drucken(
+    'versandlabel',
+    { art: 'label', shipmentId: label.shipmentId },
+    { arbeitsplatzId: ctx.arbeitsplatzId, von: ctx.actor },
+    ziel,
+  )
+  const hinweise = label.warnings.length ? ` DHL-Hinweis: ${label.warnings.join('; ')}.` : ''
+  return {
+    text: `DHL-Label ${label.shipmentNumber} (${label.product}) erstellt.${druck.gedruckt ? ` ${druck.meldung}` : ''}${hinweise}`,
+    ...(druck.gedruckt ? {} : { link: `/api/label/${label.shipmentId}` }),
+  }
 }
 
 // --- Kartonagen (Versand-Konfiguration) --------------------------------------

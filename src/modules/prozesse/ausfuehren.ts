@@ -368,6 +368,7 @@ export const AUSFUEHRUNG = {
   'versand.packzettel_drucken': versand.packzettelDrucken,
   'versand.zolldokument_drucken': versand.zolldokumentErneutDrucken,
   'versand.retourenlabel_erstellen': versand.retourenlabelErstellen,
+  'versand.label_ohne_auftrag': versand.labelOhneAuftrag,
   'versand.retoure_anlegen': versandRetoure.retoureAnlegen,
   'versand.retoure_genehmigen': versandRetoure.retoureGenehmigen,
   'versand.retoure_ablehnen': versandRetoure.retoureAblehnen,

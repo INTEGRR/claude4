@@ -9,6 +9,33 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-11 — Versand: Label ohne Auftrag an einen Kontakt
+
+Bisher entstand ein DHL-Versandlabel nur an einer Lieferung oder am
+Rückversand einer Reparatur. Was ohne Auftrag aus dem Haus ging, ließ sich
+in KRNL nicht etikettieren. Entschieden (Patrick, 11.12.: „unter Versand
+manuell Labels erstellen, Kunde/Kontakt muss auswählbar sein"):
+
+- **Neue Seite `/versand/label`** (Knopf „Label ohne Auftrag" im Versand),
+  Registry-Aktion `versand.label_ohne_auftrag` (prozessfrei, wie das
+  Retourenlabel ohne Retoure).
+- **Der Empfänger ist immer ein Kontakt** (Auswahl mit Suche in allen
+  Kontakten und Kurzanlage). Die Adresse kommt aus dem Kontakt in die
+  Felder und ist für dieses eine Label änderbar; der Kontakt wird dabei
+  nicht geändert. Was auf dem Label stand, steht an der Sendung
+  (`shipments.empfaenger`).
+- **Nur das Label:** kein Warenausgang, keine Kartonage, keine
+  Shop-Meldung. Ware mit Bestand gehört weiter in einen Verkaufsauftrag.
+- **Nur Deutschland und EU.** Drittland verlangt Zolldaten je Artikel
+  (CN23); die gibt es ohne Auftrag nicht — die Aktion lehnt mit Klartext ab.
+- **Datenmodell (Migration 0165, Expand):** `shipments.partner_id`,
+  `empfaenger`, `referenz`; der Check `shipments_genau_ein_beleg` erlaubt
+  jetzt genau eines von Lieferung, Reparatur oder Kontakt. Die Sendung
+  steht in der Karte „Sendungen" (Storno, Tracking wie jede andere) und im
+  Verlauf des Kontakts.
+
+Doku: [module/versand.md](module/versand.md) → „Label ohne Auftrag".
+
 ## 2026-12-11 — Druck-Programm für den PC: auch Versand und Lager dürfen es laden
 
 Der Versand-PC ist mit einem Lager-Konto angemeldet, die Einstellungen

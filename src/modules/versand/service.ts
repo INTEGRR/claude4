@@ -704,22 +704,173 @@ export async function createLabelForRepair(
   }
 }
 
+/** Adresse eines Kontakts als Vorgabe für das Label ohne Auftrag (0165). */
+export interface KontaktAdresse {
+  name: string
+  company: string
+  street: string
+  house_number: string
+  addition: string
+  zip: string
+  city: string
+  country_code: string
+}
+
+export async function adresseVonKontakt(partnerId: string): Promise<KontaktAdresse | null> {
+  const [p] = await sql<KontaktAdresse[]>`
+    select name, '' as company, coalesce(street, '') as street, coalesce(house_number, '') as house_number,
+           coalesce(street2, '') as addition, coalesce(zip, '') as zip, coalesce(city, '') as city,
+           coalesce(country_code, 'DE') as country_code
+    from partners where id = ${partnerId}`
+  return p ?? null
+}
+
+/**
+ * Versandlabel ohne Auftrag (0165, Entscheidungslog 2026-12-11): eine Sendung
+ * direkt an einen Kontakt — Muster, Ersatzteil, Brief mit Sendungsnummer.
+ * Die Adresse kommt aus dem Kontakt; was im Formular geändert wurde
+ * (`adresse`), gilt für dieses eine Label und steht an der Sendung. Kein
+ * Warenausgang, keine Shop-Meldung. Drittland braucht Zolldaten je Artikel —
+ * die gibt es ohne Auftrag nicht, deshalb nur Deutschland und EU.
+ */
+export async function createLabelForPartner(
+  partnerId: string,
+  opts: {
+    weightG: number
+    adresse?: Partial<KontaktAdresse>
+    reference?: string
+    product?: string
+    printFormat?: string
+    actor?: string
+  },
+): Promise<CreateLabelResult> {
+  if (!dhlConfigured()) {
+    throw new DhlError(
+      'DHL ist nicht konfiguriert — API-Key, GKP-Zugang und Abrechnungsnummer sind Umgebungsvariablen; was fehlt, zeigt Einstellungen → Schnittstellen.',
+    )
+  }
+  const kontakt = await adresseVonKontakt(partnerId)
+  if (!kontakt) throw new Error('Kontakt nicht gefunden')
+  const [mail] = await sql<{ email: string | null; phone: string | null }[]>`
+    select email, phone from partners where id = ${partnerId}`
+
+  // Formularwert gewinnt, wo einer mitkommt — auch ein bewusst geleertes Feld.
+  const feld = (k: keyof KontaktAdresse) => (opts.adresse?.[k] ?? kontakt[k]).trim()
+  const a: KontaktAdresse = {
+    name: feld('name'),
+    company: feld('company'),
+    street: feld('street'),
+    house_number: feld('house_number'),
+    addition: feld('addition'),
+    zip: feld('zip'),
+    city: feld('city'),
+    country_code: feld('country_code').toUpperCase() || 'DE',
+  }
+  const fehlt = [
+    !a.name && 'Name',
+    !a.street && 'Straße',
+    !a.zip && 'PLZ',
+    !a.city && 'Ort',
+  ].filter(Boolean)
+  if (fehlt.length) throw new Error(`Die Adresse ist unvollständig — es fehlt: ${fehlt.join(', ')}.`)
+  if (!istBekanntesLand(a.country_code)) throw new Error(`Unbekanntes Land „${a.country_code}" — bitte den zweistelligen Ländercode angeben (z. B. DE, AT, FR).`)
+  if (brauchtZoll(a.country_code)) {
+    throw new Error(
+      'Außerhalb der EU geht das Label ohne Auftrag nicht: DHL verlangt dafür Zolldaten je Artikel. Bitte einen Verkaufsauftrag anlegen und von dort versenden.',
+    )
+  }
+
+  const weightG = Math.round(opts.weightG)
+  if (!(weightG > 0)) throw new Error('Bitte das Gewicht angeben.')
+  const product = opts.product ?? productForCountry(a.country_code)
+  const billingNumber = billingNumberForProduct(product, dhlConfig().billingNumber)
+  const reference = (opts.reference ?? '').trim().slice(0, 35)
+
+  const { result, labelPath, printFormat } = await dhlLabelErzeugen({
+    printFormat: opts.printFormat,
+    empfaenger: {
+      name: a.name,
+      company: a.company || undefined,
+      street: a.street,
+      houseNumber: a.house_number,
+      addition: a.addition || undefined,
+      zip: a.zip,
+      city: a.city,
+      countryAlpha2: a.country_code,
+      email: mail?.email ?? undefined,
+      phone: mail?.phone ?? undefined,
+    },
+    reference: reference || 'Versand',
+    weightG,
+    product,
+    billingNumber,
+    insuredValue: null,
+    customs: null,
+  })
+
+  const warnings = result.warnings
+  let shipment: { id: string }
+  try {
+    ;[shipment] = await sql<{ id: string }[]>`
+      insert into shipments (
+        partner_id, empfaenger, referenz, dhl_product, billing_number, weight_g,
+        shipment_number, tracking_url, label_path, label_pdf, label_format, dhl_warnings)
+      values (
+        ${partnerId}, ${sql.json({ ...a })}, ${reference || null}, ${product}, ${billingNumber}, ${weightG},
+        ${result.shipmentNumber}, ${result.trackingUrl}, ${labelPath},
+        ${result.labelBase64 ? Buffer.from(result.labelBase64, 'base64') : null},
+        ${printFormat},
+        ${warnings.length ? sql.json(warnings) : null})
+      returning id`
+  } catch (err) {
+    // Das Label ist bei DHL schon gekauft — ohne Zeile in KRNL fände es niemand wieder.
+    const storniert = await cancelShipment(result.shipmentNumber).then(() => true, () => false)
+    throw new Error(
+      `Das Label ${result.shipmentNumber} ließ sich nicht speichern` +
+        (storniert ? ' und wurde bei DHL wieder storniert.' : ' — bitte im DHL-Portal stornieren.') +
+        ` (${err instanceof Error ? err.message : String(err)})`,
+    )
+  }
+
+  await sql`select log_event('partner', ${partnerId}, 'note',
+    ${`DHL-Label ohne Auftrag erstellt: ${result.shipmentNumber} (${product}, ${weightG} g)${reference ? ` — ${reference}` : ''}`},
+    ${opts.actor ?? 'system'})`
+
+  return {
+    shipmentId: shipment.id,
+    shipmentNumber: result.shipmentNumber,
+    labelPath,
+    warnings,
+    product,
+    ruleName: null,
+    zolldokument: false,
+  }
+}
+
 /** Storniert eine Sendung bei DHL (nur vor dem Tagesabschluss möglich). */
 export async function cancelShipmentById(shipmentId: string): Promise<void> {
   const [shipment] = await sql<
-    { shipment_number: string; state: string; picking_id: string | null; repair_order_id: string | null }[]
+    {
+      shipment_number: string
+      state: string
+      picking_id: string | null
+      repair_order_id: string | null
+      partner_id: string | null
+    }[]
   >`
-    select shipment_number, state, picking_id, repair_order_id from shipments where id = ${shipmentId}`
+    select shipment_number, state, picking_id, repair_order_id, partner_id from shipments where id = ${shipmentId}`
   if (!shipment) throw new Error('Sendung nicht gefunden')
   if (shipment.state === 'cancelled') return
   if (shipment.state === 'delivered') throw new Error('Zugestellte Sendungen können nicht storniert werden')
 
   await cancelShipment(shipment.shipment_number)
   await sql`update shipments set state = 'cancelled' where id = ${shipmentId}`
-  // Der Beleg, an dem die Sendung hängt: Lieferung oder Reparatur (genau eins, 0081).
+  // Woran die Sendung hängt: Lieferung, Reparatur oder Kontakt (genau eins, 0081/0165).
   const beleg = shipment.picking_id
     ? { model: 'stock_picking', id: shipment.picking_id }
-    : { model: 'repair_order', id: shipment.repair_order_id! }
+    : shipment.repair_order_id
+      ? { model: 'repair_order', id: shipment.repair_order_id }
+      : { model: 'partner', id: shipment.partner_id! }
   await sql`select log_event(${beleg.model}, ${beleg.id}, 'note',
     ${`DHL-Sendung ${shipment.shipment_number} storniert`}, 'system')`
 }
