@@ -309,6 +309,26 @@ export default async function ArbeitsplaetzePage() {
               in der Druckerzeile steht danach „aktiv".
             </li>
           </ol>
+          <div className="notice info" style={{ marginBottom: 12 }}>
+            <strong>Windows-PC mit einem oder mehreren Druckern:</strong> ein Paket je PC mit dem Tray-Programm. Ein
+            Punkt neben der Uhr zeigt, ob die Drucker bereit sind, und warnt, wenn einer aus oder nicht erreichbar
+            ist. Es startet mit Windows und ersetzt die Fenster je Drucker; die alte Druckbrücke beendet es selbst.
+            Das Paket enthält die Drucker, die am gewählten Platz stehen (Feld „Standort" am Drucker).
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+              {[...new Map(drucker.filter((d) => d.aktiv).map((d) => [d.work_center_id ?? 'ohne', d.ort])).entries()].map(
+                ([platzId, ort]) => (
+                  <a
+                    key={platzId}
+                    title="Lädt das Paket für den PC an diesem Platz: Tray-Programm und alle aktiven Drucker dort (ZIP)."
+                    className="btn primary"
+                    href={`/api/druck/paket?pc=1&platz=${platzId}`}
+                  >
+                    Paket für den PC an „{ort ?? 'ohne Standort'}"
+                  </a>
+                ),
+              )}
+            </div>
+          </div>
           <div className="druck-pakete">
             {drucker
               .filter((d) => d.aktiv)

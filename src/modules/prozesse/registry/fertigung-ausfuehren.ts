@@ -1,5 +1,6 @@
 import { sql, tx } from '@/db/client'
 import { drucken, zielDrucker } from '@/modules/druck/auftrag'
+import { SAMMELDRUCK_GROESSE, inStapel } from '@/modules/druck/lage'
 import { varianteAufloesen } from './aufloesen.ts'
 import { fertigungsNachfrageAbhaken } from '@/modules/verkauf/extern-versand'
 import type { AktionsErgebnis, AktionsKontext } from './typen.ts'
@@ -65,6 +66,22 @@ export async function zettelDrucken(
   const { ids, hinweis } = await ohneAngehaltene(p.ids, 'gedruckt')
   const ziel = await zielDrucker(ctx.arbeitsplatzId, 'fertigungszettel')
   let meldung: string | null = null
+  if (ziel) {
+    // Sammeldruck (0164): je Stapel EIN Auftrag und ein PDF — 32 Einzelaufträge
+    // kurz hintereinander haben den Laser zum Stehen gebracht (2026-12-10).
+    const stapelListe = inStapel(ids, SAMMELDRUCK_GROESSE)
+    for (const stapel of stapelListe) {
+      const druck = await drucken(
+        'fertigungszettel',
+        { art: 'zettel', moId: stapel[0], belegIds: stapel.length > 1 ? stapel : undefined },
+        { arbeitsplatzId: ctx.arbeitsplatzId, von: ctx.actor },
+        ziel,
+      )
+      if (druck.gedruckt && !meldung) meldung = druck.meldung
+    }
+    const auftraege = stapelListe.length > 1 ? ` in ${stapelListe.length} Druckaufträgen` : ''
+    return { text: `${ids.length} Zettel${auftraege}: ${meldung ?? 'nichts zu drucken.'}${hinweis}` }
+  }
   for (const moId of ids) {
     const druck = await drucken(
       'fertigungszettel',

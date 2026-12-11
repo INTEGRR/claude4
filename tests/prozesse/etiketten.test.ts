@@ -119,7 +119,7 @@ describe('Etiketten über die Druckbrücke', () => {
     const r = await aktionAusfuehrenGeprueft(
       'fertigung.etikett_drucken', { parameter: { ids: [mo.id] }, arbeitsplatzId: platz.mont }, ADMIN)
     assert.equal(r.link, undefined, 'gedruckt — kein Browser-Tab')
-    assert.match(r.text ?? '', /^1 Fertigungsetikett: Gedruckt auf Label-Ident Fertigung \(Montagetisch 1\)\./)
+    assert.match(r.text ?? '', /^1 Fertigungsetikett: An Label-Ident Fertigung \(Montagetisch 1\) geschickt\./)
 
     const auftraege = await offen(drucker.ident)
     assert.deepEqual(
@@ -151,7 +151,7 @@ describe('Etiketten über die Druckbrücke', () => {
       { name: 'lager-test', role: 'lager' },
     )
     assert.equal(r.link, undefined)
-    assert.match(r.text ?? '', /^3 Artikel-Etiketten: Gedruckt auf QL Packtisch 1 \(Packtisch 1\)\./)
+    assert.match(r.text ?? '', /^3 Artikel-Etiketten: An QL Packtisch 1 \(Packtisch 1\) geschickt\./)
     assert.deepEqual(
       (await offen(drucker.ql)).map((a) => [a.art, a.variant_id, a.anzahl]),
       [['artikeletikett', v, 3]],
@@ -271,7 +271,7 @@ describe('Etiketten über die Druckbrücke', () => {
     )
     const ok = await aktionAusfuehrenGeprueft(
       'fertigung.etikett_drucken', { parameter: { ids: [mo.id] } }, { name: 'fertigung-test', role: 'fertigung' })
-    assert.match(ok.text ?? '', /Gedruckt auf Label-Ident Fertigung/)
+    assert.match(ok.text ?? '', /An Label-Ident Fertigung .*geschickt/)
   })
 
   test('Brücke im Modus „PDF im Browser": trotz Druckweg kein Auftrag, sondern der Link', async () => {

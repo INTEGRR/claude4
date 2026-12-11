@@ -13,7 +13,7 @@ import { readFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { inflateRawSync } from 'node:zlib'
 import { zipErstellen } from '../src/modules/shared/zip.ts'
-import { druckbrueckePaket, oeffentlicheAdresse, skriptSicher, zielWert } from '../src/modules/versand/druckbruecke-paket.ts'
+import { druckbrueckePaket, druckPcPaket, oeffentlicheAdresse, skriptSicher, zielWert } from '../src/modules/versand/druckbruecke-paket.ts'
 
 /** Liest ein ZIP über das zentrale Verzeichnis zurück — unabhängig vom Schreiber. */
 function zipLesen(zip: Buffer): Map<string, Buffer> {
@@ -172,5 +172,55 @@ describe('Druckbrücken-Paket', () => {
     const alt = String(druckbrueckePaket(ANGABEN)[0].inhalt)
     assert.ok(alt.includes('set "DRUCK_DRUCKER_ID="\r\n'))
     assert.ok(alt.includes('set "DRUCK_ZIELE=labeldrucker"\r\n'))
+  })
+  test('Paket für einen PC (0164): Tray-Programm, alle Drucker in drucker.json, alter Autostart wird entfernt', async () => {
+    const agent = await readFile(new URL('../scripts/druck-agent.ps1', import.meta.url), 'utf8')
+    const tray = await readFile(new URL('../scripts/krnl-druck-tray.ps1', import.meta.url), 'utf8')
+    assert.ok([...tray].every((zeichen) => zeichen.charCodeAt(0) < 128), 'PowerShell 5.1 liest Skripte ohne BOM als ANSI')
+    const dateien = new Map(
+      druckPcPaket({
+        url: 'https://krnl.example.com/',
+        token: 'tok"en',
+        drucker: [
+          { id: '33333333-3333-4333-8333-333333333333', name: 'Laser', druckername: 'Brother HL-L2447DW Printer' },
+          { id: '44444444-4444-4444-8444-444444444444', name: 'Etiketten', druckername: null },
+        ],
+        agentPsQuelle: agent,
+        trayPsQuelle: tray,
+        erstellt: new Date('2026-12-11T09:00:00Z'),
+      }).map((d) => [d.name, String(d.inhalt)]),
+    )
+    assert.deepEqual(
+      [...dateien.keys()].sort(),
+      ['KRNL-Druck-einrichten.cmd', 'KRNL-Druck-starten.cmd', 'LIESMICH.txt', 'druck-agent.ps1', 'drucker.json', 'krnl-druck-tray.ps1'],
+    )
+    assert.deepEqual(JSON.parse(dateien.get('drucker.json')!), {
+      url: 'https://krnl.example.com',
+      token: 'token',
+      erstellt: '2026-12-11',
+      drucker: [
+        { id: '33333333-3333-4333-8333-333333333333', name: 'Laser', windows: 'Brother HL-L2447DW Printer' },
+        { id: '44444444-4444-4444-8444-444444444444', name: 'Etiketten', windows: '' },
+      ],
+    })
+    for (const name of ['druck-agent.ps1', 'krnl-druck-tray.ps1', 'KRNL-Druck-starten.cmd', 'KRNL-Druck-einrichten.cmd']) {
+      assert.ok(!/[^\r]\n/.test(dateien.get(name)!), `${name}: nur CRLF`)
+    }
+    assert.ok(dateien.get('KRNL-Druck-starten.cmd')!.includes('-WindowStyle Hidden -File "%~dp0krnl-druck-tray.ps1"'))
+    const autostart = dateien.get('KRNL-Druck-einrichten.cmd')!
+    assert.ok(autostart.includes("'KRNL Druckbruecke*.lnk' | Remove-Item"), 'alte Autostarts je Drucker weg — sonst liefe alles doppelt')
+    assert.ok(autostart.includes('KRNL Druck.lnk'))
+    assert.ok(autostart.includes('call "%~dp0KRNL-Druck-starten.cmd"'), 'ein Doppelklick richtet ein UND startet')
+    assert.match(tray, /Beende-Altbetrieb/, 'das Tray-Programm beendet die alte Druckbrücke')
+    assert.ok(dateien.get('LIESMICH.txt')!.includes('Windows-Standarddrucker (Name in KRNL fehlt!)'))
+  })
+
+  test('der Agent hält die Warteschlange in KRNL (0164): Status melden, auf Windows warten, zurücksetzen', async () => {
+    const quelle = await readFile(new URL('../scripts/druck-agent.ps1', import.meta.url), 'utf8')
+    for (const muster of [/\/api\/druck\/status/, /Get-PrintJob/, /Remove-PrintJob/, /\$befehl\['abbrechen'\]/, /\$befehl\['pausiert'\]/, /zurueckgesetzt/, /-ne 409/, /\$antwort\['druckername'\]/]) {
+      assert.match(quelle, muster)
+    }
+    const tray = await readFile(new URL('../scripts/krnl-druck-tray.ps1', import.meta.url), 'utf8')
+    for (const muster of [/NotifyIcon/, /ShowBalloonTip/, /druckbruecke-starten\.cmd/, /KRNL-Druck-Tray/, /status-/, /reset-/]) assert.match(tray, muster)
   })
 })

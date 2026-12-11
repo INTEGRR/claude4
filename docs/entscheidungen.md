@@ -9,6 +9,52 @@ Eintrag mit Verweis auf den alten. Neueste zuerst.
 Format: `## JJJJ-MM-TT — Titel`, dann kurz: was entschieden, warum, wo
 umgesetzt/dokumentiert.
 
+## 2026-12-11 — Druck: die Warteschlange lebt in KRNL, Windows bekommt einen Auftrag nach dem anderen
+
+Auslöser: Am 10.12. gingen 32 Fertigungszettel als 73 Einzelaufträge an
+den Laser, vier scheiterten mit „SumatraPDF antwortet nicht (60 s)", der
+Rest kam Stunden später aus dem Drucker — während KRNL überall „Gedruckt"
+meldete. Die Windows-Warteschlange ließ sich weder anhalten noch
+abbrechen. Entschieden (Patrick, 11.12.):
+
+- **Die Warteschlange ist `druckauftraege` in KRNL, nicht Windows.** Der
+  Agent gibt genau EINEN Auftrag an Windows und holt den nächsten erst,
+  wenn Windows diesen entlassen hat. Was wartet, wartet in KRNL und lässt
+  sich dort sofort abbrechen, vorziehen und anhalten (Seite `/druck`,
+  Registry-Aktionen `druck.*`).
+- **Ehrliche Meldungen.** Nach dem Einreihen heißt es „An <Drucker>
+  geschickt", nicht „Gedruckt"; steht der Drucker, sagt die Meldung das
+  sofort. Status „gedruckt" bedeutet: Windows hat den Auftrag vollständig
+  an das Gerät abgegeben. Ob das Blatt im Fach liegt, kann der Drucker
+  über USB nicht melden — der Beweis bleibt der Scan.
+- **Der Agent meldet den Gerätezustand** (bereit, offline, Papier, Aufträge
+  in Windows) im Takt an `POST /api/druck/status` und bekommt die Befehle
+  zurück (angehalten, laufenden Auftrag abbrechen, zurücksetzen).
+- **Verfall statt Geisterdruck:** Aufträge, die älter als 15 Minuten sind,
+  während der Drucker so lange nicht druckbereit war, verfallen
+  (Status `verfallen`) und werden nicht still nachgedruckt. Neu drucken
+  ist ein bewusster Klick („Noch einmal drucken").
+- **Sammeldruck:** Zettel und Packzettel aus der Sammelaktion gehen in
+  Stapeln von 10 als EIN Auftrag (ein PDF) statt als Einzelaufträge.
+- **Der Fertigungsstart ist NICHT an den Druck gebunden.** „Produktion
+  starten" ist jederzeit frei; ob gedruckt ist, entscheidet, wer druckt.
+  Die frühere 2-Stufen-Sperre („erst Druck ok") entfällt.
+- **Tray-Programm am Druck-PC** (`scripts/krnl-druck-tray.ps1`): Leuchte
+  neben der Uhr, Warnung, wenn ein Drucker aus oder nicht erreichbar ist,
+  startet die Agenten unsichtbar und mit Windows, beendet beim Start die
+  alte Druckbrücke. Ein Paket je PC mit den Druckern seines Standorts
+  (`/api/druck/paket?pc=1&platz=…`), ein Doppelklick richtet es ein. Der
+  Windows-Druckername kommt laufend aus KRNL, nicht mehr aus dem Paket.
+- **Kein Druckserver, kein Seitenzähler:** beide Drucker hängen per USB am
+  Versand-PC; SNMP/IPP gibt es dort nicht.
+
+Alt-Agenten (vor 0164) arbeiten unverändert weiter; sie melden keinen
+Zustand und geben weiterhin alles sofort an Windows. Umsetzung: Migration
+0164, `src/modules/druck/` (`lage.ts`, `warteschlange.ts`, `abholen.ts`),
+`registry/druck*.ts`, `scripts/druck-agent.ps1`. Doku:
+[module/versand.md](module/versand.md) → „Druck-Warteschlange",
+[module/fertigung.md](module/fertigung.md).
+
 ## 2026-12-11 — Packtisch: Abfrage „Zolldokument gedruckt?" nach dem Buchen
 
 Das CN23 einer Drittland-Sendung (Schweiz, UK …) wird seit 2026-12-02 mit

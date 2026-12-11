@@ -211,7 +211,7 @@ describe('Kommissionieren', () => {
     assert.equal((await kopf(lieferung)).state, 'done')
   })
 
-  test('Packzettel: ohne Drucker Link auf den Sammeldruck, mit A4-Drucker ein Brückenauftrag je Lieferung', async () => {
+  test('Packzettel: ohne Drucker Link auf den Sammeldruck, mit A4-Drucker ein Sammelauftrag über die Brücke', async () => {
     const l1 = await neueLieferung([[v.a, 1]])
     const l2 = await neueLieferung([[v.b, 1]])
     const ohne = await aktionAusfuehrenGeprueft(
@@ -245,15 +245,13 @@ describe('Kommissionieren', () => {
     )
     assert.equal(mit.link, undefined, 'die Brücke druckt — kein Tab')
     assert.match(mit.text ?? '', /HP Lager/)
-    const auftraege = await h.sql<{ art: string; picking_id: string }[]>`
-      select art, picking_id from druckauftraege where drucker_id = ${drucker} and status = 'offen'
+    // Sammeldruck (0164): beide Packzettel gehen als EIN Auftrag (ein PDF).
+    const auftraege = await h.sql<{ art: string; picking_id: string; beleg_ids: string[] | null }[]>`
+      select art, picking_id, beleg_ids from druckauftraege where drucker_id = ${drucker} and status = 'offen'
       order by created_at`
     assert.deepEqual(
-      auftraege.map((a) => [a.art, a.picking_id]),
-      [
-        ['packzettel', l1],
-        ['packzettel', l2],
-      ],
+      auftraege.map((a) => [a.art, a.picking_id, a.beleg_ids]),
+      [['packzettel', l1, [l1, l2]]],
     )
     const { packzettelDaten } = await import('../../src/modules/versand/packzettel-daten.ts')
     const [zettel] = await packzettelDaten([l1])

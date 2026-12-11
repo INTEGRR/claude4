@@ -1,4 +1,5 @@
 import { sql } from '@/db/client'
+import { type DruckerZustand, VERFALL_MINUTEN } from './lage'
 
 /**
  * Abholen für die Agenten der Druckbrücke (0087): jeder Agent bedient
@@ -10,6 +11,11 @@ import { sql } from '@/db/client'
  *
  * Alt-Agenten ohne Drucker-ID (vor 0087, `?ziele=`) ziehen weiterhin die
  * Aufträge ohne Drucker — mit derselben Sperre.
+ *
+ * Seit 0164 lebt die Warteschlange hier und nicht mehr in Windows: ein
+ * angehaltener Drucker bekommt nichts, die Vorfahrt (`prio`) geht vor dem
+ * Alter, und was liegen blieb, während der Agent länger als
+ * VERFALL_MINUTEN weg war, verfällt, statt Stunden später still zu drucken.
  */
 
 export const ABHOL_SPERRE_MINUTEN = 2
@@ -26,6 +32,8 @@ export interface AbgeholterAuftrag {
   picking_id: string | null
   variant_id: string | null
   anzahl: number
+  /** Sammeldruck (0164): alle Belege des Auftrags, sonst null. */
+  beleg_ids: string[] | null
   shipment_number: string | null
   mo_number: string | null
   variant_sku: string | null
@@ -45,6 +53,12 @@ export async function auftraegeAbholen(wer: Abholer, limit = JE_ABRUF): Promise<
   const menge = Math.min(Math.max(Math.trunc(limit) || JE_ABRUF, 1), JE_ABRUF)
   const druckerId = 'druckerId' in wer ? wer.druckerId : null
   const ziele = 'ziele' in wer ? wer.ziele : null
+  if (druckerId) {
+    await verfallenLassen(druckerId)
+    const [d] = await sql<{ pausiert: boolean }[]>`
+      update drucker set zuletzt_abgeholt_am = now() where id = ${druckerId} returning pausiert`
+    if (d?.pausiert) return []
+  }
   const gesperrt = await sql<{ id: string }[]>`
     with frei as (
       select id from druckauftraege
@@ -55,7 +69,7 @@ export async function auftraegeAbholen(wer: Abholer, limit = JE_ABRUF): Promise<
                then drucker_id = ${druckerId}::uuid
                else drucker_id is null
                     and (${ziele}::text[] is null or ziel = any(${ziele}::text[])) end)
-      order by created_at
+      order by prio desc, created_at
       limit ${menge}
       for update skip locked)
     update druckauftraege d set abgeholt_am = now()
@@ -65,7 +79,7 @@ export async function auftraegeAbholen(wer: Abholer, limit = JE_ABRUF): Promise<
 
   return sql<AbgeholterAuftrag[]>`
     select d.id, d.art, d.ziel, d.shipment_id, d.mo_id, d.picking_id, d.variant_id, d.anzahl,
-           s.shipment_number, mo.number as mo_number, pv.sku as variant_sku, s.label_pdf, s.zoll_pdf,
+           d.beleg_ids, s.shipment_number, mo.number as mo_number, pv.sku as variant_sku, s.label_pdf, s.zoll_pdf,
            dr.typ as drucker_typ, dr.breite_mm, dr.hoehe_mm
     from druckauftraege d
     left join shipments s on s.id = d.shipment_id
@@ -73,7 +87,33 @@ export async function auftraegeAbholen(wer: Abholer, limit = JE_ABRUF): Promise<
     left join product_variants pv on pv.id = d.variant_id
     left join drucker dr on dr.id = d.drucker_id
     where d.id = any(${gesperrt.map((g) => g.id)}::uuid[])
-    order by d.created_at`
+    order by d.prio desc, d.created_at`
+}
+
+/**
+ * Verfall (0164): war der Agent eines Druckers länger als VERFALL_MINUTEN
+ * weg (PC aus, Programm beendet, Drucker stand), werden die offenen Aufträge
+ * aus der Zeit davor nicht mehr still nachgedruckt — am 10.12.2026 kamen so
+ * 25 Zettel nachts um 00:13 Uhr. Sie stehen als „verfallen" in der
+ * Warteschlange und lassen sich dort mit einem Klick neu drucken. Solange der
+ * Agent abholt (auch angehalten), verfällt nichts.
+ */
+export async function verfallenLassen(druckerId: string): Promise<number> {
+  const r = await sql`
+    update druckauftraege a
+    set status = 'verfallen', beendet_von = 'system',
+        fehler = ${`Nicht gedruckt: der Drucker war länger als ${VERFALL_MINUTEN} Minuten nicht erreichbar`}
+    from drucker d
+    where d.id = ${druckerId} and a.drucker_id = d.id and a.status = 'offen'
+      and a.created_at < now() - make_interval(mins => ${VERFALL_MINUTEN})
+      and (d.zuletzt_abgeholt_am is null
+           or d.zuletzt_abgeholt_am < now() - make_interval(mins => ${VERFALL_MINUTEN}))`
+  return r.count
+}
+
+/** Wie viele Seiten bzw. Etiketten ein Auftrag etwa hat — der Agent bemisst daran seine Geduld. */
+export function seitenVon(job: Pick<AbgeholterAuftrag, 'beleg_ids' | 'anzahl'>): number {
+  return Math.max(1, job.beleg_ids?.length ?? 0, job.anzahl ?? 1)
 }
 
 /** Das druckfertige PDF eines Auftrags samt Dateiname. */
@@ -96,16 +136,24 @@ export async function auftragsPdf(
       // Erst hier geladen: das PDF-Modul braucht nur, wer wirklich rendert.
       const { fertigungsetiketten } = await import('./etiketten')
       const { A4_FORMAT_MM, etikettFormat } = await import('./etikett-layout')
+      const moIds = job.beleg_ids?.length ? job.beleg_ids : [job.mo_id!]
       return {
-        pdf: await fertigungsetiketten([job.mo_id!], etikettFormat(A4_FORMAT_MM.breite, A4_FORMAT_MM.hoehe)),
-        dateiname: `${(job.mo_number ?? 'zettel').replaceAll('/', '-')}.pdf`,
+        pdf: await fertigungsetiketten(moIds, etikettFormat(A4_FORMAT_MM.breite, A4_FORMAT_MM.hoehe)),
+        dateiname:
+          moIds.length > 1
+            ? `${moIds.length}-zettel-ab-${(job.mo_number ?? 'zettel').replaceAll('/', '-')}.pdf`
+            : `${(job.mo_number ?? 'zettel').replaceAll('/', '-')}.pdf`,
       }
     }
     case 'packzettel': {
       const { packzettelPdf } = await import('@/modules/versand/packzettel-pdf')
+      const pickingIds = job.beleg_ids?.length ? job.beleg_ids : [job.picking_id!]
       return {
-        pdf: await packzettelPdf([job.picking_id!]),
-        dateiname: `packzettel-${job.picking_id!.slice(0, 8)}.pdf`,
+        pdf: await packzettelPdf(pickingIds),
+        dateiname:
+          pickingIds.length > 1
+            ? `${pickingIds.length}-packzettel-${job.picking_id!.slice(0, 8)}.pdf`
+            : `packzettel-${job.picking_id!.slice(0, 8)}.pdf`,
       }
     }
     case 'fertigungsetikett': {
@@ -176,4 +224,58 @@ export async function stilleDrucker(
 export async function aktiveDruckerVorhanden(): Promise<boolean> {
   const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from drucker where aktiv`
   return n > 0
+}
+
+/**
+ * Zustandsmeldung eines Agenten (0164): was Windows über den Drucker sagt und
+ * welchen Auftrag der Agent gerade druckt. Hält den Herzschlag und die Sperre
+ * des laufenden Auftrags frisch (ein langer Sammeldruck wird nicht nach zwei
+ * Minuten ein zweites Mal angeboten) und antwortet mit den Befehlen aus KRNL:
+ * angehalten, zurücksetzen, den laufenden Auftrag abbrechen.
+ */
+export async function zustandMelden(
+  druckerId: string,
+  zustand: DruckerZustand,
+  laufendId: string | null,
+): Promise<{
+  aktiv: boolean
+  pausiert: boolean
+  zuruecksetzen: boolean
+  /** Der laufende Auftrag wurde in KRNL abgebrochen — aus Windows entfernen. */
+  abbrechen: boolean
+  /** Offene Aufträge am Drucker (für das Tray-Programm). */
+  wartend: number
+  /** Name unter Windows laut KRNL — der Agent übernimmt ihn, ein neues Paket braucht es dafür nicht. */
+  druckername: string | null
+} | null> {
+  // Erst verfallen lassen (zählt die Zeit seit der letzten Druckbereitschaft),
+  // dann die Bereitschaft fortschreiben: Agenten mit Zustandsmeldung fragen
+  // die Abholstelle nur, wenn etwas wartet — ihre Bereitschaft steht hier.
+  await verfallenLassen(druckerId)
+  const druckbereit = zustand.bereit !== false
+  const [d] = await sql<{ aktiv: boolean; pausiert: boolean; zuruecksetzen: boolean; wartend: number; druckername: string | null }[]>`
+    update drucker
+    set zustand = ${sql.json({ ...zustand, laufend: laufendId })}, zustand_am = now(), zuletzt_gesehen = now(),
+        zuletzt_abgeholt_am = case when ${druckbereit} then now() else zuletzt_abgeholt_am end
+    where id = ${druckerId}
+    returning aktiv, pausiert, druckername,
+      (reset_angefordert_am is not null
+        and (reset_erledigt_am is null or reset_erledigt_am < reset_angefordert_am)) as zuruecksetzen,
+      (select count(*) from druckauftraege a
+        where a.drucker_id = drucker.id and a.status = 'offen')::int as wartend`
+  if (!d) return null
+  let abbrechen = false
+  if (laufendId) {
+    const [job] = await sql<{ status: string }[]>`
+      update druckauftraege set abgeholt_am = case when status = 'offen' then now() else abgeholt_am end
+      where id = ${laufendId} and drucker_id = ${druckerId}
+      returning status`
+    abbrechen = !job || job.status !== 'offen'
+  }
+  return { ...d, abbrechen }
+}
+
+/** Der Agent hat die Windows-Warteschlange des Druckers geleert (0164). */
+export async function zuruecksetzenErledigt(druckerId: string): Promise<void> {
+  await sql`update drucker set reset_erledigt_am = now() where id = ${druckerId}`
 }

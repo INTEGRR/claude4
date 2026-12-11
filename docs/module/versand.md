@@ -405,9 +405,10 @@ Platzes; umschalten geht jederzeit im Kopf. `serverAktion` gibt den Platz
 als `arbeitsplatzId` an die Aktionen weiter.
 
 **Auflösung je Druck** (`src/modules/druck/`): Weg des Platzes → Ersatz →
-PDF im Browser. Die Meldung sagt, wo gedruckt wurde, z. B. „Gedruckt auf
-HP Werkstatt (Montagetisch 1) — Ersatzdrucker, Packtisch 1 hat keinen
-Drucker für Fertigungszettel." Ein abgeschalteter Drucker oder
+PDF im Browser. Die Meldung sagt, wohin geschickt wurde, z. B. „An
+HP Werkstatt (Montagetisch 1) geschickt — Ersatzdrucker, Packtisch 1 hat
+keinen Drucker für Fertigungszettel." (seit 0164 „geschickt" statt
+„gedruckt", siehe „Druck-Warteschlange") Ein abgeschalteter Drucker oder
 Arbeitsplatz zählt wie keiner.
 
 ### Etiketten: Fertigungs- und Artikel-Etikett
@@ -452,6 +453,86 @@ vor 0087 über die festen Ziele `labeldrucker`/`zetteldrucker` (Alt-Agenten
 mit `DRUCK_ZIELE` drucken weiter). Sobald der erste Drucker existiert,
 gehen Aufträge nur noch an Drucker — alte Pakete je PC dann durch die
 Pakete je Drucker ersetzen.
+
+### Druck-Warteschlange (Seite „Druck", seit 2026-12-11, Migration 0164)
+
+**Die Warteschlange lebt in KRNL, nicht in Windows** (Entscheidungslog
+2026-12-11). Der Windows-Agent gibt genau EINEN Auftrag an Windows und
+holt den nächsten erst, wenn Windows diesen aus seiner Warteschlange
+entlassen hat. Alles, was wartet, lässt sich deshalb in KRNL sofort
+abbrechen, vorziehen oder anhalten.
+
+- **Seite `/druck`** (Bereiche Versand, Lager, Fertigung, Reparatur): je
+  Drucker die Lage in einem Satz (bereit, druckt, angehalten, Störung mit
+  Klartext, kein Kontakt), die wartenden Aufträge und die letzten 25
+  beendeten. Lädt sich selbst neu.
+- **Kopfzeile:** Leuchte plus ein Wort („Drucker bereit", „druckt (3)",
+  „Drucker prüfen", „Drucker steht") für die Drucker des Platzes; Klick
+  öffnet `/druck`. Fragt alle 15 s `GET /api/druck/zustand`.
+- **Aktionen** (Registry `druck.*`, prozessfrei, durch den Torwächter;
+  erlaubt, wer in einem der vier Bereiche schreiben darf):
+  `druck.auftrag_abbrechen`, `druck.alle_abbrechen` (leert auch die
+  Windows-Warteschlange), `druck.drucker_anhalten` (Anhalten/Weiter —
+  Aufträge sammeln sich sichtbar), `druck.auftrag_vorziehen` („Zuerst"),
+  `druck.auftrag_neu_drucken` (neuer Auftrag mit `neudruck_von`; nicht,
+  solange das Original oder ein Neudruck noch wartet),
+  `druck.drucker_zuruecksetzen` (Agent löscht alle Aufträge des Druckers
+  aus Windows; hängt dort etwas fest und läuft er als Administrator,
+  startet er den Windows-Druckdienst neu und leert dessen Ablage).
+- **Status eines Auftrags:** `offen` (wartet bzw. liegt beim Drucker),
+  `gedruckt` (= Windows hat ihn vollständig an das Gerät abgegeben — ob
+  das Blatt im Fach liegt, meldet ein USB-Drucker nicht; der Beweis ist
+  der Scan), `fehler` (mit Klartext), `abgebrochen`, `verfallen`.
+- **Meldung nach dem Einreihen:** „An <Drucker> geschickt." — mit Zusatz,
+  wenn der Drucker gerade nicht druckt, angehalten ist oder Aufträge
+  davor warten. Nie mehr „Gedruckt".
+- **Verfall:** War der Drucker länger als 15 Minuten nicht druckbereit
+  (PC aus, Programm beendet, Drucker aus), verfallen die offenen Aufträge,
+  die älter als 15 Minuten sind — sie werden nicht Stunden später still
+  nachgedruckt. Anhalten in KRNL lässt nichts verfallen.
+- **Sammeldruck:** `fertigung.zettel_drucken` und
+  `versand.packzettel_drucken` schicken Stapel von 10 als einen Auftrag
+  (`beleg_ids`), ein PDF je Stapel.
+
+**Protokoll des Agenten** (zusätzlich zu Abholen/Quittieren): alle 3 s
+`POST /api/druck/status` mit `{ drucker, zustand: { bereit, text,
+in_windows, agent, admin }, laufend?, zurueckgesetzt? }`; Antwort
+`{ aktiv, pausiert, zuruecksetzen, abbrechen, wartend, druckername }`. Abgeholt wird
+nur, wenn der Drucker bereit, nicht angehalten und etwas wartend ist. Nach
+der Übergabe an SumatraPDF (Frist 60 s + 15 s je Seite) wartet der Agent,
+bis sein Auftrag aus der Windows-Warteschlange verschwunden ist (höchstens
+2 min + 30 s je Seite, sonst Fehler mit Klartext und der Auftrag wird aus
+Windows entfernt). Den Zustand liest er über `Get-Printer` und
+`Get-PrintJob`; fehlen die Befehle, arbeitet er wie vor 0164. Der
+Node-Agent (Linux/macOS) und Alt-Agenten melden keinen Zustand und laufen
+unverändert weiter. Die Logik „Lage in einem Satz" ist DB-frei in
+`src/modules/druck/lage.ts`.
+
+**Tray-Programm am Druck-PC** (`scripts/krnl-druck-tray.ps1`, Windows):
+ein Punkt neben der Uhr — grün (bereit), gelb (angehalten/startet), rot
+(Drucker aus, nicht verbunden, Störung, KRNL nicht erreichbar) — mit
+Warnung als Sprechblase beim Wechsel auf rot. Es startet je Drucker den
+Agenten unsichtbar und startet ihn nach einem Absturz neu (kein
+Konsolenfenster mehr), liest deren `status-<Drucker-ID>.json` und bietet
+im Menü: Warteschlange in KRNL öffnen, Drucker zurücksetzen, Druckdienst
+neu starten (fragt nach Administratorrechten), Protokoll, Beenden. Das
+**Paket je PC** (`GET /api/druck/paket?pc=1&platz=<Arbeitsplatz>`, ein
+Knopf je Standort unter Einstellungen → Arbeitsplätze; ohne `platz` alle
+aktiven Drucker) enthält Tray-Programm, Agent, `drucker.json` (Adresse,
+Token, die aktiven Drucker dieses Standorts), `KRNL-Druck-starten.cmd`,
+`KRNL-Druck-einrichten.cmd` und `LIESMICH.txt`. **Ein Doppelklick auf
+`KRNL-Druck-einrichten.cmd` richtet alles ein:** alte Autostarts der
+Druckbrücke weg, neuer Autostart, Programm starten. Das Tray-Programm
+beendet beim Start die alte Druckbrücke (Fenster `druckbruecke-starten.cmd`
+und deren Agenten), damit nie alt und neu zugleich abholen. Ein zweiter
+Druck-PC (z. B. zweiter Versandtisch) bekommt sein eigenes Paket mit den
+Druckern seines Standorts.
+
+**Druckername aus KRNL:** die Antwort der Statusstelle trägt
+`druckername`; der Agent übernimmt ihn laufend. Ein in KRNL geänderter
+„Name unter Windows" gilt nach Sekunden, ohne neues Paket. Kennt Windows
+den Namen nicht, meldet der Agent das als Störung samt der Liste der
+Namen, die Windows kennt.
 
 ### Einrichtung der Agenten (ein Agent je Drucker)
 

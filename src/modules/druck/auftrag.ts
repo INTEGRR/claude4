@@ -1,6 +1,7 @@
 import 'server-only'
 import { sql } from '@/db/client'
 import { druckbrueckeAktiv } from '@/modules/versand/druckbruecke'
+import { type DruckerLage, type DruckerZustand, druckerLage } from './lage'
 import { type Druckart, DRUCKART_LABELS, type Druckweg, druckerFuer } from './routing'
 
 /**
@@ -29,14 +30,19 @@ export interface ZielDrucker {
   /** Arbeitsplatz, von dem gedruckt wird (für Meldung und Auftrag). */
   arbeitsplatzId: string | null
   arbeitsplatzName: string | null
+  /** Lage des Druckers beim Einreihen (0164) — die Meldung sagt ehrlich, ob er gerade druckt. */
+  lage: DruckerLage
+  /** Offene Aufträge, die schon vor diesem am Drucker warten. */
+  wartend: number
 }
 
 export type Beleg =
   | { art: 'label'; shipmentId: string }
   /** Zolldokument CN23 einer Drittland-Sendung (0157) — A4, kommt mit ins Paket. */
   | { art: 'zolldokument'; shipmentId: string }
-  | { art: 'zettel' | 'fertigungsetikett'; moId: string }
-  | { art: 'packzettel'; pickingId: string }
+  /** `belegIds` = Sammeldruck (0164): mehrere Zettel in EINEM Auftrag, moId ist der erste. */
+  | { art: 'zettel' | 'fertigungsetikett'; moId: string; belegIds?: string[] }
+  | { art: 'packzettel'; pickingId: string; belegIds?: string[] }
   | { art: 'artikeletikett'; variantId: string; anzahl?: number }
 
 /**
@@ -73,9 +79,18 @@ export async function zielDrucker(
       hoehe_mm: string | null
       dhl_format: string | null
       ort: string | null
+      pausiert: boolean
+      zuletzt_gesehen: string | null
+      zustand: DruckerZustand | null
+      zustand_am: string | null
+      offen: number
     }[]
   >`
-    select d.id, d.name, d.typ, d.breite_mm, d.hoehe_mm, d.dhl_format, w.name as ort
+    select d.id, d.name, d.typ, d.breite_mm, d.hoehe_mm, d.dhl_format, w.name as ort,
+           d.pausiert, d.zuletzt_gesehen::text as zuletzt_gesehen, d.zustand,
+           d.zustand_am::text as zustand_am,
+           (select count(*) from druckauftraege a
+             where a.drucker_id = d.id and a.status = 'offen')::int as offen
     from drucker d left join work_centers w on w.id = d.work_center_id
     where d.id = ${treffer.druckerId}`
   if (!d) return null
@@ -91,6 +106,8 @@ export async function zielDrucker(
     druckart,
     arbeitsplatzId: platz?.id ?? null,
     arbeitsplatzName: platz?.name ?? null,
+    lage: druckerLage({ aktiv: true, ...d }),
+    wartend: d.offen,
   }
 }
 
@@ -100,14 +117,23 @@ async function druckerEingerichtet(): Promise<boolean> {
   return n > 0
 }
 
-/** Klartext für die Meldung nach dem Einreihen. */
+/**
+ * Klartext für die Meldung nach dem Einreihen. Ehrlich seit 2026-12-11: der
+ * Auftrag ist GESCHICKT, nicht gedruckt — ob Papier kommt, zeigt die Seite
+ * „Druck". Steht der Drucker, sagt es die Meldung gleich dazu.
+ */
 export function druckMeldung(z: ZielDrucker): string {
   const wo = z.ort ? ` (${z.ort})` : ''
-  if (!z.ersatz) return `Gedruckt auf ${z.name}${wo}.`
   const platz = z.arbeitsplatzName
     ? `${z.arbeitsplatzName} hat keinen Drucker für ${DRUCKART_LABELS[z.druckart]}`
     : 'dieser PC hat keinen Arbeitsplatz'
-  return `Gedruckt auf ${z.name}${wo} — Ersatzdrucker, ${platz}.`
+  const ziel = z.ersatz
+    ? `An ${z.name}${wo} geschickt — Ersatzdrucker, ${platz}.`
+    : `An ${z.name}${wo} geschickt.`
+  if (z.lage.ampel === 'fehler') return `${ziel} ACHTUNG, der Drucker druckt gerade nicht: ${z.lage.text}`
+  if (z.lage.wort === 'angehalten') return `${ziel} Der Drucker ist angehalten — gedruckt wird nach „Weiter" (Seite „Druck").`
+  if (z.wartend > 0) return `${ziel} ${z.wartend} davor in der Warteschlange.`
+  return ziel
 }
 
 /**
@@ -125,27 +151,34 @@ export async function druckEinreihen(
   const moId = beleg.art === 'zettel' || beleg.art === 'fertigungsetikett' ? beleg.moId : null
   const pickingId = beleg.art === 'packzettel' ? beleg.pickingId : null
   const variantId = beleg.art === 'artikeletikett' ? beleg.variantId : null
+  const belegIds =
+    (beleg.art === 'zettel' || beleg.art === 'packzettel') && beleg.belegIds && beleg.belegIds.length > 1
+      ? beleg.belegIds
+      : null
   const anzahl = beleg.art === 'artikeletikett' ? Math.max(1, Math.min(500, beleg.anzahl ?? 1)) : 1
   const altesZiel = beleg.art === 'label' ? 'labeldrucker' : beleg.art === 'zettel' ? 'zetteldrucker' : beleg.art
 
   const eingefuegt = await sql`
     insert into druckauftraege (
       art, shipment_id, mo_id, picking_id, variant_id, anzahl, ziel,
-      drucker_id, arbeitsplatz_id, angefordert_von)
+      drucker_id, arbeitsplatz_id, angefordert_von, beleg_ids)
     select ${beleg.art}, ${shipmentId}, ${moId}, ${pickingId}, ${variantId}, ${anzahl},
-           ${altesZiel}, ${ziel.id}, ${ziel.arbeitsplatzId}, ${von}
+           ${altesZiel}, ${ziel.id}, ${ziel.arbeitsplatzId}, ${von}, ${belegIds}::uuid[]
     where not exists (
       select 1 from druckauftraege
       where status = 'offen' and drucker_id = ${ziel.id} and art = ${beleg.art}
         and shipment_id is not distinct from ${shipmentId}
         and mo_id is not distinct from ${moId}
         and picking_id is not distinct from ${pickingId}
-        and variant_id is not distinct from ${variantId})`
+        and variant_id is not distinct from ${variantId}
+        and beleg_ids is not distinct from ${belegIds}::uuid[])`
   return eingefuegt.count > 0
 }
 
 /**
- * Ergebnis eines Druckwunschs: gedruckt (mit Meldung) oder PDF im Browser.
+ * Ergebnis eines Druckwunschs: eingereiht (mit Meldung) oder PDF im Browser.
+ * Das Feld heißt aus der Zeit vor 0164 `gedruckt` — gemeint ist „am Drucker
+ * eingereiht"; ob Papier kommt, weiß erst die Warteschlange.
  * `wartete` = derselbe Auftrag lag schon offen am Drucker (nicht doppelt eingereiht).
  */
 export type DruckErgebnis =
@@ -184,7 +217,7 @@ export async function drucken(
           where status = 'offen' and drucker_id is null and art = ${beleg.art}
             and shipment_id is not distinct from ${shipmentId}
             and mo_id is not distinct from ${moId})`
-      return { gedruckt: true, meldung: 'Liegt an der Druckbrücke.' }
+      return { gedruckt: true, meldung: 'An die Druckbrücke geschickt.' }
     }
   }
   return { gedruckt: false }
@@ -203,6 +236,6 @@ export async function zolldokumentDrucken(
 ): Promise<string> {
   const druck = await drucken('packzettel', { art: 'zolldokument', shipmentId }, kontext)
   return druck.gedruckt
-    ? `Zolldokument (CN23): ${druck.meldung.replace(/^Gedruckt/, 'gedruckt')} Bitte ins Paket legen.`
+    ? `Zolldokument (CN23): ${druck.meldung.replace(/^An /, 'an ')} Bitte ins Paket legen.`
     : 'Zolldokument (CN23) liegt an der Sendung — bitte ausdrucken (Versand › Sendungen › „Zoll") und ins Paket legen.'
 }

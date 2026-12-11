@@ -19,6 +19,7 @@ import { importZeileUebernehmen } from './registry/finanzen-import-ausfuehren.ts
 import * as integrationen from './registry/integrationen-ausfuehren.ts'
 import * as kontakte from './registry/kontakte-ausfuehren.ts'
 import * as lager from './registry/lager-ausfuehren.ts'
+import * as druck from './registry/druck-ausfuehren.ts'
 import * as notizen from './registry/notizen-ausfuehren.ts'
 import * as personal from './registry/personal-ausfuehren.ts'
 import * as produkte from './registry/produkte-ausfuehren.ts'
@@ -273,6 +274,13 @@ export const AUSFUEHRUNG = {
   'kontakte.unterkontakt_anlegen': kontakte.unterkontaktAnlegen,
   'kontakte.adresse_hinzufuegen': kontakte.adresseHinzufuegen,
   'kontakte.adresse_entfernen': kontakte.adresseEntfernen,
+
+  'druck.auftrag_abbrechen': druck.auftragAbbrechen,
+  'druck.alle_abbrechen': druck.alleAbbrechen,
+  'druck.drucker_anhalten': druck.druckerAnhalten,
+  'druck.auftrag_vorziehen': druck.auftragVorziehen,
+  'druck.auftrag_neu_drucken': druck.auftragNeuDrucken,
+  'druck.drucker_zuruecksetzen': druck.druckerZuruecksetzen,
 
   'notiz.anlegen': notizen.notizAnlegen,
 

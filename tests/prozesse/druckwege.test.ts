@@ -184,8 +184,8 @@ describe('Druckwege', () => {
     // Über die Brücke gedruckt: kein Link, sonst öffnete der Packtisch
     // zusätzlich einen Tab (Doppeldruck).
     assert.equal(r1.link, undefined)
-    assert.match(r1.text ?? '', /Gedruckt auf QL Packtisch 1 \(Packtisch 1\)\./)
-    assert.match(r2.text ?? '', /Gedruckt auf QL Packtisch 2 \(Packtisch 2\)\./)
+    assert.match(r1.text ?? '', /An QL Packtisch 1 \(Packtisch 1\) geschickt\./)
+    assert.match(r2.text ?? '', /An QL Packtisch 2 \(Packtisch 2\) geschickt\./)
 
     const [s1] = await h.sql<{ id: string; label_format: string }[]>`
       select id, label_format from shipments where picking_id = ${l1}`
@@ -222,7 +222,7 @@ describe('Druckwege', () => {
     assert.equal(r.link, undefined)
     assert.match(
       r.text ?? '',
-      /HP Werkstatt \(Montagetisch 1\) — Ersatzdrucker, Packtisch 1 hat keinen Drucker für Fertigungszettel/,
+      /An HP Werkstatt \(Montagetisch 1\) geschickt — Ersatzdrucker, Packtisch 1 hat keinen Drucker für Fertigungszettel/,
     )
     // Doppelklick druckt nicht doppelt; ohne Arbeitsplatz ebenfalls Ersatz.
     const ohne = await aktionAusfuehrenGeprueft(
@@ -331,7 +331,7 @@ describe('Zolldokument', () => {
     await weg(platz.pack1, 'packzettel', a4)
     const p = await schweiz('DW-CH-1')
     const r = await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: p, arbeitsplatzId: platz.pack1 }, ADMIN)
-    assert.match(r.text ?? '', /Zolldokument \(CN23\): gedruckt auf A4 Packtisch 1/)
+    assert.match(r.text ?? '', /Zolldokument \(CN23\): an A4 Packtisch 1 \(Packtisch 1\) geschickt/)
     assert.match(r.text ?? '', /ins Paket/)
     // Die Versandliste fragt das CN23 danach ab (2026-12-11).
     assert.equal(r.daten?.zolldokument, true)
@@ -371,7 +371,7 @@ describe('Zolldokument', () => {
     // Der erste Auftrag ist weg (abgeholt): der Neudruck reiht genau einen neuen ein.
     await h.sql`update druckauftraege set status = 'gedruckt' where shipment_id = ${sendung.id} and art = 'zolldokument'`
     const neu = await aktionAusfuehrenGeprueft('versand.zolldokument_drucken', { recordId: p, arbeitsplatzId: platz.pack1 }, ADMIN)
-    assert.match(neu.text ?? '', /erneut gedruckt: auf A4 Packtisch 1/)
+    assert.match(neu.text ?? '', /erneut: an A4 Packtisch 1 \(Packtisch 1\) geschickt/)
     assert.equal(await zollOffen(), 1)
 
     // Nichts neu gebucht: weiter genau eine Sendung, die Lieferung bleibt erledigt.

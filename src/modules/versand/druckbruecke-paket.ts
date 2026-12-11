@@ -196,3 +196,117 @@ export function druckbrueckePaket(a: PaketAngaben): ZipDatei[] {
     { name: 'package.json', inhalt: '{ "type": "module", "private": true }\n' },
   ]
 }
+
+export interface PcPaketAngaben {
+  url: string
+  token: string
+  /** Alle Drucker, die an diesem PC hängen. */
+  drucker: { id: string; name: string; druckername: string | null }[]
+  /** PowerShell-Agent, unverändert aus scripts/druck-agent.ps1. */
+  agentPsQuelle: string
+  /** Tray-Programm, unverändert aus scripts/krnl-druck-tray.ps1. */
+  trayPsQuelle: string
+  erstellt: Date
+}
+
+const psDatei = (quelle: string) => crlf(quelle.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n'))
+
+/**
+ * Das Paket für EINEN Druck-PC mit ALLEN seinen Druckern (0164, Windows):
+ * das Tray-Programm (Leuchte neben der Uhr, Warnung, wenn ein Drucker aus
+ * oder nicht erreichbar ist) startet je Drucker einen Agenten unsichtbar im
+ * Hintergrund — kein Konsolenfenster je Drucker mehr. Die Drucker stehen in
+ * drucker.json; das Paket je Drucker (druckbrueckePaket) bleibt daneben
+ * bestehen (Linux/macOS, einzelner Drucker ohne Tray).
+ */
+export function druckPcPaket(a: PcPaketAngaben): ZipDatei[] {
+  const url = skriptSicher(a.url.replace(/\/$/, ''), 200)
+  const token = skriptSicher(a.token, 200)
+  const stand = a.erstellt.toISOString().slice(0, 10)
+  const drucker = a.drucker.map((d) => ({
+    id: skriptSicher(d.id, 36),
+    name: skriptSicher(d.name) || 'drucker',
+    windows: skriptSicher(d.druckername ?? ''),
+  }))
+
+  const konfig = `${JSON.stringify({ url, token, erstellt: stand, drucker }, null, 2)}\n`
+
+  const starten = crlf([
+    '@echo off',
+    `rem KRNL Druck (Tray-Programm) - erzeugt von KRNL am ${stand}.`,
+    'rem Startet das Symbol neben der Uhr; das startet je Drucker den Agenten.',
+    'cd /d "%~dp0"',
+    'start "" powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0krnl-druck-tray.ps1"',
+  ])
+
+  // EIN Doppelklick richtet alles ein: alte Autostarts der Druckbrücke weg,
+  // neuer Autostart, Programm starten (das beendet beim Start die alten
+  // Agenten und ihre Fenster).
+  const einrichten = crlf([
+    '@echo off',
+    'rem Richtet KRNL Druck auf diesem PC ein: entfernt die alten Autostarts der',
+    'rem Druckbruecke (ein Fenster je Drucker), legt den neuen Autostart an und',
+    'rem startet das Programm. Das Programm beendet beim Start die alte Druckbruecke.',
+    'cd /d "%~dp0"',
+    `powershell -NoProfile -ExecutionPolicy Bypass -Command "$a=[Environment]::GetFolderPath('Startup'); Get-ChildItem -LiteralPath $a -Filter 'KRNL Druckbruecke*.lnk' | Remove-Item -Force; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($a+'\\KRNL Druck.lnk'); $s.TargetPath='%~dp0KRNL-Druck-starten.cmd'; $s.WorkingDirectory='%~dp0'; $s.WindowStyle=7; $s.Save()"`,
+    'if errorlevel 1 (echo Autostart konnte nicht eingerichtet werden. & pause & exit /b 1)',
+    'call "%~dp0KRNL-Druck-starten.cmd"',
+    'echo.',
+    'echo KRNL Druck ist eingerichtet und laeuft: runder Punkt unten rechts neben der Uhr',
+    'echo (evtl. hinter dem kleinen Pfeil). Es startet ab jetzt mit Windows.',
+    'echo Autostart entfernen: Win+R, shell:startup, Verknuepfung "KRNL Druck" loeschen.',
+    'pause',
+  ])
+
+  const liste = drucker.map((d) => `   - ${d.name}: ${d.windows ? `Windows-Drucker „${d.windows}"` : 'Windows-Standarddrucker (Name in KRNL fehlt!)'}`)
+  const liesmich = `\uFEFF${crlf([
+    'KRNL Druck — Paket für diesen PC (alle Drucker, mit Tray-Programm)',
+    `Erzeugt am ${stand} für ${url}`,
+    '',
+    'Dieser PC druckt für:',
+    ...liste,
+    '',
+    'Einrichtung (einmalig) — es muss NICHTS installiert werden:',
+    '',
+    '1. Dieses ZIP in einen NEUEN Ordner entpacken, z. B. nach C:\\KRNL-Druck',
+    '   (Rechtsklick → „Alle extrahieren").',
+    '2. „KRNL-Druck-einrichten.cmd" doppelklicken. Fragt Windows nach, „Weitere',
+    '   Informationen" → „Trotzdem ausführen" wählen. Das Skript',
+    '   - beendet die alte Druckbrücke (schwarze Fenster je Drucker),',
+    '   - entfernt deren Autostart und legt den neuen an,',
+    '   - startet KRNL Druck.',
+    '3. Unten rechts neben der Uhr erscheint ein runder Punkt (evtl. hinter dem',
+    '   kleinen Pfeil — dann in die Leiste ziehen). Beim allerersten Start lädt',
+    '   das Programm SumatraPDF (druckt die PDFs still) in diesen Ordner.',
+    '4. Die alten Ordner der Druckbrücke werden nicht mehr gebraucht und können',
+    '   gelöscht werden.',
+    '',
+    'Der Punkt neben der Uhr:',
+    '   grün  = alle Drucker bereit',
+    '   gelb  = ein Drucker ist in KRNL angehalten oder startet gerade',
+    '   rot   = ein Drucker ist aus, nicht verbunden, hat eine Störung,',
+    '           oder KRNL ist nicht erreichbar — dazu kommt eine Warnung.',
+    'Rechtsklick auf den Punkt: Zustand je Drucker, Warteschlange in KRNL',
+    'öffnen, Drucker zurücksetzen, Druckdienst neu starten, Protokoll.',
+    'Doppelklick: öffnet die Seite „Druck" in KRNL.',
+    '',
+    'Wichtig: Der Name des Druckers in KRNL (Einstellungen → Arbeitsplätze →',
+    'Drucker → „Name unter Windows") muss genau so lauten wie unter Windows →',
+    'Einstellungen → Drucker. Hängt ein Drucker einmal per USB und einmal per',
+    'WLAN am PC, legt Windows ZWEI Drucker an — KRNL druckt nur auf den einen',
+    'eingetragenen. Ein geänderter Name in KRNL gilt nach wenigen Sekunden,',
+    'ohne neues Paket. Kommt ein Drucker an diesem PC dazu: Paket in KRNL neu',
+    'herunterladen und die Datei drucker.json ersetzen.',
+    '',
+    'Das Paket enthält das Agent-Token (drucker.json). Nicht weitergeben.',
+  ])}`
+
+  return [
+    { name: 'KRNL-Druck-starten.cmd', inhalt: starten },
+    { name: 'KRNL-Druck-einrichten.cmd', inhalt: einrichten },
+    { name: 'drucker.json', inhalt: konfig },
+    { name: 'LIESMICH.txt', inhalt: liesmich },
+    { name: 'druck-agent.ps1', inhalt: psDatei(a.agentPsQuelle) },
+    { name: 'krnl-druck-tray.ps1', inhalt: psDatei(a.trayPsQuelle) },
+  ]
+}

@@ -10,11 +10,11 @@ import { date, qty } from '@/modules/shared/format'
 /**
  * Die Auftragsliste mit Bulk-Bahnhof (BUG/00003): startbare Aufträge
  * (bestätigt + Material vollständig reserviert) sind anhakbar, „Alle
- * auswählen" nimmt die gefilterte Liste. Der Abschluss ist eine
- * 2-Stufen-Maske: erst gehen die Zettel an die Druckbrücke (oder als
- * Sammeldruck in den Tab), und erst wenn der Druck bestätigt ist, wird
- * „Produktion starten" frei — gestartet wird über die Registry-Aktion,
- * die nicht mehr Startbares überspringt und namentlich meldet.
+ * auswählen" nimmt die gefilterte Liste. Zettel drucken und Produktion
+ * starten sind zwei unabhängige Knöpfe: seit 2026-12-11 hängt der Start
+ * NICHT mehr am Druck — wer druckt, entscheidet, wann er startet (der Knopf
+ * war vorher grau, bis die Zettel eingereiht waren). Gestartet wird über die
+ * Registry-Aktion, die nicht mehr Startbares überspringt und namentlich meldet.
  */
 
 export interface BulkZeile {
@@ -184,7 +184,7 @@ export function FertigungBulk({ rows, siehtProdukte = true, schluessel, koepfe }
     setMeldung(null)
     const result = await bulkStart(formdaten())
     if (isActionError(result)) {
-      setStufe('gedruckt')
+      setStufe('auswahl')
       setMeldung({ text: result.error, fehler: true })
       return
     }
@@ -211,13 +211,13 @@ export function FertigungBulk({ rows, siehtProdukte = true, schluessel, koepfe }
             {auswahl.length >= startbare.length ? 'Auswahl leeren' : `Alle ${startbare.length} startbaren auswählen`}
           </button>
           <span className="mono-label">{auswahl.length} ausgewählt</span>
-          <button title="Druckt die Fertigungszettel der Auswahl; danach wird der Start frei."
+          <button title="Schickt die Fertigungszettel der Auswahl an den Drucker."
             type="button"
             className="small"
             disabled={auswahl.length === 0}
             onClick={() => void drucken()}
           >
-            1. Zettel drucken
+            Zettel drucken
           </button>
           <button
             type="button"
@@ -231,15 +231,11 @@ export function FertigungBulk({ rows, siehtProdukte = true, schluessel, koepfe }
           <button
             type="button"
             className="primary small"
-            disabled={stufe !== 'gedruckt' || auswahl.length === 0}
+            disabled={stufe === 'startet' || auswahl.length === 0}
             onClick={() => void starten()}
-            title={
-              stufe === 'gedruckt'
-                ? 'Startet die ausgewählten Aufträge — nicht mehr startbare werden übersprungen.'
-                : 'Erst die Zettel drucken — dann wird der Start frei'
-            }
+            title="Startet die Auswahl — jederzeit, auch ohne gedruckte Zettel. Nicht mehr Startbares wird übersprungen."
           >
-            {stufe === 'startet' ? 'Startet…' : '2. Druck ok — Produktion starten'}
+            {stufe === 'startet' ? 'Startet…' : 'Produktion starten'}
           </button>
         </div>
       )}

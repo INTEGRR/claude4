@@ -147,19 +147,23 @@ Shopify stehen noch nicht darauf — der Import übernimmt sie bisher nicht.
 Serienfertigung ohne Einzelklicks: `/fertigung` filtert nach Status,
 **Produkt** und „**nur startbare**" (bestätigt + Material vollständig
 reserviert); startbare Aufträge sind anhakbar, „Alle auswählen" nimmt die
-gefilterte Liste. Der Abschluss ist eine **2-Stufen-Maske**:
+gefilterte Liste. Zwei Knöpfe, **beide jederzeit frei** (seit 2026-12-11;
+vorher war der Start bis zum Druck gesperrt — ob gedruckt ist,
+entscheidet, wer druckt):
 
-1. **Zettel drucken** (`fertigung.zettel_drucken`): reiht die
-   Fertigungszettel am Drucker des Arbeitsplatzes bzw. am Ersatzdrucker
-   ein (idempotent je Auftrag und Drucker; vor dem ersten angelegten
-   Drucker über das Alt-Ziel „zetteldrucker"). Ohne Drucker öffnet
-   stattdessen der Sammeldruck `/fertigung/druck?ids=…` im Tab.
-2. **Druck ok → Produktion starten** (`fertigung.massenstart`) — erst
-   nach Stufe 1 frei; jede Änderung der Auswahl setzt zurück auf Stufe 1.
-   Gestartet wird je Auftrag einzeln (`mo_start`); was inzwischen nicht
-   mehr startbar ist (Status verändert, Material nicht mehr vollständig
-   reserviert), wird übersprungen und **namentlich gemeldet** — ein
-   Einzelfehler bricht den Lauf nicht ab.
+- **Zettel drucken** (`fertigung.zettel_drucken`): schickt die
+  Fertigungszettel an den Drucker des Arbeitsplatzes bzw. den
+  Ersatzdrucker — seit 0164 als **Sammeldruck in Stapeln von 10** (ein
+  Auftrag, ein PDF je Stapel; idempotent je Stapel und Drucker). Die
+  Meldung sagt „An <Drucker> geschickt" und warnt, wenn der Drucker
+  gerade nicht druckt. Vor dem ersten angelegten Drucker über das
+  Alt-Ziel „zetteldrucker" (ein Auftrag je Zettel). Ohne Drucker öffnet
+  stattdessen der Sammeldruck `/fertigung/druck?ids=…` im Tab.
+- **Produktion starten** (`fertigung.massenstart`): gestartet wird je
+  Auftrag einzeln (`mo_start`); was inzwischen nicht mehr startbar ist
+  (Status verändert, Material nicht mehr vollständig reserviert), wird
+  übersprungen und **namentlich gemeldet** — ein Einzelfehler bricht den
+  Lauf nicht ab.
 
 Beides sind prozessfreie Registry-Werkzeuge durch den Torwächter (wie der
 Label-Massendruck im Versand): Bulk ist Bedienkomfort über den

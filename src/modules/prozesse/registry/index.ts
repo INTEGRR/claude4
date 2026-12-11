@@ -3,6 +3,7 @@ import type { RegistrierteAktion } from './typen.ts'
 import './zod-hilfen.ts'
 import { AUFGABEN } from './aufgaben.ts'
 import { AUSWERTUNGEN } from './auswertungen.ts'
+import { DRUCK } from './druck.ts'
 import { EINKAUF } from './einkauf.ts'
 import { EINKAUF_DOKUMENTE } from './einkauf-dokumente.ts'
 import { EINKAUF_POSTFACH } from './einkauf-postfach.ts'
@@ -42,6 +43,7 @@ import { VORGANG } from './vorgang.ts'
 export const REGISTRY = {
   ...AUFGABEN,
   ...AUSWERTUNGEN,
+  ...DRUCK,
   ...EINKAUF,
   ...EINKAUF_DOKUMENTE,
   ...EINKAUF_POSTFACH,

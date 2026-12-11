@@ -5,6 +5,7 @@ import {
   auftragFehlgeschlagen,
   auftragsPdf,
   druckerMeldetSich,
+  seitenVon,
 } from '@/modules/druck/abholen'
 import { idOderNull } from '@/modules/druck/routing'
 import { agentBerechtigt, zieleAusAnfrage } from '@/modules/versand/druckbruecke'
@@ -66,6 +67,8 @@ export async function GET(request: Request) {
     dateiname: string
     pdfBase64: string
     druckerTyp: 'label' | 'a4' | null
+    /** Seiten bzw. Etiketten (0164) — der Agent bemisst daran, wie lange er wartet. */
+    seiten: number
   }[] = []
   for (const job of jobs) {
     try {
@@ -77,6 +80,7 @@ export async function GET(request: Request) {
         dateiname,
         pdfBase64: pdf.toString('base64'),
         druckerTyp: job.drucker_typ,
+        seiten: seitenVon(job),
       })
     } catch (err) {
       await auftragFehlgeschlagen(job.id, err)

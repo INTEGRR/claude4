@@ -20,7 +20,9 @@ describe('Aktions-Registry: Katalog', () => {
     // Rechte, das Muster-Paket hängt sie an den Verkauf).
     // notiz: Kommentieren darf jede Rolle (Bereich 'fehler'), das Modell
     // entscheidet im Executor — deshalb passt kein Bereichs-Präfix.
-    const NAMENSRAUM_AUSNAHMEN: Record<string, string> = { vorgang: 'verkauf', notiz: 'fehler' }
+    // druck: die Druck-Warteschlange bedient, wer in Versand, Lager, Fertigung
+    // oder Reparatur schreiben darf (Bereich 'fehler', Prüfung im Executor).
+    const NAMENSRAUM_AUSNAHMEN: Record<string, string> = { vorgang: 'verkauf', notiz: 'fehler', druck: 'fehler' }
 
     for (const [name, a] of alleAktionen()) {
       assert.match(name, /^[a-z]+\.[a-z_]+$/, `${name}: Namensschema <bereich>.<verb_objekt>`)

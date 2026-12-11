@@ -326,6 +326,11 @@ a:hover { text-decoration: underline; }
 /* Arbeitsplatz dieses PCs (0087): Leuchte plus Auswahl, ohne Wahl in Warnfarbe. */
 .arbeitsplatz-waehler { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 
+/* Druck-Warteschlange im Kopf (0164): Leuchte plus ein Wort, Klick öffnet die Seite „Druck". */
+.druck-anzeige { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; text-decoration: none; color: inherit; }
+.druck-anzeige:hover { border-color: var(--accent); }
+.druck-anzeige.steht { border-color: var(--danger); font-weight: 650; }
+
 /* Peak-Modus in der Kopfzeile (2026-11-29): Zustand am Knopf, Check-Liste im Panel. */
 .peak-knopf { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .peak-knopf.aktiv { border-color: var(--accent); font-weight: 650; }
@@ -1510,6 +1515,8 @@ label.field > span, .field > .feld-titel {
   .fehler-knopf { grid-area: fehler; }
   .ki-knopf { grid-area: ki; }
   .arbeitsplatz-waehler { grid-area: platz; }
+  /* Auf dem Telefon kein eigener Platz im Raster: die Seite „Druck" bleibt über das Menü erreichbar. */
+  .druck-anzeige { display: none; }
   .arbeitsplatz-waehler { min-width: 0; }
   .arbeitsplatz-waehler .auswahl { flex: 1; min-width: 0; max-width: none; }
   .scan-form input { flex: 1; width: auto; }

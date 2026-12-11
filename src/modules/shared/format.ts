@@ -231,6 +231,15 @@ export const LABELS = {
     bezahlt: 'Bezahlt',
     storniert: 'Storniert',
   },
+  // Druckaufträge (0164): „gedruckt" heißt ehrlich „an Drucker übergeben" —
+  // ob das Blatt im Fach liegt, meldet der Drucker nicht.
+  druckauftrag: {
+    offen: 'wartet',
+    gedruckt: 'an Drucker übergeben',
+    fehler: 'Fehler',
+    abgebrochen: 'abgebrochen',
+    verfallen: 'verfallen',
+  },
   system_mail: {
     gesendet: 'Gesendet',
     nicht_versendet: 'Nicht versendet',

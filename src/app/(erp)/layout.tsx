@@ -22,6 +22,8 @@ import { sprechenKonfiguriert } from '@/modules/ki/sprechen'
 import { offeneVorgaenge } from '@/modules/prozesse/offene-vorgaenge'
 import { meineFaelligenAufgaben } from '@/modules/aufgaben/liste'
 import { ArbeitsplatzWaehler } from '@/components/arbeitsplatz-waehler'
+import { DruckAnzeige } from '@/components/druck-anzeige'
+import { druckKurz, druckerMitLage } from '@/modules/druck/warteschlange'
 import { arbeitsplaetzeZurAuswahl, arbeitsplatzIdDesGeraets } from '@/modules/druck/arbeitsplatz'
 import { arbeitsplatzWaehlen } from './arbeitsplatz-action'
 import { PeakAnzeige, PeakKnopf } from '@/components/peak-knopf'
@@ -189,6 +191,11 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
     arbeitsplaetzeZurAuswahl(),
     arbeitsplatzIdDesGeraets(),
   ])
+  // Druck-Warteschlange (0164): Leuchte im Kopf, sobald die Druckbrücke
+  // Drucker kennt — der Platz sieht, ob sein Drucker bereit ist oder steht.
+  const druckStand = await druckerMitLage(arbeitsplatzId)
+    .then((alle) => druckKurz(alle))
+    .catch(() => null)
   const systemzustand =
     stoerungen.length > 0
       ? `Störung: ${stoerungen.map((d) => DIENST_LABELS[d]).join(', ')}`
@@ -474,6 +481,7 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
             {plaetze.length > 0 && (
               <ArbeitsplatzWaehler plaetze={plaetze} aktuell={arbeitsplatzId} action={arbeitsplatzWaehlen} />
             )}
+            {druckStand && <DruckAnzeige start={druckStand} />}
             {user.rollen.includes('admin') ? (
               <PeakKnopf
                 zustand={peak.zustand}

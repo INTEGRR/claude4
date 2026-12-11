@@ -11,6 +11,7 @@ import {
 import { fertigungsNachfrageNachLieferung } from '@/modules/verkauf/extern-versand'
 import { pruefErgebnis } from '@/modules/versand/dhl-validierung'
 import { drucken, zielDrucker, zolldokumentDrucken } from '@/modules/druck/auftrag'
+import { SAMMELDRUCK_GROESSE, inStapel } from '@/modules/druck/lage'
 import { packtischAbgleich } from '@/modules/versand/packtisch-logik'
 import { gelabeltNichtAusgebucht } from '@/modules/versand/gelabelt'
 import { gewichteAusShopify } from '@/modules/integrationen/gewichte'
@@ -315,9 +316,9 @@ export async function zolldokumentErneutDrucken(
   }
   const text = druck.wartete
     ? `Zolldokument (CN23) wartet noch am Drucker — „${ziel?.name ?? 'Drucker'}" hat den ersten Auftrag noch nicht gedruckt. Bitte den Drucker prüfen.`
-    : `Zolldokument (CN23) erneut gedruckt: ${druck.meldung.replace(/^Gedruckt /, '')}`
+    : `Zolldokument (CN23) erneut: ${druck.meldung.replace(/^An /, 'an ')}`
   await sql`select log_event('stock_picking', ${pickingId}, 'note',
-    ${druck.wartete ? 'Zolldokument (CN23): Neudruck verlangt, der erste Druckauftrag wartet noch am Drucker' : 'Zolldokument (CN23) erneut gedruckt'},
+    ${druck.wartete ? 'Zolldokument (CN23): Neudruck verlangt, der erste Druckauftrag wartet noch am Drucker' : 'Zolldokument (CN23) erneut an den Drucker geschickt'},
     ${ctx.actor})`
   return { text, recordId: pickingId, daten: { wartete: Boolean(druck.wartete) } }
 }
@@ -561,9 +562,11 @@ export async function packzettelDrucken(
   const ziel = await zielDrucker(ctx.arbeitsplatzId, 'packzettel')
   let meldung: string | null = null
   if (ziel) {
-    for (const pickingId of p.ids) {
-      const druck = await drucken('packzettel', { art: 'packzettel', pickingId }, { arbeitsplatzId: ctx.arbeitsplatzId, von: ctx.actor }, ziel)
-      if (druck.gedruckt) meldung = druck.meldung
+    // Sammeldruck (0164): je Stapel EIN Auftrag und ein PDF — viele kleine
+    // Einzelaufträge kurz hintereinander haben den Laser zum Stehen gebracht.
+    for (const stapel of inStapel(p.ids, SAMMELDRUCK_GROESSE)) {
+      const druck = await drucken('packzettel', { art: 'packzettel', pickingId: stapel[0], belegIds: stapel.length > 1 ? stapel : undefined }, { arbeitsplatzId: ctx.arbeitsplatzId, von: ctx.actor }, ziel)
+      if (druck.gedruckt && !meldung) meldung = druck.meldung
     }
   }
   await sql`update stock_pickings set packzettel_gedruckt_am = now() where id = any(${p.ids}::uuid[])`
