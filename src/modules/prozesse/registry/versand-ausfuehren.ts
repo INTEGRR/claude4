@@ -84,6 +84,11 @@ export async function nachLabelAusbuchen(
   return { ausgebucht: true, hinweis: null }
 }
 
+async function pickingNummer(pickingId: string): Promise<string> {
+  const [p] = await sql<{ number: string }[]>`select number from stock_pickings where id = ${pickingId}`
+  return p?.number ?? ''
+}
+
 export async function labelErstellen(
   p: { weight_g?: number; dhl_product?: string; nicht_ausbuchen: boolean },
   ctx: AktionsKontext,
@@ -127,6 +132,9 @@ export async function labelErstellen(
     text: `${teile.join(' — ')}.${druck.gedruckt ? ` ${druck.meldung}` : ''}${zoll ? ` ${zoll}` : ''}`,
     recordId: result.shipmentId,
     ...(druck.gedruckt ? {} : { link: `/api/label/${result.shipmentId}` }),
+    // Die Versandliste fragt danach ab, ob das CN23 wirklich aus dem Drucker
+    // kam (Entscheidungslog 2026-12-11, wie am Packtisch).
+    ...(result.zolldokument ? { daten: { zolldokument: true, pickingId, nummer: await pickingNummer(pickingId) } } : {}),
   }
 }
 

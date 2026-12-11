@@ -30,6 +30,7 @@ import {
   artikelgewichtSetzen,
   cancelLabel,
   createLabel,
+  zolldokumentDrucken,
   gelabelteAusbuchen,
   gewichteAusShopify,
   massLabels,
@@ -38,6 +39,7 @@ import {
 } from './actions'
 import { AuswahlAlle, AuswahlBereich, PackzettelLeiste } from './packzettel-auswahl'
 import { VersandbereitZeileZellen } from './versandbereit-zeile'
+import { ZollAbfrage } from '@/components/zoll-abfrage'
 import { Auswahl } from '@/components/auswahl'
 import { gesamtAus, seitenParameter } from '@/modules/shared/seiten'
 import { Seiten } from '@/components/seiten'
@@ -847,6 +849,8 @@ export default async function VersandPage({
         )}
         <Seiten pfad="/versand" params={params} seite={seite} gesamt={gesamt} />
       </Card>
+      {/* Drittland: nach „Label erstellen" abfragen, ob das CN23 gedruckt wurde (2026-12-11). */}
+      <ZollAbfrage drucken={zolldokumentDrucken} />
     </>
   )
 }

@@ -12,6 +12,11 @@ export async function createLabel(pickingId: string, formData: FormData): Promis
   return serverAktion('versand.label_erstellen', { recordId: pickingId, formData })
 }
 
+/** Zoll-Abfrage: CN23 noch einmal drucken, ohne Label und Buchung (versand.zolldokument_drucken). */
+export async function zolldokumentDrucken(pickingId: string): Promise<ActionResult> {
+  return serverAktion('versand.zolldokument_drucken', { recordId: pickingId })
+}
+
 export async function massLabels(formData: FormData): Promise<ActionResult> {
   return serverAktion('versand.massendruck', { formData })
 }

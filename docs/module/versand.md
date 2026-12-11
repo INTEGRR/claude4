@@ -336,7 +336,10 @@ deutschem Windows liefert „WH-OUT-00003" statt „WH/OUT/00003"
    Label und Buchung bleiben, wie sie sind. Sagt die Meldung „wartet noch am
    Drucker", hat der Drucker den ersten Auftrag noch nicht abgeholt: Drucker
    prüfen. Ohne A4-Drucker am Platz öffnet das PDF im Tab. Später findet man
-   das Dokument unter Versand › Sendungen › „Zoll".
+   das Dokument unter Versand › Sendungen › „Zoll". Dieselbe Abfrage
+   erscheint als Dialog, wenn das Label in der Versandliste über „Label
+   erstellen" oder „Ersatz-Label" entsteht (dort ohne Scan, mit „OK, klebt"
+   oder Enter). Der Massendruck fragt nicht je Sendung ab.
 
 Druckt die Brücke am Platz des PCs (siehe „Arbeitsplätze und Drucker"),
 kommt das Label still aus dem Labeldrucker des Tisches — **ohne**

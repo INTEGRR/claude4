@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState, useTransition } from 'react'
 import { type ActionResult, isActionError, isActionInfo } from '@/modules/shared/action'
+import { zollAbfrageMelden } from './zoll-abfrage'
 
 /**
  * Fehlerzeile: Leuchte plus Wort, dann die Meldung im Klartext. Bewusst
@@ -77,6 +78,7 @@ export function ActionButton({
           // Der Link in der Meldung bleibt stehen — er fängt Popup-Blocker ab.
           if (linkOeffnen && result.link) window.open(result.link, '_blank', 'noopener')
           setInfo({ text: result.info, link: result.link })
+          zollAbfrageMelden(result)
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Aktion fehlgeschlagen')
@@ -160,6 +162,7 @@ export function ActionForm({
         if (isActionInfo(result)) {
           if (linkOeffnen && result.link) window.open(result.link, '_blank', 'noopener')
           setInfo({ text: result.info, link: result.link })
+          zollAbfrageMelden(result)
         }
         setGeaendert(false)
         if (!behalten) form.reset()

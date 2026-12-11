@@ -1781,6 +1781,18 @@ label.field > span, .field > .feld-titel {
 }
 .befehls-dialog::backdrop { background: rgb(0 0 0 / 0.4); }
 
+/* Zoll-Abfrage nach „Label erstellen" (2026-12-11): dieselbe blinkende
+   Warnung wie am Packtisch, als Dialog über der Versandliste. */
+.zoll-dialog {
+  width: min(560px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.zoll-dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+.zoll-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+
 /* Handy/PWA: das Dashboard-Befehlsfeld bleibt seit 2026-10-18 oben im
    Fluss (UX-Audit m01#1, M17) — schwebend unten verdeckte es beim Scrollen
    die Kacheln. Die Treffer begrenzen sich auf die halbe Höhe. */

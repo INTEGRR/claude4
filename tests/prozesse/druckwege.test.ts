@@ -333,6 +333,10 @@ describe('Zolldokument', () => {
     const r = await aktionAusfuehrenGeprueft('versand.label_erstellen', { recordId: p, arbeitsplatzId: platz.pack1 }, ADMIN)
     assert.match(r.text ?? '', /Zolldokument \(CN23\): gedruckt auf A4 Packtisch 1/)
     assert.match(r.text ?? '', /ins Paket/)
+    // Die Versandliste fragt das CN23 danach ab (2026-12-11).
+    assert.equal(r.daten?.zolldokument, true)
+    assert.equal(r.daten?.pickingId, p)
+    assert.match(String(r.daten?.nummer), /^WH\/OUT\//)
     const [sendung] = await h.sql<{ id: string }[]>`select id from shipments where picking_id = ${p}`
     assert.deepEqual((await offeneAuftraege(a4)).map((a) => [a.art, a.shipment_id]), [['zolldokument', sendung.id]])
 

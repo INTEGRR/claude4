@@ -30,7 +30,12 @@ am Drucker"; ohne A4-Drucker öffnet das PDF im Tab.
 (`daten.zolldokument`). Bewusst so: Die Abfrage steht NACH dem Buchen, weil
 das CN23 erst mit dem Label bei DHL entsteht; die Bestätigung wird nicht
 gespeichert (sie ist eine Erinnerung am Platz, kein Belegzustand); der
-Handweg „Label erstellen" in der Versandliste bleibt unverändert. Grenze:
+Handweg „Label erstellen" in der Versandliste bekommt dieselbe Abfrage als
+Dialog (`components/zoll-abfrage.tsx`, „Erneut drucken" und „OK, klebt";
+`versand.label_erstellen` meldet dafür `daten.zolldokument` mit Lieferung
+und Nummer, ActionForm/ActionButton reichen es als Fensterereignis weiter,
+weil die Zeile nach dem Label neu gezeichnet wird). Der Massendruck fragt
+nicht je Sendung ab, dort bleibt es bei der Meldung. Grenze:
 Ob das Blatt wirklich aus dem Drucker kam, weiß KRNL weiter nicht, das
 bestätigt der Mensch. Doku: docs/module/versand.md („Packtisch"), Test:
 tests/prozesse/druckwege.test.ts.
